@@ -4,30 +4,24 @@
 
 Chrono Notes adds a calendar to Obsidian for daily, weekly, and other periodic notes. View tasks, holidays, statistics, and notes that span multiple days alongside your calendar.
 
+**Open your first daily note** · [Installation](#installation)
+
+1. In Chrono Notes settings, go to **Periodic notes**, enable **Daily notes**, and enter `[Daily]/YYYY-MM-DD` in **Path pattern**.
+2. Run **Open current daily note** from the command palette. Check the path in the confirmation and create the note. If today's note already exists, it opens directly.
+
 ## Features
 
-Current wide and narrow calendar layouts, rendered from the plugin UI in a browser fixture. These images are examples of the layout, not Obsidian or Android host screenshots.
+Calendar preview in a wide pane and a narrow pane.
 
 ![Chrono Notes · 840 px](https://raw.githubusercontent.com/ZHYX91/obsidian-chrono-notes/main/docs/assets/chrono-notes-calendar-wide-en.png)
 
 ![Chrono Notes · 340 px](https://raw.githubusercontent.com/ZHYX91/obsidian-chrono-notes/main/docs/assets/chrono-notes-calendar-narrow-en.png)
 
-- Vietnamese and Korean lunar dates, Japan’s old calendar and era years, the French Republican calendar, the K’iche’ 260-day count, and sunrise tithis from India’s national almanac. [Supported dates](https://github.com/ZHYX91/obsidian-chrono-notes/blob/main/docs/calendar-boundaries.md#5-calendar-extension-date-support)
-- A century view grouped by decade, with the same periodic-note cells, indicators and interactions as the year overview.
-- Year, month, and week calendar views with note state, tasks, holidays, local ICS events, and time-range notes.
-- Daily, weekly, monthly, quarterly, yearly, decadal, and century periodic notes with built-in or Templater templates.
-- A navigation bar above periodic notes to open adjacent notes, larger periods, selected dates, and the calendar.
-- Chinese lunar and Ganzhi calendar extensions, including solar terms and traditional festivals.
-- Julian, Coptic, Persian (Solar Hijri), Ethiopic, Hebrew, Indian national (Saka), Islamic civil, and Umm al-Qura calendar extensions.
-- In **Extensions & integrations**, you can also enable Western Christian feasts, old-calendar Orthodox feasts, Nowruz, Jewish holidays and Ethiopian New Year independently.
-- Choose up to three of [22 regional holiday schedules](https://github.com/ZHYX91/obsidian-chrono-notes/blob/main/docs/holiday-data.md). Every schedule covers 2026 and 2027.
-- Tasks, statistics, month and year heatmaps, note previews, task completion, and due-date adjustments.
-- Time-range note creation by date-range dragging, cross-week layouts, templates, and a searchable range-note list.
-- Local, read-only ICS calendar sources.
-- Choose how Obsidian Date and Date & time properties look without changing their saved values or Obsidian's editing controls. Optionally open the daily note from a date property.
-- Interface and setup guides in 16 languages, with right-to-left layouts for Arabic, Persian, and Hebrew.
-
-Your notes and plugin settings remain in your Obsidian Vault. Chrono Notes reads local ICS files only when you choose them, and never uploads them. To make the calendar faster, it keeps a rebuildable note index in this device's IndexedDB storage; the index is not added to your Vault. No account is needed.
+- Browse weekly, monthly, yearly and century views. Open a daily, weekly, monthly, quarterly, yearly, decadal or century note, with an optional template.
+- See tasks beside their dates, mark them done or change a due date in the source note. Heatmaps show activity over time.
+- Drag across dates to create a range note for a trip or project. Display events from local, read-only ICS files alongside it.
+- Add traditional calendar dates and observances, or choose up to three of [22 regional holiday schedules](https://github.com/ZHYX91/obsidian-chrono-notes/blob/main/docs/holiday-data.md). Some calendar extensions cover only certain dates. [Check the supported years](https://github.com/ZHYX91/obsidian-chrono-notes/blob/main/docs/calendar-boundaries.md#5-calendar-extension-date-support).
+- Change how date properties appear in Obsidian, keep their saved values, and optionally open the corresponding daily note.
 
 ## Requirements and compatibility
 
@@ -53,10 +47,7 @@ Back up and preserve `Vault/.obsidian/plugins/chrono-notes/data.json` when it ex
 
 **Open your first note**
 
-1. Enable the periodic-note types you use and confirm their path patterns in Chrono Notes settings.
-2. Open the calendar from the ribbon or command palette.
-3. Optionally enable calendar and holiday extensions or add local ICS sources.
-4. Click a date to select it; double-click or press Enter to open or create its periodic note. Right-click opens date actions; when ICS events exist, **View calendar events** shows the complete event list. On a touch screen, long-press a date to open its menu. If no menu appears, releasing your finger opens or creates the daily note. Long-pressing a week, month, or other period entry opens its note directly.
+Open the calendar from the ribbon or run **Open calendar** in the command palette. Click a date to select it; double-click or press Enter to open or create its periodic note. Right-click opens date actions; when ICS events exist, **View calendar events** shows the complete event list. On a touch screen, long-press a date to open its menu. If no menu appears, releasing your finger opens or creates the daily note. Long-pressing a week, month, or other period entry opens its note directly.
 
 On first use the plugin suggests extensions using the interface language. Choices are saved with the vault. Changing the language later keeps your calendars and holiday regions.
 
@@ -67,10 +58,6 @@ To go directly to a day, run **Jump to date** from the command palette and enter
 **Before adding ICS events:** Chrono Notes reads local calendar files, not remote subscriptions, and does not expand `RRULE` or `RDATE` recurring events. Skipped events are counted, so a calendar relying on recurrence may look incomplete. A source path outside the Vault is desktop-only.
 
 Select a date in Month view to read its note status, calendar details, holidays, and complete ICS event list with sources below the grid. When creation confirmation is enabled, the dialog shows the target path and any larger-period notes that will be created or kept.
-
-In **Chrono Notes → Periodic notes**, **Create missing periodic notes from links** is on by default. In Reading view or Live Preview, follow the link using the normal Obsidian gesture. Editing the link text does not create a note. When Folder Nodes also handles missing links, Chrono Notes takes priority for matching periodic notes. Existing files open normally. A link to a missing file creates a periodic note only when its name or its final, consecutive path segments identify exactly one enabled pattern. Aliases keep their display text. Disabled types, incomplete or ambiguous paths and explicit relative paths follow Obsidian’s normal behavior.
-
-With the daily pattern `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, `[[2026-11-19|Today]]` and `[[2026-11-19/2026-11-19]]` can create the daily note. `[[Meetings/2026-11-19]]` stays a regular link. `[[2026-11-19#Plan]]` and `[[2026-11-19#^todo]]` create the matching note and pass the heading or block reference to Obsidian. `[[#Plan]]` points inside the current note.
 
 ### Tasks on the calendar
 
@@ -89,7 +76,7 @@ In Week view, tick a task to change its completion state in the source note. Whi
 
 ### Decadal and century notes
 
-The century view places each decade beside two rows of five years. Narrow layouts move the decade above its years; very narrow panes or large text use two year columns. Years outside the century leave empty slots. Entering the view reveals the selected year's decade; **This century** returns to the current decade. Navigation stays visible while the years scroll.
+The century view opens at the selected year. Use **This century** to return to the current decade.
 
 Enable these note types in settings, then select Century in the sidebar. Use the decade cells on the left to access decadal notes; the enabled century note has its own cell. The view tabs are Week, Month, Year and Century. Period cells share the year view's note dots, task progress, selection and preview. Click to select; double-click or press Enter to open or create the note. Ctrl/Cmd-click or middle-click opens a new tab; touch supports long press. Use the view tabs to browse the selected period. Default paths are `[diary]/DEC[s]` (2020s) and `[diary]/[C]CEN` (C21).
 
@@ -99,7 +86,7 @@ Templates use the same formats: `{{date:DEC[s]}}`, `{{date:[C]CEN}}`, and `{{sta
 
 ### Range notes
 
-First choose a destination folder under **Settings → Chrono Notes → Range notes**. On desktop, drag from a start date to a different end date in the month calendar to create a range note. In a date menu, choose **Create range note**. From the command palette, choose **Open range note list**, then **Create range note**. Creation requires at least two calendar days; reversed dates are put in chronological order.
+Range notes are saved in `Calendar/Range Notes` by default. You can change the folder under **Settings → Chrono Notes → Range notes**. On desktop, drag from a start date to a different end date in the month calendar to create a range note. In a date menu, choose **Create range note**. From the command palette, choose **Open range note list**, then **Create range note**. Creation requires at least two calendar days; reversed dates are put in chronological order.
 
 To make an existing note appear as a range, add these properties at the top of its Markdown file:
 
@@ -124,6 +111,10 @@ not modified automatically.
 General settings includes the User guide and Report an issue.
 
 Settings cover periodic-note paths and templates, calendar and holiday extensions, task and statistics display, local ICS sources, time-range notes, and Obsidian Date and Date & time property display. Plugin settings are stored in `data.json`; note content and properties remain in the Vault.
+
+In **Chrono Notes → Periodic notes**, **Create missing periodic notes from links** is on by default. In Reading view or Live Preview, follow the link using the normal Obsidian gesture. Editing the link text does not create a note. When Folder Nodes also handles missing links, Chrono Notes takes priority for matching periodic notes. Existing files open normally. A link to a missing file creates a periodic note only when its name or its final, consecutive path segments identify exactly one enabled pattern. Aliases keep their display text. Disabled types, incomplete or ambiguous paths and explicit relative paths follow Obsidian’s normal behavior.
+
+With the daily pattern `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, `[[2026-11-19|Today]]` and `[[2026-11-19/2026-11-19]]` can create the daily note. `[[Meetings/2026-11-19]]` stays a regular link. `[[2026-11-19#Plan]]` and `[[2026-11-19#^todo]]` create the matching note and pass the heading or block reference to Obsidian. `[[#Plan]]` points inside the current note.
 
 ## Limitations
 
