@@ -154,6 +154,33 @@ describe("calendar query dependency consistency", () => {
     }
   }
 
+  it("reuses century paths for unrelated snapshots and still publishes readiness changes", () => {
+    const request = makeRequest("century");
+    if (request.kind !== "century") throw new Error("Expected a century request");
+    const readPattern = vi.fn(() => RULES.yearly.pattern);
+    const yearly = { ...RULES.yearly, get pattern() { return readPattern(); } };
+    const notes = new Source(createNoteIndexSnapshot({}, 1, "indexing"));
+    const ics = new IcsEventIndex({ read: async () => "" });
+    const store = new CalendarQueryStore(notes, ics, { ...request, options: { ...request.options, yearly } });
+    const first = store.getSnapshot();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    expect(readPattern).toHaveBeenCalled();
+    readPattern.mockClear();
+
+    const unrelated = createParsedNoteIndexSnapshot({ "Unrelated.md": "hello" }, 2);
+    notes.publish(createNoteIndexSnapshot(unrelated.notes, 2, "indexing"));
+    expect(store.getSnapshot()).toBe(first);
+    expect(listener).not.toHaveBeenCalled();
+    expect(readPattern).not.toHaveBeenCalled();
+
+    notes.publish(createNoteIndexSnapshot(unrelated.notes, 3, "ready"));
+    expect(listener).toHaveBeenCalledOnce();
+    expect(store.getSnapshot().query).toEqual(selectCenturyCalendar(request.year, notes.getSnapshot(), request.options));
+    store.dispose();
+    ics.stop();
+  });
+
   it("shares the explicit/unmarked scope predicate without broadening unmarked recognition", () => {
     for (const folder of [null, "", "Ranges"] as const) {
       expect(isIntervalNoteInScope({ path: "Other/a.md", recognition: "explicit" }, folder))

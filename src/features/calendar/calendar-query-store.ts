@@ -86,7 +86,11 @@ export type CalendarQueryRequest =
   | YearCalendarQueryRequest;
 
 type PreparedYearRequest = YearCalendarQueryRequest & { readonly layout: YearCalendarLayout };
-type PreparedRequest = Exclude<CalendarQueryRequest, YearCalendarQueryRequest> | PreparedYearRequest;
+type PreparedCenturyRequest = CenturyCalendarQueryRequest & {
+  readonly paths: readonly (string | null)[];
+  readonly key: string;
+};
+type PreparedRequest = MonthCalendarQueryRequest | WeekCalendarQueryRequest | PreparedYearRequest | PreparedCenturyRequest;
 
 export type CalendarQuerySnapshot =
   | Readonly<{ kind: "century"; query: CenturyCalendarQuery }>
@@ -199,16 +203,20 @@ export class CalendarQueryStore {
     private readonly icsSource: SnapshotSource<IcsEventIndexSnapshot>,
     request: CalendarQueryRequest,
   ) {
-    this.request = request.kind === "year"
-      ? {
-          ...request,
-          layout: buildYearCalendarLayout(
-            request.year,
-            request.options,
-            request.heatmap ? request.options.daily : undefined,
-          ),
-        }
-      : request;
+    if (request.kind === "year") {
+      this.request = {
+        ...request,
+        layout: buildYearCalendarLayout(
+          request.year,
+          request.options,
+          request.heatmap ? request.options.daily : undefined,
+        ),
+      };
+    } else if (request.kind === "century") {
+      this.request = prepareCenturyRequest(request);
+    } else {
+      this.request = request;
+    }
     this.noteSnapshot = noteSource.getSnapshot();
     this.icsSnapshot = icsSource.getSnapshot();
   }
@@ -373,6 +381,19 @@ function selectQuery(
   }
 }
 
+function prepareCenturyRequest(request: CenturyCalendarQueryRequest): PreparedCenturyRequest {
+  const { year, options } = request;
+  const { range, groups } = buildCenturyGroups(year);
+  const paths = [resolveIndexedPeriodicNotePath(range.start, "century", options, options.century)];
+  for (const group of groups) {
+    paths.push(resolveIndexedPeriodicNotePath(group.date, "decadal", options, options.decadal));
+    for (const date of group.years) {
+      paths.push(resolveIndexedPeriodicNotePath(date, "yearly", options, options.yearly));
+    }
+  }
+  return { ...request, paths: Object.freeze(paths), key: keyOf(year, options) };
+}
+
 function collectDependencies(
   request: PreparedRequest,
   noteSnapshot: NoteIndexSnapshot,
@@ -381,19 +402,11 @@ function collectDependencies(
 ): CalendarQueryDependencies {
   switch (request.kind) {
     case "century": {
-      const { range, groups } = buildCenturyGroups(request.year);
-      const entries = [getPeriodicEntry(noteSnapshot, range.start, "century",
-        request.options, request.options.century)];
-      for (const group of groups) {
-        entries.push(getPeriodicEntry(noteSnapshot, group.date, "decadal", request.options,
-          request.options.decadal));
-        for (const date of group.years) entries.push(getPeriodicEntry(noteSnapshot, date,
-          "yearly", request.options, request.options.yearly));
-      }
+      const entries = request.paths.map((path) => findIndexedPeriodicEntry(noteSnapshot, path));
       return Object.freeze({
         kind: "century",
         noteReadiness: noteSnapshot.readiness,
-        key: keyOf(request.year, request.options),
+        key: request.key,
         entries: Object.freeze(entries),
       });
     }

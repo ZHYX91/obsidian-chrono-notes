@@ -10,6 +10,8 @@ translation_status: synced
 
 Periodic-note queries and dependency collection use the same `resolveIndexedPeriodicNotePath()` and pass the complete `PeriodicNoteRule`, including `pathLocale`. The interface language does not replace the file-path language. Relevant dependency keys include the path locale; cached data must refer to the same path as the active query. React memo dependencies for month, week, year, and century requests also include each period's `pathLocale`, enabled state, and pattern. Changing a path language updates the open view immediately, without requiring navigation or an index event.
 
+A century request resolves its candidate note paths once. Each index notification checks the current entries at those paths, including Markdown extension variants, and the current index readiness before deciding whether to notify the view.
+
 The range list, calendar queries, and calendar cache dependencies share `isIntervalNoteInScope()`. Valid explicitly marked `chrono-notes: interval` notes are visible throughout the Vault; scan folders constrain only unmarked compatibility notes. An empty scan folder does not exclude explicit ranges. Other explicit markers are already excluded during parsing and must not re-enter as unmarked ranges.
 
 ## 2. Creation and scanning
