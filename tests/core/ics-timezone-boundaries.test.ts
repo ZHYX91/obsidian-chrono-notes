@@ -125,6 +125,22 @@ describe("ICS embedded timezone validation", () => {
     expect(start(result, "folded")).toBe("2026-07-01T00:59:30.000Z");
   });
 
+  it.each([
+    ["uppercase controls", "T", "T"],
+    ["lowercase DTSTART separator", "t", "T"],
+    ["lowercase separator in a folded RDATE list", "T", "t"],
+  ])("preserves embedded timezone compatibility for %s", (_case, startSeparator, foldedSeparator) => {
+    const result = parse(zone("Custom/Compatible", [
+      "BEGIN:STANDARD", `DTSTART:19700101${startSeparator}000000`,
+      "TZOFFSETFROM:+080030", "TZOFFSETTO:+080030",
+      "RDATE:20260301T000000,", ` 20270301${foldedSeparator}000000`, "END:STANDARD",
+    ]), event("dependent", ";TZID=Custom/Compatible:20260701T090000"));
+    expect(result.skippedUnsupportedTimezone).toBe(0);
+    expect(result.skippedInvalid).toBe(0);
+    expect(start(result, "dependent")).toBe("2026-07-01T00:59:30.000Z");
+    expect(start(result, "utc-neighbor")).toBe("2026-07-01T09:00:00.000Z");
+  });
+
   it("preserves second-precision UTC offsets", () => {
     const result = parse(zone("Custom/Seconds", fixedObservance.map((line) =>
       line.replace("+0800", "+080030"))), event("seconds", ";TZID=Custom/Seconds:20260701T090000"));
