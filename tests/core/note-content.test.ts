@@ -38,6 +38,12 @@ describe("note content derivation", () => {
       .toBe("Bold, italics, highlight and strike.");
   });
 
+  it("counts wiki embeds from the original syntax before removing preview markup", () => {
+    const preview = derivePreview("Before !<em>[[report.pdf]]</em> after\n![[asset*.png*]]");
+    expect(preview.text).toBe("Before !report.pdf after");
+    expect(preview.embeds).toEqual({ ...EMPTY_NOTE_EMBED_STATISTICS, otherCount: 1 });
+  });
+
   it("creates a four-line preview without fenced code or Markdown decoration", () => {
     const preview = summarizeNotePreview([
       "# Heading",

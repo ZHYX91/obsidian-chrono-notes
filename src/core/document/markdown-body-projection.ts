@@ -25,6 +25,7 @@ export interface MarkdownBodyProjection {
   readonly lines: readonly MarkdownBodyLineProjection[];
   readonly linkCount: number;
   readonly markdownImageTargets: readonly string[];
+  readonly wikiEmbedTargets: readonly string[];
 }
 
 interface MaskRange {
@@ -169,6 +170,24 @@ export function projectMarkdownBody(
     image.reference === null ? image.destination ?? "" : referenceTargets.get(image.reference)!);
   const previewLines = markdownImages.length === 0 && definitions.length === 0 ? semanticLines
     : maskRanges(semantic, [...definitions, ...markdownImages].sort((a, b) => a.from - b.from)).split("\n");
+  const wikiEmbedTargets: string[] = [];
+  // Resolve embeds before compacting markup, which can create false `![[`
+  // openers or change literal punctuation in a target.
+  let lineOffset = 0;
+  for (const line of previewLines) {
+    for (let cursor = 0; cursor < line.length;) {
+      const from = line.indexOf("![[", cursor);
+      if (from < 0) break;
+      cursor = from + 3;
+      if (isEscaped(line, from)) continue;
+      const end = findWikiEmbedEnd(line, cursor);
+      if (end === null) break;
+      wikiEmbedTargets.push(line.slice(cursor, end));
+      cursor = end + 2;
+      previewMarks.push({ from: lineOffset + from, to: lineOffset + cursor });
+    }
+    lineOffset += line.length + 1;
+  }
   const previewMarkup = [
     ...previewMarks, ...taskMasks,
     ...resolvedLinks.filter(link => !link.image).flatMap(link => [
@@ -235,8 +254,20 @@ export function projectMarkdownBody(
   return Object.freeze({
     lines: Object.freeze(lines),
     markdownImageTargets: Object.freeze(markdownImageTargets),
+    wikiEmbedTargets: Object.freeze(wikiEmbedTargets),
     linkCount: wikiLinks.length + resolvedLinks.filter((link) => !taskCheckboxes.has(link.from)).length,
   });
+}
+
+function findWikiEmbedEnd(line: string, startIndex: number): number | null {
+  for (let index = startIndex; index < line.length - 1; index += 1) {
+    if (line[index] === "\\") {
+      index += 1;
+      continue;
+    }
+    if (line[index] === "]" && line[index + 1] === "]") return index;
+  }
+  return null;
 }
 
 /** Obsidian also makes unbracketed URLs clickable; their bytes are never writable task metadata. */
