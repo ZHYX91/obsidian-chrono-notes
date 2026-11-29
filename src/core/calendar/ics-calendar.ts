@@ -481,35 +481,44 @@ export function* iterateIcsOccurrences(
   event: IcsCalendarEvent,
 ): Generator<readonly [string, IcsEventOccurrence], boolean> {
   const endDate = getInclusiveEndDate(event);
-  let date = event.start.date;
-  let sortTimestamp = event.start.timestamp;
-  if (compareLocalDate(date, endDate) > 0) return false;
-  for (let index = 0; index < MAX_EVENT_SPAN_DAYS; index += 1) {
-    const startsOnDate = index === 0;
-    const endsOnDate = compareLocalDate(date, endDate) === 0;
-    yield [formatLocalDateKey(date), Object.freeze({
-      id: event.id,
-      title: event.title,
-      source: event.source,
-      sourceLabel: event.sourceLabel,
-      isAllDay: event.isAllDay,
-      startsOnDate,
-      endsOnDate,
-      continuesBefore: !startsOnDate,
-      continuesAfter: !endsOnDate,
-      timeLabel: !event.isAllDay && startsOnDate ? formatTime(event.start.timeMinutes ?? 0) : null,
-      sortTimestamp,
-    })];
-    if (endsOnDate) return false;
-    // Timed continuations follow actual civil days in the display zone. DATE
-    // events carry the UTC arithmetic zone and retain their zone-free labels.
-    const next = DateTime.fromMillis(sortTimestamp, { zone: event.start.zone })
-      .startOf("day").plus({ days: 1 }).startOf("day");
-    if (!next.isValid) throw new RangeError("Invalid ICS occurrence day");
-    date = toLocalDate(next);
-    sortTimestamp = next.toMillis();
+  const lastOccupied = Math.max(event.start.timestamp, event.endExclusive.timestamp - 1);
+  const seen = new Set<string>();
+  let cursor = DateTime.fromMillis(event.start.timestamp, { zone: event.start.zone });
+  while (cursor.isValid) {
+    const date = toLocalDate(cursor);
+    const key = formatLocalDateKey(date);
+    if (!seen.has(key)) {
+      if (seen.size === MAX_EVENT_SPAN_DAYS) return true;
+      const startsOnDate = seen.size === 0;
+      const endsOnDate = compareLocalDate(date, endDate) === 0;
+      seen.add(key);
+      yield [key, Object.freeze({
+        id: event.id, title: event.title, source: event.source, sourceLabel: event.sourceLabel,
+        isAllDay: event.isAllDay, startsOnDate, endsOnDate,
+        continuesBefore: !startsOnDate, continuesAfter: !endsOnDate,
+        timeLabel: !event.isAllDay && startsOnDate ? formatTime(event.start.timeMinutes ?? 0) : null,
+        sortTimestamp: cursor.toMillis(),
+      })];
+    }
+    if (cursor.toMillis() === lastOccupied) return false;
+    // In an interval of constant UTC offset, the next possible date change is
+    // midnight. A zone transition before then may move the clock into either
+    // adjacent date. Find that instant before resuming normal midnight steps.
+    const millisSinceMidnight = ((cursor.hour * 60 + cursor.minute) * 60 + cursor.second) * 1000 + cursor.millisecond;
+    const remainingToday = 86_400_000 - millisSinceMidnight;
+    let next = Math.min(lastOccupied, cursor.toMillis() + remainingToday);
+    const zone = cursor.zone;
+    if (!zone.isUniversal && zone.offset(next) !== cursor.offset) {
+      let lower = cursor.toMillis();
+      while (next - lower > 1) {
+        const middle = lower + Math.floor((next - lower) / 2);
+        if (zone.offset(middle) === cursor.offset) lower = middle;
+        else next = middle;
+      }
+    }
+    cursor = DateTime.fromMillis(next, { zone });
   }
-  return true;
+  throw new RangeError("Invalid ICS occurrence day");
 }
 
 export function compareOccurrences(left: IcsEventOccurrence, right: IcsEventOccurrence): number {

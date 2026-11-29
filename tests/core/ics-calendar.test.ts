@@ -299,6 +299,28 @@ describe("ICS calendar parsing", () => {
     ]);
   });
 
+  it.each([
+    ["Antarctica/Casey", "20100304T143000Z", "20100304T153000Z", "2010-03-05", "2010-03-04", "2010-03-04T15:00:00Z", false],
+    ["Antarctica/Casey", "20100304T143000Z", "20100304T163000Z", "2010-03-05", "2010-03-04", "2010-03-04T15:00:00Z", true],
+    ["America/St_Johns", "20091101T023000Z", "20091101T024500Z", "2009-11-01", "2009-10-31", "2009-11-01T02:31:00Z", false],
+  ] as const)("indexes midnight rollback in %s until %s/%s without duplicate dates",
+    (displayZone, start, end, startDate, previousDate, transition, returnsToStart) => {
+      const parsed = parseIcsCalendar([
+        "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:backwards",
+        `DTSTART:${start}`, `DTEND:${end}`, "END:VEVENT", "END:VCALENDAR",
+      ].join("\n"), "rollback.ics", { displayZone });
+      expect(parsed.events).toHaveLength(1);
+      const { eventsByDate, truncatedEvents } = buildIcsDateIndex(parsed.events);
+      expect(truncatedEvents).toBe(0);
+      expect(Object.keys(eventsByDate)).toEqual([startDate, previousDate]);
+      expect(eventsByDate[startDate]).toMatchObject([{
+        startsOnDate: true, endsOnDate: returnsToStart, sortTimestamp: parsed.events[0]!.start.timestamp,
+      }]);
+      expect(eventsByDate[previousDate]).toMatchObject([{
+        startsOnDate: false, endsOnDate: !returnsToStart, sortTimestamp: Date.parse(transition),
+      }]);
+    });
+
   it("sorts continued timed events from the display-zone day boundary", () => {
     const parsed = parseIcsCalendar([
       "BEGIN:VCALENDAR",
