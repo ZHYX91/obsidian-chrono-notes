@@ -4,12 +4,15 @@ const mocks = vi.hoisted(() => ({
   createRoot: vi.fn(),
   render: vi.fn(),
   unmount: vi.fn(),
+  onWindowMigrated: vi.fn(),
   calendarApp: vi.fn(),
 }));
 
 vi.mock("obsidian", () => ({
   ItemView: class {
     readonly contentEl = {
+      ownerDocument: { name: "main" },
+      onWindowMigrated: mocks.onWindowMigrated,
       empty: vi.fn(),
       addClass: vi.fn(),
     };
@@ -38,10 +41,32 @@ import { ChronoNotesView } from "../../src/ui/calendar/chrono-notes-view";
 describe("ChronoNotesView React root lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.onWindowMigrated.mockReturnValue(() => undefined);
     mocks.createRoot.mockReturnValue({
       render: mocks.render,
       unmount: mocks.unmount,
     });
+  });
+
+  it("rebinds the existing calendar to a moved leaf and unregisters on close", async () => {
+    let migrate: (() => void) | undefined;
+    const unsubscribe = vi.fn();
+    mocks.onWindowMigrated.mockImplementation((callback: () => void) => {
+      migrate = callback;
+      return unsubscribe;
+    });
+    const view = new ChronoNotesView({} as WorkspaceLeaf, createHost());
+    await view.onOpen();
+    view.jumpToDate({ year: 2026, month: 7, day: 20 });
+    const navigation = getNavigationRequest();
+    const popupDocument = { name: "popout" };
+    Object.defineProperty(view.contentEl, "ownerDocument", { value: popupDocument });
+    migrate?.();
+    expect(mocks.render.mock.lastCall?.[0].props.document).toBe(popupDocument);
+    expect(getNavigationRequest()).toBe(navigation);
+    expect(mocks.createRoot).toHaveBeenCalledOnce();
+    await view.onClose();
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it("mounts one root, renders navigation updates, and never renders after close", async () => {

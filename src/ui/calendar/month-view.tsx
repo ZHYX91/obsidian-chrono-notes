@@ -183,7 +183,22 @@ export function MonthView({
     host.window.addEventListener("mouseup", handleWindowMouseUp);
     return () => host.window.removeEventListener("mouseup", handleWindowMouseUp);
   }, [completeRangeDrag, host.window, rangeDrag]);
-  useEffect(() => () => rangeDrag.cancel(), [rangeDrag]);
+  useEffect(() => {
+    const cancel = () => {
+      rangeDrag.cancel();
+      setRangePreview(null);
+    };
+    const cancelWhenHidden = () => {
+      if (host.document.visibilityState === "hidden") cancel();
+    };
+    host.window.addEventListener("blur", cancel);
+    host.document.addEventListener("visibilitychange", cancelWhenHidden);
+    return () => {
+      host.window.removeEventListener("blur", cancel);
+      host.document.removeEventListener("visibilitychange", cancelWhenHidden);
+      cancel();
+    };
+  }, [host.document, host.window, rangeDrag]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>, date: LocalDate) => {
