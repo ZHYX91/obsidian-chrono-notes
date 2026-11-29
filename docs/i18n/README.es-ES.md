@@ -57,7 +57,7 @@ Para ir directamente a un día, elige **Ir a una fecha** en la paleta de comando
 
 En **Extensiones e integraciones**, activa **Mostrar eventos ICS**. En **Fuentes ICS locales**, escribe una ruta de archivo por línea (por ejemplo, `Calendars/team.ics`) y pulsa **Actualizar ahora**.
 
-Configura los tipos de notas, sus rutas y plantillas, y abre el calendario desde la barra lateral o la paleta de comandos. **Un clic selecciona la fecha, pero no crea ninguna nota.** Haz doble clic o pulsa Intro para abrir o crear la nota. El clic derecho abre el menú de la fecha; si hay eventos ICS, puedes consultar la lista completa desde ese menú. Ctrl/Cmd-clic o clic central abre la nota en una pestaña nueva. Activa los calendarios, festivos y archivos ICS según los necesites.
+Configura los tipos de notas, sus rutas y plantillas, y abre el calendario desde la barra lateral o con **Abrir calendario** en la paleta de comandos. **Un clic selecciona la fecha, pero no crea ninguna nota.** Haz doble clic o pulsa Intro para abrir o crear la nota. El clic derecho abre el menú de la fecha; si hay eventos ICS, puedes consultar la lista completa desde ese menú. Ctrl/Cmd-clic o clic central abre la nota en una pestaña nueva. Activa los calendarios, festivos y archivos ICS según los necesites.
 
 En una pantalla táctil, mantén pulsada una fecha para abrir su menú y elige la acción para abrir o crear la nota diaria. Si no aparece ningún menú, la nota se abre o se crea al levantar el dedo. Mantener pulsada una entrada de semana, mes u otro periodo abre directamente su nota.
 
@@ -111,7 +111,7 @@ Si falta la propiedad `chrono-notes`, la nota solo se reconoce dentro del ámbit
 
 ## Configuración
 
-En General encontrarás la guía de uso y la opción de informar de un problema.
+En **General**, elige **Guía de uso** para consultar la ayuda o **Informar de un problema** para comunicar un fallo.
 
 Elige idioma, inicio de semana, formato de fecha, rutas y plantillas. Cambiar el idioma usado en las rutas no cambia los nombres de los archivos existentes: comprueba primero la vista previa. Hay ajustes específicos para apariencia, tareas, estadísticas y notas de intervalo.
 

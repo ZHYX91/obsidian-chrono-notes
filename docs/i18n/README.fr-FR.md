@@ -57,7 +57,7 @@ Pour accéder directement à un jour, choisissez **Aller à une date** dans la p
 
 Dans **Extensions et intégrations**, activez **Afficher les événements ICS**. Sous **Sources ICS locales**, saisissez un chemin de fichier par ligne (par exemple `Calendars/team.ics`), puis choisissez **Actualiser maintenant**.
 
-Choisissez les types de notes, leurs chemins et leurs modèles dans les paramètres de Chrono Notes, puis ouvrez le calendrier depuis le ruban ou la palette de commandes. **Un clic sélectionne une date sans créer de note.** Double-cliquez ou appuyez sur Entrée pour ouvrir ou créer la note. Un clic droit ouvre le menu de la date ; si des événements ICS sont présents, ce menu permet d’en consulter la liste complète. Ctrl/Cmd-clic ou clic central ouvre la note dans un nouvel onglet. Activez au besoin les sources ICS et les calendriers supplémentaires.
+Choisissez les types de notes, leurs chemins et leurs modèles dans les paramètres de Chrono Notes, puis ouvrez le calendrier depuis le ruban ou en choisissant **Ouvrir le calendrier** dans la palette de commandes. **Un clic sélectionne une date sans créer de note.** Double-cliquez ou appuyez sur Entrée pour ouvrir ou créer la note. Un clic droit ouvre le menu de la date ; si des événements ICS sont présents, ce menu permet d’en consulter la liste complète. Ctrl/Cmd-clic ou clic central ouvre la note dans un nouvel onglet. Activez au besoin les sources ICS et les calendriers supplémentaires.
 
 Sur un écran tactile, un appui long sur une date ouvre son menu. Choisissez ensuite l’action qui ouvre ou crée la note quotidienne. Si aucun menu ne s’affiche, la note s’ouvre ou se crée lorsque vous relâchez le doigt. Un appui long sur une semaine, un mois ou une autre période ouvre directement la note correspondante.
 
@@ -111,7 +111,7 @@ Si la propriété `chrono-notes` est absente, la note n’est reconnue que dans 
 
 ## Paramètres
 
-La section Général propose le guide d’utilisation et le signalement d’un problème.
+Dans **Général**, choisissez **Guide d’utilisation** pour consulter l’aide ou **Signaler un problème** pour décrire un problème.
 
 Réglez la langue, le premier jour de la semaine, les formats de date, les modèles et les chemins des notes. Un changement de langue pour les noms de fichiers ne renomme pas les notes existantes : vérifiez l'aperçu du chemin. Les vues, tâches, statistiques et notes de période disposent de réglages dédiés.
 
