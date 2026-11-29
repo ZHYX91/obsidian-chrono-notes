@@ -95,6 +95,20 @@ describe("CalendarApp boundary week selection", () => {
   });
 
   it.each([
+    [{ year: 1, month: 1, day: 1 }, true],
+    [{ year: 9999, month: 12, day: 31 }, false],
+  ] as const)("disables only the outward arrow in every view at %o", async (date, first) => {
+    await mount("sunday", { date, noteType: "daily", revision: 1, mode: "jump" });
+    const modes = container.querySelectorAll<HTMLButtonElement>(".chrono-notes-view-mode button");
+    for (const mode of modes) {
+      await act(async () => mode.click());
+      const arrows = container.querySelectorAll<HTMLButtonElement>(".chrono-notes-calendar-navigation > button");
+      expect(arrows[0]?.disabled).toBe(first);
+      expect(arrows[1]?.disabled).toBe(!first);
+    }
+  });
+
+  it.each([
     ["sunday", { year: 1, month: 1, day: 7 }, "previous", "0001-01-01"],
     ["sunday", { year: 1, month: 1, day: 7 }, "week", "0001-01-01"],
     ["sunday", { year: 1, month: 12, day: 30 }, "year", "0001-01-01"],

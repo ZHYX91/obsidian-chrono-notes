@@ -84,6 +84,22 @@ describe("CreateIntervalNoteModal", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it("offers two selectable dates when opened on the last supported day", () => {
+    const submit = vi.fn();
+    const modal = new CreateIntervalNoteModal({} as never, { year: 9999, month: 12, day: 31 },
+      createTranslator("en", "en"), submit);
+    (modal as unknown as { submit(): void }).submit();
+    expect(submit).toHaveBeenCalledWith({ year: 9999, month: 12, day: 30 }, { year: 9999, month: 12, day: 31 });
+  });
+
+  it("rejects a year-zero endpoint in the range dialog", () => {
+    const submit = vi.fn();
+    const modal = new CreateIntervalNoteModal({} as never, { year: 1, month: 1, day: 1 },
+      createTranslator("en", "en"), submit, undefined, { year: 0, month: 12, day: 31 });
+    (modal as unknown as { submit(): void }).submit();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it("submits both prefilled drag endpoints instead of replacing the end with next day", () => {
     const onSubmit = vi.fn();
     const modal = new CreateIntervalNoteModal(

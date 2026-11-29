@@ -22,6 +22,8 @@ Larger-note cascading returns a structured created, existing or failed result fo
 
 Configuration validation does not migrate or rename existing notes. Users with invalid rules must correct the pattern and independently confirm which dates their existing files belong to.
 
+The main calendar disables outward paging when the visible period already contains the first or last selectable date. The range-note dialog accepts years 1–9999 and defaults to the final two supported dates when opened on 9999-12-31.
+
 ## 2. ICS time semantics
 
 A malformed event property increments the invalid-event count while neighboring events load. Cancelled events are ignored first. Other events with `RRULE` or `RDATE` count as skipped recurring events even when the rule value is unreadable. Event dates, date-times and durations must match the complete ICS field syntax. An explicit numeric UTC offset or trailing text makes the event invalid. Broken component boundaries can still prevent the whole source from loading.

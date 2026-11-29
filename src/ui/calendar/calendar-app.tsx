@@ -21,6 +21,7 @@ import {
   moveDateToCalendarWeekYear,
 } from "../../core/periodic/calendar-week";
 import {
+  compareLocalDate,
   getPeriodAnchor,
   getPeriodRange,
   getCenturyNumber,
@@ -467,6 +468,15 @@ export function CalendarApp({
     setVisibleMonth({ year: next.year, month: next.month });
   }, [settings.weekStartDay]);
 
+  const visibleRange = useMemo(() => {
+    if (viewMode === "week") return headerWeek;
+    if (centuryQuery !== null) return centuryQuery.range;
+    return getPeriodRange({ ...visibleMonth, day: 1 },
+      viewMode === "year" ? "yearly" : "monthly", settings.weekStartDay);
+  }, [viewMode, headerWeek, centuryQuery, visibleMonth, settings.weekStartDay]);
+  const atStart = compareLocalDate(visibleRange.start, { year: 1, month: 1, day: 1 }) <= 0;
+  const atEnd = compareLocalDate(visibleRange.end, { year: 9999, month: 12, day: 31 }) >= 0;
+
   const showPeriod = useCallback(
     (amount: number) => {
       setOpenPeriodPicker(null);
@@ -592,7 +602,7 @@ export function CalendarApp({
           <button
             type="button"
             aria-label={t(`calendar.previous.${viewMode}`)}
-            disabled={centuryQuery !== null && centuryQuery.range.start.year <= 1}
+            disabled={atStart}
             onClick={() => showPeriod(-1)}
           >
             <PreviousIcon size={16} aria-hidden="true" />
@@ -755,7 +765,7 @@ export function CalendarApp({
           <button
             type="button"
             aria-label={t(`calendar.next.${viewMode}`)}
-            disabled={centuryQuery !== null && centuryQuery.range.end.year >= 9999}
+            disabled={atEnd}
             onClick={() => showPeriod(1)}
           >
             <NextIcon size={16} aria-hidden="true" />
