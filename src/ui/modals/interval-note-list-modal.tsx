@@ -1,6 +1,6 @@
 import { CalendarPlus, FileText, Search, Settings2 } from "lucide-react";
 import { Modal, type App } from "obsidian";
-import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import type { LocalDate } from "../../core/periodic/periodic-date";
@@ -240,6 +240,9 @@ function IntervalNoteListContent({
   const [scope, setScope] = useState<IntervalListScope>("all");
   const [sort, setSort] = useState<IntervalListSort>("start-asc");
   const [requestedPage, setPage] = useState(0);
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const pendingPagerFocus = useRef<HTMLButtonElement | null>(null);
   const referenceDate = useLocalToday();
   const subscribe = useCallback(
     (listener: () => void) => host.noteIndex.subscribe(listener),
@@ -281,6 +284,18 @@ function IntervalNoteListContent({
   useEffect(() => {
     if (requestedPage !== page) setPage(page);
   }, [page, requestedPage]);
+  useLayoutEffect(() => {
+    pendingPagerFocus.current?.focus();
+    pendingPagerFocus.current = null;
+  }, [page]);
+
+  const changePage = (target: number, trigger: HTMLButtonElement) => {
+    if (trigger.ownerDocument.activeElement === trigger) {
+      if (target === 0) pendingPagerFocus.current = nextButton.current;
+      if (target === lastPage) pendingPagerFocus.current = previousButton.current;
+    }
+    setPage(target);
+  };
   const emptyState = getIntervalListEmptyState(
     allItems.length,
     items.length,
@@ -371,13 +386,15 @@ function IntervalNoteListContent({
       </div>
       {lastPage > 0 && (
         <div className="chrono-notes-interval-list-pages">
-          <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
+          <button type="button" ref={previousButton} disabled={page === 0}
+            onClick={(event) => changePage(page - 1, event.currentTarget)}>
             {t("intervalList.previousPage")}
           </button>
           <span role="status">{t("common.resultPage", {
             start: pageStart + 1, end: pageStart + visibleItems.length, count: items.length,
           })}</span>
-          <button type="button" disabled={page === lastPage} onClick={() => setPage(page + 1)}>
+          <button type="button" ref={nextButton} disabled={page === lastPage}
+            onClick={(event) => changePage(page + 1, event.currentTarget)}>
             {t("intervalList.nextPage")}
           </button>
         </div>
