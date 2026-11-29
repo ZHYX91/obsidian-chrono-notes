@@ -70,9 +70,7 @@ export function deriveNotePreview(projection: MarkdownBodyProjection): NotePrevi
   let previewComplete = false;
 
   for (const line of projection.lines) {
-    const semanticLine = line.taskMarker === null
-      ? line.previewText
-      : line.previewText.slice(line.taskMarker.contentOffset);
+    const semanticLine = line.previewText;
     if (previewComplete) {
       stripAndCountEmbeds(semanticLine, counts);
       continue;
@@ -112,17 +110,15 @@ function cleanPreviewLine(
   const text = withoutEmbeds
     .trim()
     .replace(/^>\s*/, "")
-    .replace(/^#{1,6}\s*/, "")
+    .replace(/^#{1,6}(?:\s+|$)/, "")
     .replace(/^[-*+]\s+\[[ xX]\]\s+/, "")
     .replace(/^[-*+]\s+/, "")
     .replace(/^\d+\.\s+/, "")
     .replace(/^\[!.*?\]\s*/, "")
     .replace(/\[\[([^\]]+)\]\]/g, (_match, target: string) =>
       formatWikiLink(target))
-    .replace(/\[([^\]]+)\]\((.*?)\)/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\*\*|__|\*|~~|==/g, "")
+    .replace(/(~~|==)(?=\S)(.+?)(?<=\S)\1/gu, "$2")
     .replace(/\s+/g, " ")
     .trim();
   return text.length === 0 ? null : text;
