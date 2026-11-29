@@ -44,6 +44,16 @@ describe("note content derivation", () => {
     expect(preview.embeds).toEqual({ ...EMPTY_NOTE_EMBED_STATISTICS, otherCount: 1 });
   });
 
+  it("does not count wiki syntax inside hidden link destinations, image labels or HTML attributes", () => {
+    const preview = derivePreview([
+      "[report](![[destination.pdf]])",
+      '<span title="![[attribute.png]]">visible</span>',
+      "![![[alt.jpg]]](image.png)",
+    ].join("\n"));
+    expect(preview.text).toBe("report\nvisible");
+    expect(preview.embeds).toEqual({ ...EMPTY_NOTE_EMBED_STATISTICS, imageCount: 1 });
+  });
+
   it("creates a four-line preview without fenced code or Markdown decoration", () => {
     const preview = summarizeNotePreview([
       "# Heading",
