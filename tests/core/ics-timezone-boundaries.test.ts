@@ -79,6 +79,12 @@ describe("ICS embedded timezone validation", () => {
     ["invalid RDATE tail", [...fixedObservance.slice(0, -1),
       "RDATE:20260301T000000,20270230T000000", "END:STANDARD"]],
     ["UTC RDATE", [...fixedObservance.slice(0, -1), "RDATE:20260301T000000Z", "END:STANDARD"]],
+    ["wall-time RDATE declared as DATE", [...fixedObservance.slice(0, -1),
+      "RDATE;VALUE=DATE:20260301T000000", "END:STANDARD"]],
+    ["lowercase wall-time RDATE declared as TEXT", [...fixedObservance.slice(0, -1),
+      'RDATE;VALUE="TEXT":20260301t000000', "END:STANDARD"]],
+    ["lowercase UTC RDATE declared as DATE-TIME", [...fixedObservance.slice(0, -1),
+      "RDATE;VALUE=DATE-TIME:20260301t000000Z", "END:STANDARD"]],
     ["period RDATE", [...fixedObservance.slice(0, -1),
       "RDATE;VALUE=PERIOD:20260301T000000/20260302T000000", "END:STANDARD"]],
     ["invalid second observance", [...fixedObservance, "BEGIN:DAYLIGHT", "END:DAYLIGHT"]],
@@ -123,6 +129,48 @@ describe("ICS embedded timezone validation", () => {
     ]), event("folded", ";TZID=Custom/Folded:20260701T090000"));
     expect(result.skippedUnsupportedTimezone).toBe(0);
     expect(start(result, "folded")).toBe("2026-07-01T00:59:30.000Z");
+  });
+
+  it.each([
+    ["uppercase controls", "T", "T"],
+    ["lowercase DTSTART separator", "t", "T"],
+    ["lowercase separator in a folded RDATE list", "T", "t"],
+  ])("preserves embedded timezone compatibility for %s", (_case, startSeparator, foldedSeparator) => {
+    const result = parse(zone("Custom/Compatible", [
+      "BEGIN:STANDARD", `DTSTART:19700101${startSeparator}000000`,
+      "TZOFFSETFROM:+080030", "TZOFFSETTO:+080030",
+      "RDATE:20260301T000000,", ` 20270301${foldedSeparator}000000`, "END:STANDARD",
+    ]), event("dependent", ";TZID=Custom/Compatible:20260701T090000"));
+    expect(result.skippedUnsupportedTimezone).toBe(0);
+    expect(result.skippedInvalid).toBe(0);
+    expect(start(result, "dependent")).toBe("2026-07-01T00:59:30.000Z");
+    expect(start(result, "utc-neighbor")).toBe("2026-07-01T09:00:00.000Z");
+  });
+
+  it.each([
+    ["a single lowercase value", ["RDATE:20260301t000000"], "2027-07-01T00:59:30.000Z"],
+    ["an all-lowercase list", ["RDATE:20260301t000000,20270301t000000"], "2027-06-30T23:59:30.000Z"],
+    ["a folded lowercase first value with a quoted parameter", [
+      'RDATE;X-ORIGIN="urn:calendar:local;VALUE=DATE":20260301t', " 000000,20270301t000000",
+    ], "2027-06-30T23:59:30.000Z"],
+    ["explicit DATE-TIME", ["RDATE;VALUE=DATE-TIME:20260301t000000"], "2027-07-01T00:59:30.000Z"],
+    ["a quoted explicit value type", ['RDATE;VALUE="date-time":20260301t000000'], "2027-07-01T00:59:30.000Z"],
+  ])("applies actual RDATE transitions from %s", (_case, rdates, nextSummer) => {
+    const result = parse(zone("Custom/RDateTransition", [
+      "BEGIN:STANDARD", "DTSTART:20251001T000000",
+      "TZOFFSETFROM:+090030", "TZOFFSETTO:+080030",
+      "RDATE:20261001T000000,20271001T000000", "END:STANDARD",
+      "BEGIN:DAYLIGHT", "DTSTART:20250301t000000",
+      "TZOFFSETFROM:+080030", "TZOFFSETTO:+090030", ...rdates, "END:DAYLIGHT",
+    ]), [
+      ...event("first-summer", ";TZID=Custom/RDateTransition:20260701T090000"),
+      ...event("next-summer", ";TZID=Custom/RDateTransition:20270701T090000"),
+    ]);
+    expect(result.skippedUnsupportedTimezone).toBe(0);
+    expect(result.skippedInvalid).toBe(0);
+    expect(start(result, "first-summer")).toBe("2026-06-30T23:59:30.000Z");
+    expect(start(result, "next-summer")).toBe(nextSummer);
+    expect(start(result, "utc-neighbor")).toBe("2026-07-01T09:00:00.000Z");
   });
 
   it("preserves second-precision UTC offsets", () => {

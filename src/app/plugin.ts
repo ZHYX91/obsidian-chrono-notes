@@ -1,4 +1,4 @@
-import { getLanguage, Notice, Plugin, TFolder, type Command } from "obsidian";
+import { FileView, getLanguage, Notice, Plugin, TFolder, type Command } from "obsidian";
 
 import { openObsidianPluginSettings } from "../adapters/obsidian/obsidian-plugin-settings";
 import { showObsidianDateContextMenu } from "../adapters/obsidian/obsidian-date-context-menu";
@@ -86,6 +86,7 @@ export default class ChronoNotesPlugin extends Plugin {
   private runtimeRevision = 0;
   private runtimeActive = false;
   private calendarRequest = 0;
+  private followedCalendarFile: { readonly view: FileView; readonly path: string } | null = null;
   private icsRefreshRequest = 0;
   private lastIcsDisplayZone: string | null = null;
 
@@ -132,7 +133,10 @@ export default class ChronoNotesPlugin extends Plugin {
       this.app.workspace.onLayoutReady(() => {
         if (!this.isRuntimeCurrent(runtimeRevision)) return;
         runtime.noteNavbar.update();
-        this.syncCalendarSelectionToActiveFile();
+        const workspace = this.app.workspace;
+        this.syncCalendarSelectionToPath(
+          workspace.getActiveFile()?.path, workspace.getActiveViewOfType(FileView),
+        );
         void this.startDeferredIndexes(runtime.noteIndex, runtimeRevision);
         void this.showFirstUseGuideOnce(runtimeRevision);
       });
@@ -220,18 +224,25 @@ export default class ChronoNotesPlugin extends Plugin {
   }
 
   private registerWorkspaceNoteSync(runtimeRevision: number): void {
-    this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
+    const workspace = this.app.workspace;
+    this.registerEvent(workspace.on("active-leaf-change", (leaf) => {
       if (!this.isRuntimeCurrent(runtimeRevision)) return;
       this.runtime?.noteNavbar.update();
-      this.syncCalendarSelectionToActiveFile();
+      const view = leaf?.view;
+      if (view instanceof FileView) {
+        this.syncCalendarSelectionToPath(view.file?.path, view);
+      } else {
+        // The most recent file stays available when a non-file leaf takes focus.
+        this.followedCalendarFile = null;
+      }
     }));
-    this.registerEvent(this.app.workspace.on("layout-change", () => {
+    this.registerEvent(workspace.on("layout-change", () => {
       if (this.isRuntimeCurrent(runtimeRevision)) this.runtime?.noteNavbar.update();
     }));
-    this.registerEvent(this.app.workspace.on("file-open", (file) => {
+    this.registerEvent(workspace.on("file-open", (file) => {
       if (!this.isRuntimeCurrent(runtimeRevision)) return;
       this.runtime?.noteNavbar.update();
-      this.syncCalendarSelectionToPath(file?.path);
+      this.syncCalendarSelectionToPath(file?.path, workspace.getActiveViewOfType(FileView));
     }));
     this.registerEvent(this.app.vault.on("rename", () => {
       if (this.isRuntimeCurrent(runtimeRevision)) this.runtime?.noteNavbar.handleFileRename();
@@ -864,6 +875,7 @@ export default class ChronoNotesPlugin extends Plugin {
     this.noteIndexCacheRebuild = null;
     this.noteIndexStatusListeners.clear();
     this.settingsListeners.clear();
+    this.followedCalendarFile = null;
     this.lastIcsDisplayZone = null;
   }
 
@@ -901,11 +913,12 @@ export default class ChronoNotesPlugin extends Plugin {
     );
   }
 
-  private syncCalendarSelectionToActiveFile(): void {
-    this.syncCalendarSelectionToPath(this.app.workspace.getActiveFile()?.path);
-  }
-
-  private syncCalendarSelectionToPath(path: string | undefined): void {
+  private syncCalendarSelectionToPath(path: string | undefined, fileView: FileView | null): void {
+    // An embedded file-open can report a file other than the active FileView's own file.
+    if (fileView !== null && path === fileView.file?.path) {
+      if (this.followedCalendarFile?.view === fileView && this.followedCalendarFile.path === path) return;
+      this.followedCalendarFile = path === undefined ? null : { view: fileView, path };
+    }
     const match = this.getPeriodicNoteMatch(path);
     if (match === null) return;
     for (const leaf of this.app.workspace.getLeavesOfType(CHRONO_NOTES_VIEW_TYPE)) {

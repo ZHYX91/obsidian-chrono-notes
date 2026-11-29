@@ -85,10 +85,15 @@ export function prepareIcsTimezoneProperties(unfolded: string): string {
     const name = /^(DTSTART|RDATE|TZOFFSETFROM|TZOFFSETTO)(?=[;:])/iu.exec(line)?.[1]?.toUpperCase();
     if (name !== undefined) {
       const value = getIcsPropertyValue(line) ?? "";
-      const valid = name === "DTSTART" ? /^\d{8}T\d{6}$/u.test(value)
-        : name === "RDATE" ? /^\d{8}T\d{6}(?:,\d{8}T\d{6})*$/u.test(value)
+      const valid = name === "DTSTART" ? /^\d{8}[Tt]\d{6}$/u.test(value)
+        : name === "RDATE" ? /^\d{8}[Tt]\d{6}(?:,\d{8}[Tt]\d{6})*$/u.test(value)
         : /^[+-]\d{4}(?:\d{2})?$/u.test(value);
-      return valid ? line : `${name};VALUE=TEXT:`;
+      if (!valid) return `${name};VALUE=TEXT:`;
+      if (name === "TZOFFSETFROM" || name === "TZOFFSETTO") return line;
+      const header = line.slice(0, -value.length - 1);
+      if (hasUnsupportedWallTimeType(header)) return `${name};VALUE=TEXT:`;
+      // ICAL detects RDATE's type from the value before consulting its parameters.
+      return `${header}:${value.replace(/t/gu, "T")}`;
     }
     if (!/^RRULE[;:]/iu.test(line)) return line;
     // ICAL.parse otherwise validates/normalizes recurrence values before we
@@ -98,6 +103,15 @@ export function prepareIcsTimezoneProperties(unfolded: string): string {
     const escaped = line.replace(/\\/gu, "\\\\").replace(/;/gu, "\\;").replace(/,/gu, "\\,");
     return `RRULE;VALUE=TEXT:${escaped}`;
   }).join("\r\n");
+}
+
+function hasUnsupportedWallTimeType(header: string): boolean {
+  // Skip quoted parameter values, which can contain a literal ";VALUE=".
+  for (const match of header.matchAll(/"[^"]*"|;VALUE=(?:"([^"]*)"(?=;|$)|([^;"]*))/giu)) {
+    const type = match[1] ?? match[2];
+    if (type !== undefined && type.toLowerCase() !== "date-time") return true;
+  }
+  return false;
 }
 
 export function createIcsEmbeddedTimezone(

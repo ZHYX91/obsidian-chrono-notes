@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { LocalDate } from "../../src/core/periodic/periodic-date";
+
 type MockEventCallback = (...args: unknown[]) => void;
 
 const mocks = vi.hoisted(() => {
@@ -60,6 +62,8 @@ const mocks = vi.hoisted(() => {
     noteRead: vi.fn<(path: string) => Promise<string>>(),
     icsRead: vi.fn<(source: string) => Promise<string>>(),
     activeFilePath: null as string | null,
+    activeFileView: null as MockFileView | null,
+    jumpToDateSelect: null as ((date: LocalDate) => Promise<void> | void) | null,
   };
 
   class MockPlugin {
@@ -158,6 +162,10 @@ const mocks = vi.hoisted(() => {
 
   class MockTFolder {}
 
+  class MockFileView {
+    constructor(public file: { readonly path: string } | null) {}
+  }
+
   class MockNotice {
     constructor(message: string) { state.notice(message); }
   }
@@ -246,6 +254,18 @@ const mocks = vi.hoisted(() => {
     constructor(..._args: unknown[]) {}
   }
 
+  class MockJumpToDateModal extends MockModal {
+    constructor(
+      _app: unknown,
+      _date: unknown,
+      _translator: unknown,
+      onSelect: (date: LocalDate) => Promise<void> | void,
+    ) {
+      super();
+      state.jumpToDateSelect = onSelect;
+    }
+  }
+
   class MockPropertiesDateInterceptor {
     readonly handleClick = vi.fn();
 
@@ -296,6 +316,7 @@ const mocks = vi.hoisted(() => {
     state,
     MockPlugin,
     MockTFolder,
+    MockFileView,
     MockNotice,
     MockNoteSource,
     MockIcsSourceReader,
@@ -305,6 +326,7 @@ const mocks = vi.hoisted(() => {
     MockIntervalNoteListModal,
     MockFirstUseGuideModal,
     MockModal,
+    MockJumpToDateModal,
     MockPropertiesDateInterceptor,
     MockPropertiesDateDisplay,
     MockPropertiesDateDocuments,
@@ -312,6 +334,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("obsidian", () => ({
+  FileView: mocks.MockFileView,
   getLanguage: () => mocks.state.appLanguage,
   moment: vi.fn(),
   Notice: mocks.MockNotice,
@@ -385,7 +408,7 @@ vi.mock("../../src/ui/modals/create-interval-note-modal", () => ({
 }));
 
 vi.mock("../../src/ui/modals/jump-to-date-modal", () => ({
-  JumpToDateModal: mocks.MockModal,
+  JumpToDateModal: mocks.MockJumpToDateModal,
 }));
 
 vi.mock("../../src/ui/modals/mini-calendar-modal", () => ({
@@ -1301,8 +1324,9 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
       "daily",
     );
 
-    mocks.state.activeFilePath = "Monthly/2026-04.md";
-    mocks.state.workspaceCallbacks.get("active-leaf-change")?.[0]?.();
+    const monthly = new mocks.MockFileView({ path: "Monthly/2026-04.md" });
+    mocks.state.activeFileView = monthly;
+    mocks.state.workspaceCallbacks.get("active-leaf-change")?.[0]?.({ view: monthly });
     expect(view.syncToPeriodicNote).toHaveBeenLastCalledWith(
       { year: 2026, month: 4, day: 1 },
       "monthly",
@@ -1313,6 +1337,108 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
       path: "Other/note.md",
     });
     expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(3);
+    plugin.unload();
+  });
+
+  it("keeps an explicit calendar jump when a non-file leaf activates with a recent-file fallback", async () => {
+    const plugin = createPlugin();
+    await plugin.onload();
+    plugin.settings.periodicNotes.decadal = {
+      enabled: true,
+      pattern: "[Decades]/DEC[s]",
+      templatePath: "",
+    };
+    const registration = mocks.state.views[0];
+    if (registration === undefined) throw new Error("Expected calendar view");
+    mocks.state.activeFilePath = "Decades/0000s.md";
+    const decade = new mocks.MockFileView({ path: "Decades/0000s.md" });
+    mocks.state.activeFileView = decade;
+    const view = registration.creator({}) as InstanceType<typeof mocks.MockChronoNotesView>;
+    const calendarLeaf = { view, getViewState: () => ({ type: registration.type }) };
+    mocks.state.workspaceLeaves.push(calendarLeaf);
+    expect(view.syncToPeriodicNote).toHaveBeenCalledExactlyOnceWith(
+      { year: 0, month: 1, day: 1 }, "decadal",
+    );
+    view.syncToPeriodicNote.mockClear();
+
+    const command = mocks.state.commands.find(({ id }) => id === "jump-to-date") as {
+      id: string; name: string; callback(): void;
+    };
+    command.callback();
+    const onSelect = mocks.state.jumpToDateSelect;
+    if (onSelect === null) throw new Error("Expected Jump to date modal");
+    await onSelect({ year: 9999, month: 12, day: 31 });
+    expect(view.jumpToDate).toHaveBeenCalledExactlyOnceWith({ year: 9999, month: 12, day: 31 });
+
+    mocks.state.activeFileView = null;
+    expect(plugin.app.workspace.getActiveFile()?.path).toBe("Decades/0000s.md");
+    mocks.state.workspaceCallbacks.get("active-leaf-change")?.[0]?.(calendarLeaf);
+    expect(view.syncToPeriodicNote).not.toHaveBeenCalled();
+    plugin.unload();
+  });
+
+  it("coalesces workspace file notifications until the file view or file changes", async () => {
+    const plugin = createPlugin();
+    await plugin.onload();
+    plugin.settings.periodicNotes.daily = {
+      enabled: true,
+      pattern: "[Daily]/YYYY-MM-DD",
+      templatePath: "",
+    };
+    const registration = mocks.state.views[0];
+    if (registration === undefined) throw new Error("Expected calendar view");
+    const view = registration.creator({}) as InstanceType<typeof mocks.MockChronoNotesView>;
+    const calendarLeaf = { view };
+    mocks.state.workspaceLeaves.push(calendarLeaf);
+    const onLeaf = mocks.state.workspaceCallbacks.get("active-leaf-change")?.[0];
+    const onFile = mocks.state.workspaceCallbacks.get("file-open")?.[0];
+    if (onLeaf === undefined || onFile === undefined) throw new Error("Expected workspace events");
+
+    const note = { path: "Daily/2026-07-16.md" };
+    const noteView = new mocks.MockFileView(note);
+    const noteLeaf = { view: noteView };
+    mocks.state.activeFileView = noteView;
+    onLeaf(noteLeaf);
+    onFile(note);
+    onFile(note);
+    expect(view.syncToPeriodicNote).toHaveBeenCalledExactlyOnceWith(
+      { year: 2026, month: 7, day: 16 }, "daily",
+    );
+
+    mocks.state.activeFileView = null;
+    onLeaf(calendarLeaf);
+    mocks.state.activeFileView = noteView;
+    onLeaf(noteLeaf);
+    expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(2);
+    expect(view.syncToPeriodicNote).toHaveBeenLastCalledWith(
+      { year: 2026, month: 7, day: 16 }, "daily",
+    );
+
+    const nextNote = { path: "Daily/2026-07-17.md" };
+    noteView.file = nextNote;
+    onFile(nextNote);
+    onLeaf(noteLeaf);
+    expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(3);
+    expect(view.syncToPeriodicNote).toHaveBeenLastCalledWith(
+      { year: 2026, month: 7, day: 17 }, "daily",
+    );
+
+    const embeddedNote = { path: "Daily/2026-07-18.md" };
+    onFile(embeddedNote);
+    onLeaf(noteLeaf);
+    expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(4);
+    expect(view.syncToPeriodicNote).toHaveBeenLastCalledWith(
+      { year: 2026, month: 7, day: 18 }, "daily",
+    );
+
+    mocks.state.activeFileView = null;
+    mocks.state.activeFilePath = nextNote.path;
+    onLeaf({ view: {} });
+    onFile({ path: "Daily/2026-07-19.md" });
+    expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(5);
+    expect(view.syncToPeriodicNote).toHaveBeenLastCalledWith(
+      { year: 2026, month: 7, day: 19 }, "daily",
+    );
     plugin.unload();
   });
 
@@ -1724,9 +1850,11 @@ function createApp(): Record<string, unknown> {
     getRightLeaf: () => null,
     getLeaf: () => ({ setViewState: vi.fn() }),
     revealLeaf: vi.fn(),
-    getActiveFile: () => mocks.state.activeFilePath === null
-      ? null
-      : { path: mocks.state.activeFilePath },
+    getActiveFile: () => mocks.state.activeFileView !== null
+      ? mocks.state.activeFileView.file
+      : mocks.state.activeFilePath === null ? null : { path: mocks.state.activeFilePath },
+    getActiveViewOfType: (type: typeof mocks.MockFileView) =>
+      mocks.state.activeFileView instanceof type ? mocks.state.activeFileView : null,
   };
   const vault = {
     adapter: {
@@ -1763,6 +1891,8 @@ function resetCollections(): void {
   mocks.state.appLanguage = "en";
   mocks.state.localTimeZone = "Asia/Shanghai";
   mocks.state.activeFilePath = null;
+  mocks.state.activeFileView = null;
+  mocks.state.jumpToDateSelect = null;
   mocks.state.eventUnsubscribes.length = 0;
   mocks.state.noteSourceUnsubscribes.length = 0;
   mocks.state.noteEventListeners.length = 0;
