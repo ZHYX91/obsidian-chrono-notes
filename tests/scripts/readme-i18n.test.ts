@@ -201,13 +201,24 @@ it("lets readers make a first daily note with the actual command, labels and a u
   }
 });
 
-it("uses the current ICS controls in every local source example", async () => {
+it("names the current calendar, ICS and help controls in every guide", async () => {
   for (const { value: locale } of PLUGIN_LANGUAGE_OPTIONS) {
     const guide = locale === "en" ? "README.md" : `docs/i18n/README.${locale}.md`;
     const markdown = await readFile(path.join(projectRoot, guide), "utf8");
     const example = markdown.split("\n\n").find((paragraph) => paragraph.includes("`Calendars/team.ics`"));
     const { t } = createTranslator(locale, locale);
-    for (const key of ["settings.tab.extensionsAndIntegrations", "settings.ics.showEvents", "settings.ics.sources", "settings.ics.refreshNow"] as const) {
+    expect(markdown, guide).toContain(t("pluginCommand.openCalendar"));
+    const help = markdown.split("\n\n").find((paragraph) =>
+      paragraph.includes(t("settings.general.firstUseGuide")) &&
+      paragraph.includes(t("settings.general.reportIssue")),
+    );
+    expect(help, guide).toContain(t("settings.tab.general"));
+    for (const key of [
+      "settings.tab.extensionsAndIntegrations",
+      "settings.ics.showEvents",
+      "settings.ics.sources",
+      "settings.ics.refreshNow",
+    ] as const) {
       expect(example, guide).toContain(t(key));
     }
   }

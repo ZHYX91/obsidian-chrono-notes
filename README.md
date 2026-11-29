@@ -110,7 +110,7 @@ not modified automatically.
 
 ## Settings
 
-General settings includes the User guide and Report an issue.
+In **General**, choose **User guide** for help or **Report an issue** to report a problem.
 
 Settings cover periodic-note paths and templates, calendar and holiday extensions, task and statistics display, local ICS sources, time-range notes, and Obsidian Date and Date & time property display. Plugin settings are stored in `data.json`; note content and properties remain in the Vault.
 

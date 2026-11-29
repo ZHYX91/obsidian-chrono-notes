@@ -55,7 +55,7 @@ Para ir direto a um dia, selecione **Ir para uma data** na paleta de comandos e 
 
 Em **Extensões e integrações**, ative **Mostrar eventos ICS**. Em **Fontes ICS locais**, informe um caminho de arquivo por linha (por exemplo, `Calendars/team.ics`) e selecione **Atualizar agora**.
 
-Configure os tipos de notas, os caminhos e os modelos; depois abra o calendário pelo ícone lateral ou pela paleta de comandos. **Um clique seleciona a data, mas não cria uma nota.** Clique duas vezes ou pressione Enter para abrir ou criar a nota. O botão direito abre o menu da data; se houver eventos ICS, esse menu permite consultar a lista completa. Ctrl/Cmd+clique ou o botão do meio abre a nota em uma nova aba. Ative as extensões e fontes ICS conforme necessário.
+Configure os tipos de notas, os caminhos e os modelos; depois abra o calendário pelo ícone lateral ou com **Abrir calendário** na paleta de comandos. **Um clique seleciona a data, mas não cria uma nota.** Clique duas vezes ou pressione Enter para abrir ou criar a nota. O botão direito abre o menu da data; se houver eventos ICS, esse menu permite consultar a lista completa. Ctrl/Cmd+clique ou o botão do meio abre a nota em uma nova aba. Ative as extensões e fontes ICS conforme necessário.
 
 Em uma tela sensível ao toque, mantenha uma data pressionada para abrir o menu e escolha a ação para abrir ou criar a nota diária. Se nenhum menu aparecer, a nota será aberta ou criada quando você soltar o dedo. Um toque prolongado em uma entrada de semana, mês ou outro período abre diretamente a nota correspondente.
 
@@ -109,7 +109,7 @@ Quando `chrono-notes` não existe, a nota só é reconhecida no escopo configura
 
 ## Configurações
 
-Em Geral estão o guia de uso e a opção de relatar um problema.
+Em **Geral**, escolha **Guia de uso** para consultar a ajuda ou **Relatar um problema** para comunicar uma falha.
 
 Escolha idioma, início da semana, formatos de data, caminhos e modelos. Alterar o idioma dos nomes de arquivos não renomeia notas existentes: confira a prévia do caminho. Há configurações separadas para aparência, tarefas, estatísticas e notas de intervalo.
 

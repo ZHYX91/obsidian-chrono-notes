@@ -55,7 +55,7 @@ Lịch chính, bộ chọn tháng và hộp thoại ngày luôn dùng lịch Gre
 
 Trong **Phần mở rộng và tích hợp**, bật **Hiển thị sự kiện ICS**. Ở mục **Nguồn ICS cục bộ**, nhập mỗi đường dẫn tệp trên một dòng (ví dụ: `Calendars/team.ics`), rồi chọn **Làm mới ngay**.
 
-Chọn loại ghi chú, đường dẫn và mẫu trong phần cài đặt Chrono Notes, rồi mở lịch bằng biểu tượng bên hoặc bảng lệnh. **Nhấp một lần chỉ chọn ngày, không tự tạo ghi chú.** Nhấp đúp hoặc nhấn Enter để mở hay tạo ghi chú. Nhấp phải để mở menu của ngày; nếu có sự kiện ICS, bạn có thể xem toàn bộ danh sách sự kiện từ menu này. Ctrl/Cmd+nhấp hoặc nhấp nút giữa sẽ mở ghi chú trong thẻ mới. Bật thêm lịch và nguồn ICS khi cần.
+Chọn loại ghi chú, đường dẫn và mẫu trong phần cài đặt Chrono Notes, rồi mở lịch bằng biểu tượng bên hoặc chọn **Mở lịch** trong bảng lệnh. **Nhấp một lần chỉ chọn ngày, không tự tạo ghi chú.** Nhấp đúp hoặc nhấn Enter để mở hay tạo ghi chú. Nhấp phải để mở menu của ngày; nếu có sự kiện ICS, bạn có thể xem toàn bộ danh sách sự kiện từ menu này. Ctrl/Cmd+nhấp hoặc nhấp nút giữa sẽ mở ghi chú trong thẻ mới. Bật thêm lịch và nguồn ICS khi cần.
 
 Trên màn hình cảm ứng, nhấn giữ một ngày để mở menu, rồi chọn thao tác mở hoặc tạo ghi chú ngày. Nếu không có menu xuất hiện, ghi chú sẽ được mở hoặc tạo khi bạn nhấc ngón tay. Nhấn giữ một mục tuần, tháng hoặc khoảng thời gian khác sẽ mở trực tiếp ghi chú tương ứng.
 
@@ -109,7 +109,7 @@ Nếu thiếu thuộc tính `chrono-notes`, ghi chú chỉ được nhận diệ
 
 ## Thiết lập
 
-Phần cài đặt chung có hướng dẫn sử dụng và mục báo lỗi.
+Trong mục **Chung**, chọn **Hướng dẫn sử dụng** để xem hướng dẫn hoặc **Báo lỗi** để báo sự cố.
 
 Bạn có thể chọn ngôn ngữ, ngày bắt đầu tuần, kiểu hiển thị ngày, đường dẫn và mẫu. Đổi ngôn ngữ dùng trong tên tệp không đổi tên ghi chú đã có; hãy kiểm tra bản xem trước đường dẫn. Có các mục riêng cho giao diện, công việc, thống kê, ghi chú khoảng thời gian và phần mở rộng.
 
