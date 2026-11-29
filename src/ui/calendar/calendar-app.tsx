@@ -21,6 +21,7 @@ import {
   moveDateToCalendarWeekYear,
 } from "../../core/periodic/calendar-week";
 import {
+  compareLocalDate,
   getPeriodAnchor,
   getPeriodRange,
   getCenturyNumber,
@@ -459,6 +460,23 @@ export function CalendarApp({
     dismissPreview();
   }, [dismissPreview, viewMode]);
 
+  const selectWeekDay = useCallback((date: LocalDate) => {
+    const next = getInteractiveDateInPeriod(date, "weekly", settings.weekStartDay);
+    if (next === null) return;
+    setSelected(next);
+    setSelectionKind("day");
+    setVisibleMonth({ year: next.year, month: next.month });
+  }, [settings.weekStartDay]);
+
+  const visibleRange = useMemo(() => {
+    if (viewMode === "week") return headerWeek;
+    if (centuryQuery !== null) return centuryQuery.range;
+    return getPeriodRange({ ...visibleMonth, day: 1 },
+      viewMode === "year" ? "yearly" : "monthly", settings.weekStartDay);
+  }, [viewMode, headerWeek, centuryQuery, visibleMonth, settings.weekStartDay]);
+  const atStart = compareLocalDate(visibleRange.start, { year: 1, month: 1, day: 1 }) <= 0;
+  const atEnd = compareLocalDate(visibleRange.end, { year: 9999, month: 12, day: 31 }) >= 0;
+
   const showPeriod = useCallback(
     (amount: number) => {
       setOpenPeriodPicker(null);
@@ -469,10 +487,7 @@ export function CalendarApp({
           amount * 7,
           settings.weekStartDay,
         );
-        if (!isInteractiveCalendarDate(next)) return;
-        setSelected(next);
-        setSelectionKind("day");
-        setVisibleMonth({ year: next.year, month: next.month });
+        selectWeekDay(next);
         return;
       }
       const next = shiftPeriod(
@@ -485,7 +500,7 @@ export function CalendarApp({
       setVisibleMonth({ year: next.year, month: next.month });
       if (viewMode === "century") revealCenturyYear(next.year);
     },
-    [revealCenturyYear, selected, settings.weekStartDay, viewMode, visibleMonth],
+    [revealCenturyYear, selected, selectWeekDay, settings.weekStartDay, viewMode, visibleMonth],
   );
 
   const showToday = useCallback(() => {
@@ -508,11 +523,8 @@ export function CalendarApp({
       weekYear,
       settings.weekStartDay,
     );
-    if (!isInteractiveCalendarDate(next)) return;
-    setSelected(next);
-    setSelectionKind("day");
-    setVisibleMonth({ year: next.year, month: next.month });
-  }, [selected, settings.weekStartDay]);
+    selectWeekDay(next);
+  }, [selected, selectWeekDay, settings.weekStartDay]);
   const selectWeek = useCallback((weekNumber: number) => {
     const next = moveDateToCalendarWeek(
       selected,
@@ -520,11 +532,8 @@ export function CalendarApp({
       weekNumber,
       settings.weekStartDay,
     );
-    if (!isInteractiveCalendarDate(next)) return;
-    setSelected(next);
-    setSelectionKind("day");
-    setVisibleMonth({ year: next.year, month: next.month });
-  }, [headerWeek.weekYear, selected, settings.weekStartDay]);
+    selectWeekDay(next);
+  }, [headerWeek.weekYear, selected, selectWeekDay, settings.weekStartDay]);
   const selectMonthItem = useCallback(
     (kind: CalendarSelectionKind, date: LocalDate) => {
       const selectionDate = kind === "week"
@@ -593,7 +602,7 @@ export function CalendarApp({
           <button
             type="button"
             aria-label={t(`calendar.previous.${viewMode}`)}
-            disabled={centuryQuery !== null && centuryQuery.range.start.year <= 1}
+            disabled={atStart}
             onClick={() => showPeriod(-1)}
           >
             <PreviousIcon size={16} aria-hidden="true" />
@@ -756,7 +765,7 @@ export function CalendarApp({
           <button
             type="button"
             aria-label={t(`calendar.next.${viewMode}`)}
-            disabled={centuryQuery !== null && centuryQuery.range.end.year >= 9999}
+            disabled={atEnd}
             onClick={() => showPeriod(1)}
           >
             <NextIcon size={16} aria-hidden="true" />
@@ -987,14 +996,20 @@ function getInteractivePeriodicSelection(
   try {
     const anchor = getPeriodAnchor(date, noteType, weekStartDay);
     const selected = noteType === "weekly" ? shiftPeriod(anchor, "daily", 3, weekStartDay) : anchor;
-    if (isInteractiveCalendarDate(selected)) return selected;
-    const range = getPeriodRange(date, noteType, weekStartDay);
-    // A boundary week or the first decade can have a year-zero file anchor
-    // while containing supported UI dates. Preserve that file identity.
-    if (selected.year < 1 && range.end.year >= 1) return { year: 1, month: 1, day: 1 };
-    if (selected.year > 9999 && range.start.year <= 9999) return { year: 9999, month: 12, day: 31 };
-    return null;
+    return getInteractiveDateInPeriod(selected, noteType, weekStartDay);
   } catch {
     return null;
   }
+}
+
+function getInteractiveDateInPeriod(
+  date: LocalDate,
+  noteType: PeriodicNoteType,
+  weekStartDay: WeekStartDay,
+): LocalDate | null {
+  if (isInteractiveCalendarDate(date)) return date;
+  const range = getPeriodRange(date, noteType, weekStartDay);
+  if (date.year < 1 && range.end.year >= 1) return { year: 1, month: 1, day: 1 };
+  if (date.year > 9999 && range.start.year <= 9999) return { year: 9999, month: 12, day: 31 };
+  return null;
 }
