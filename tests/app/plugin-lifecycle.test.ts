@@ -1423,13 +1423,21 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
       { year: 2026, month: 7, day: 17 }, "daily",
     );
 
-    mocks.state.activeFileView = null;
-    mocks.state.activeFilePath = nextNote.path;
-    onLeaf({ view: {} });
-    onFile({ path: "Daily/2026-07-18.md" });
+    const embeddedNote = { path: "Daily/2026-07-18.md" };
+    onFile(embeddedNote);
+    onLeaf(noteLeaf);
     expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(4);
     expect(view.syncToPeriodicNote).toHaveBeenLastCalledWith(
       { year: 2026, month: 7, day: 18 }, "daily",
+    );
+
+    mocks.state.activeFileView = null;
+    mocks.state.activeFilePath = nextNote.path;
+    onLeaf({ view: {} });
+    onFile({ path: "Daily/2026-07-19.md" });
+    expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(5);
+    expect(view.syncToPeriodicNote).toHaveBeenLastCalledWith(
+      { year: 2026, month: 7, day: 19 }, "daily",
     );
     plugin.unload();
   });

@@ -914,10 +914,11 @@ export default class ChronoNotesPlugin extends Plugin {
   }
 
   private syncCalendarSelectionToPath(path: string | undefined, fileView: FileView | null): void {
-    if (this.followedCalendarFile?.view === fileView && this.followedCalendarFile.path === path) return;
-    this.followedCalendarFile = fileView !== null && path !== undefined
-      ? { view: fileView, path }
-      : null;
+    // An embedded file-open can report a file other than the active FileView's own file.
+    if (fileView !== null && path === fileView.file?.path) {
+      if (this.followedCalendarFile?.view === fileView && this.followedCalendarFile.path === path) return;
+      this.followedCalendarFile = path === undefined ? null : { view: fileView, path };
+    }
     const match = this.getPeriodicNoteMatch(path);
     if (match === null) return;
     for (const leaf of this.app.workspace.getLeavesOfType(CHRONO_NOTES_VIEW_TYPE)) {
