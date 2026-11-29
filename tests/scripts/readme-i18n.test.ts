@@ -200,3 +200,15 @@ it("lets readers make a first daily note with the actual command, labels and a u
     expect(guide, file).toContain(defaults.rangeNotes.folder);
   }
 });
+
+it("uses the current ICS controls in every local source example", async () => {
+  for (const { value: locale } of PLUGIN_LANGUAGE_OPTIONS) {
+    const guide = locale === "en" ? "README.md" : `docs/i18n/README.${locale}.md`;
+    const markdown = await readFile(path.join(projectRoot, guide), "utf8");
+    const example = markdown.split("\n\n").find((paragraph) => paragraph.includes("`Calendars/team.ics`"));
+    const { t } = createTranslator(locale, locale);
+    for (const key of ["settings.tab.extensionsAndIntegrations", "settings.ics.showEvents", "settings.ics.sources", "settings.ics.refreshNow"] as const) {
+      expect(example, guide).toContain(t(key));
+    }
+  }
+});

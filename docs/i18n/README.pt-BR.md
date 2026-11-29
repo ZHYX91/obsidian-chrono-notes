@@ -24,7 +24,7 @@ Prévia do calendário em um painel largo e em um estreito.
 - Notas diárias, semanais, mensais, trimestrais, anuais, por década e por século, com modelos próprios ou Templater.
 - Navegação entre notas, progresso de tarefas, mapas de calor e notas de intervalos de datas.
 - Calendários lunar chinês, Ganzhi, persa, etíope, hebraico, indiano e islâmico.
-- É possível escolher até três dos 22 calendários regionais de feriados. [Cobertura por região](../holiday-data.md)
+- É possível escolher até três dos 22 calendários regionais de feriados. [Cobertura por região](../holiday-data.md) Quando faltam dados de feriados, as visualizações de mês e semana indicam o ano e as regiões afetadas. Os feriados já cadastrados continuam visíveis.
 - Fontes ICS locais somente para leitura e exibição ajustável de datas sem alterar o YAML.
 
 ## Requisitos e compatibilidade
@@ -52,6 +52,8 @@ O calendário principal, os seletores de mês e as janelas de data sempre usam o
 Para ir direto a um dia, selecione **Ir para uma data** na paleta de comandos e digite uma data do calendário gregoriano, como `2026-07-19`.
 
 **Antes de adicionar ICS:** o Chrono Notes lê arquivos locais, mas não busca assinaturas remotas nem expande eventos recorrentes com `RRULE` ou `RDATE`. Os eventos ignorados são contados; assim, um calendário que depende de recorrências pode parecer incompleto. Caminhos fora do Vault funcionam apenas no desktop.
+
+Em **Extensões e integrações**, ative **Mostrar eventos ICS**. Em **Fontes ICS locais**, informe um caminho de arquivo por linha (por exemplo, `Calendars/team.ics`) e selecione **Atualizar agora**.
 
 Configure os tipos de notas, os caminhos e os modelos; depois abra o calendário pelo ícone lateral ou pela paleta de comandos. **Um clique seleciona a data, mas não cria uma nota.** Clique duas vezes ou pressione Enter para abrir ou criar a nota. O botão direito abre o menu da data; se houver eventos ICS, esse menu permite consultar a lista completa. Ctrl/Cmd+clique ou o botão do meio abre a nota em uma nova aba. Ative as extensões e fontes ICS conforme necessário.
 
