@@ -22,7 +22,7 @@ export interface ChronoNotesViewHost {
   readonly icsEventIndex: IcsEventIndex;
   getSettings(): ChronoNotesSettings;
   getTranslator(): Translator;
-  bindPickerEscape(anchor: HTMLElement, dismiss: () => void): () => void;
+  bindPickerEscape(this: void, anchor: HTMLElement, dismiss: () => void): () => void;
   openPeriodic(
     date: LocalDate,
     noteType: PeriodicNoteType,
