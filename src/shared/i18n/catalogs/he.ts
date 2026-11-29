@@ -4,7 +4,9 @@ export const HE_MESSAGES = Object.freeze({
   "operationError.noteCreationStopped": "יצירת ההערות הופסקה כי התוסף הושבת. הקבצים שכבר נוצרו נשמרו; יש לבדוק אותם לפני שממשיכים.",
   "weekView.previousTasks": "המשימות הקודמות",
   "weekView.nextTasks": "המשימות הבאות",
-  "weekView.taskPage": "{start}–{end} מתוך {count}",
+  "intervalList.previousPage": "העמוד הקודם",
+  "intervalList.nextPage": "העמוד הבא",
+  "common.resultPage": "{start}–{end} מתוך {count}",
   "calendar.selectedDayDetails": "היום שנבחר · {date}",
 
   "weekView.taskPending": "מעדכן משימה…",

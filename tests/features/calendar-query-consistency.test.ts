@@ -49,6 +49,22 @@ const PATH_CASES: readonly (readonly [View, PeriodicNoteType])[] = [
 ];
 
 describe("calendar query dependency consistency", () => {
+  it.each(["month", "week"] as const)("reuses %s range dependencies on unrelated updates", (view) => {
+    const initial = createParsedNoteIndexSnapshot({ "Ranges/A.md": interval("2026-07-12") }, 1);
+    const original = initial.intervals.items;
+    const readItems = vi.fn(() => original);
+    const intervals = { ...initial.intervals, get items() { return readItems(); } };
+    const notes = new Source({ ...initial, intervals });
+    const store = new CalendarQueryStore(notes, new IcsEventIndex({ read: async () => "" }), makeRequest(view));
+    const before = store.getSnapshot();
+    store.subscribe(() => undefined);
+    readItems.mockClear();
+    notes.publish({ ...initial, version: 2, intervals });
+    expect(store.getSnapshot()).toBe(before);
+    expect(readItems).not.toHaveBeenCalled();
+    store.dispose();
+  });
+
   it.each(PATH_CASES)("tracks the localized %s/%s path through ready updates", (view, type) => {
     const rule = RULES[type];
     const path = resolveIndexedPeriodicNotePath(DATE, type, CONTEXT, rule);

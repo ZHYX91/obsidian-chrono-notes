@@ -88,3 +88,21 @@ for (const [width, fontSize, locale] of [
     expect(await page.evaluate(() => window.chronoOpenedPath)).toBe(await last.locator("small").innerText());
   });
 }
+
+test("pages range notes while searching and sorting the complete index", async ({ page }) => {
+  const { html, script } = await fixture;
+  await page.setContent(html);
+  await page.addScriptTag({ content: script });
+  await page.evaluate(() => window.mountChronoIntervalList("en", 205));
+  const rows = page.locator(".chrono-notes-interval-list-item");
+  await expect(rows).toHaveCount(100);
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByRole("status")).toHaveText("101–200 of 205");
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(rows).toHaveCount(5);
+  await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
+  await page.getByRole("searchbox").fill("Explicit range");
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("searchbox").fill("");
+  await expect(page.getByRole("status")).toHaveText("1–100 of 205");
+});

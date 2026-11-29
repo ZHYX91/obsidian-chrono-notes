@@ -43,7 +43,7 @@ declare global {
     mountChronoCalendar: (locale: PluginLocale, width: number, options?: CalendarFixtureOptions) => Promise<void>;
     mountChronoTaskLayout: (width: number, locale: PluginLocale) => Promise<void>;
     chronoTaskActions: string[];
-    mountChronoIntervalList: (locale: PluginLocale) => Promise<void>;
+    mountChronoIntervalList: (locale: PluginLocale, count?: number) => Promise<void>;
     mountChronoMiniCalendar: (locale: PluginLocale, mobile: boolean) => void;
     chronoOpenedPath: string;
   }
@@ -114,11 +114,12 @@ window.mountChronoMiniCalendar = (locale, mobile) => {
   }).open();
 };
 
-window.mountChronoIntervalList = async (locale) => {
+window.mountChronoIntervalList = async (locale, count = 13) => {
   const fixture = sourceFixture(0);
   const folder = "Projects/MonthlyReviewsOfAllOngoingProjectsAndLongTermActivities";
-  for (let day = 10; day < 23; day++) {
-    const path = day === 10 ? "Projects/Explicit range.md" : `${folder}/Plan-${day}.md`;
+  for (let index = 0; index < count; index++) {
+    const day = 10 + index % 13;
+    const path = index === 0 ? "Projects/Explicit range.md" : `${folder}/Plan-${index + 10}.md`;
     fixture.add(path, `---\nstart: 2026-11-${day}\nend: 2026-12-01\n---\n- [x] One\n- [ ] Two`);
   }
   const noteIndex = new NoteIndex(fixture.source);

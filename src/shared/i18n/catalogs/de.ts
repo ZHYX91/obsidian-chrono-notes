@@ -4,7 +4,9 @@ export const DE_MESSAGES: MessageCatalog = Object.freeze({
   "operationError.noteCreationStopped": "Die Notizerstellung wurde gestoppt, weil das Plugin entladen wurde. Bereits erstellte Dateien bleiben erhalten. Prüfen Sie diese, bevor Sie fortfahren.",
   "weekView.previousTasks": "Vorherige Aufgaben",
   "weekView.nextTasks": "Nächste Aufgaben",
-  "weekView.taskPage": "{start}–{end} von {count}",
+  "intervalList.previousPage": "Vorherige Seite",
+  "intervalList.nextPage": "Nächste Seite",
+  "common.resultPage": "{start}–{end} von {count}",
   "calendar.selectedDayDetails": "Ausgewählter Tag · {date}",
 
   "weekView.taskPending": "Aufgabe wird aktualisiert…",

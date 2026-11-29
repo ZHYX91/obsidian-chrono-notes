@@ -4,7 +4,9 @@ export const VI_MESSAGES: MessageCatalog = Object.freeze({
   "operationError.noteCreationStopped": "Đã dừng tạo ghi chú vì plugin bị tắt. Các tệp đã tạo được giữ lại; hãy kiểm tra trước khi tiếp tục.",
   "weekView.previousTasks": "Công việc trước",
   "weekView.nextTasks": "Công việc tiếp theo",
-  "weekView.taskPage": "{start}–{end} trên {count}",
+  "intervalList.previousPage": "Trang trước",
+  "intervalList.nextPage": "Trang sau",
+  "common.resultPage": "{start}–{end} trên {count}",
   "calendar.selectedDayDetails": "Ngày đã chọn · {date}",
 
   "weekView.taskPending": "Đang cập nhật công việc…",
