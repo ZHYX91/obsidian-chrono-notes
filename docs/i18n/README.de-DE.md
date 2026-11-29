@@ -8,7 +8,7 @@ Dies ist eine **Kurzanleitung** für die üblichen Aufgaben. Die vollständigen 
 
 **Die erste Tagesnotiz öffnen** · [Installation](#installation)
 
-1. Öffnen Sie in den Einstellungen von Chrono Notes den Bereich **Periodische Notizen**. Aktivieren Sie **Tagesnotizen** und tragen Sie bei **Pfadmuster** das Muster `[Daily]/YYYY-MM-DD` ein.
+1. Öffnen Sie in den Einstellungen von Chrono Notes den Bereich **Periodische Notizen**. Aktivieren Sie **Tagesnotizen** und tragen Sie bei **Pfadmuster** das Muster `[Daily]/YYYY-MM-DD` ein. Wenn Sie schon Tagesnotizen haben, verwenden Sie das Muster für deren Ordner und Dateinamen.
 2. Führen Sie in der Befehlspalette **Aktuelle Tagesnotiz öffnen** aus. Prüfen Sie den Speicherort und bestätigen Sie das Anlegen der Notiz. Gibt es die heutige Notiz schon, wird sie direkt geöffnet.
 
 ## Funktionen

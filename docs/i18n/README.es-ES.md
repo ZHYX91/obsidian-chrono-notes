@@ -8,7 +8,7 @@ Esta es una **guía breve** para tareas habituales. Los ajustes y límites detal
 
 **Abre tu primera nota diaria** · [Instalación](#instalación)
 
-1. En los ajustes de Chrono Notes, abre **Notas periódicas**, activa **Notas diarias** y escribe `[Daily]/YYYY-MM-DD` en **Patrón de ruta**.
+1. En los ajustes de Chrono Notes, abre **Notas periódicas**, activa **Notas diarias** y escribe `[Daily]/YYYY-MM-DD` en **Patrón de ruta**. Si ya tienes notas diarias, usa un patrón que coincida con su carpeta y sus nombres de archivo.
 2. Ejecuta **Abrir la nota diaria actual** desde la paleta de comandos. Revisa la ruta y confirma la creación. Si la nota de hoy ya existe, se abrirá directamente.
 
 ## Funciones

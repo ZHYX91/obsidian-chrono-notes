@@ -8,7 +8,7 @@ Este é um **guia resumido** das tarefas comuns. Para configurações e limites 
 
 **Abra sua primeira nota diária** · [Instalação](#instalação)
 
-1. Nas configurações do Chrono Notes, abra **Notas periódicas**, ative **Notas diárias** e digite `[Daily]/YYYY-MM-DD` no campo **Padrão do caminho**.
+1. Nas configurações do Chrono Notes, abra **Notas periódicas**, ative **Notas diárias** e digite `[Daily]/YYYY-MM-DD` no campo **Padrão do caminho**. Se você já usa notas diárias, use o padrão da pasta e dos nomes de arquivo existentes.
 2. Execute **Abrir a nota diária atual** na paleta de comandos. Confira o caminho e confirme a criação. Se a nota de hoje já existir, ela será aberta diretamente.
 
 ## Recursos

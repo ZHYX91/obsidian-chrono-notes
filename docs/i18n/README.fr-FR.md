@@ -8,7 +8,7 @@ Ce document est un **guide abrégé** pour les tâches courantes. Les réglages 
 
 **Ouvrir votre première note quotidienne** · [Installation](#installation)
 
-1. Dans les réglages de Chrono Notes, ouvrez **Notes périodiques**, activez **Notes quotidiennes** et saisissez `[Daily]/YYYY-MM-DD` dans le champ **Modèle de chemin**.
+1. Dans les réglages de Chrono Notes, ouvrez **Notes périodiques**, activez **Notes quotidiennes** et saisissez `[Daily]/YYYY-MM-DD` dans le champ **Modèle de chemin**. Si vous avez déjà des notes quotidiennes, utilisez le modèle qui correspond à leur dossier et à leurs noms de fichier.
 2. Lancez **Ouvrir la note quotidienne en cours** depuis la palette de commandes. Vérifiez le chemin proposé et confirmez la création. Si la note du jour existe déjà, elle s’ouvre directement.
 
 ## Fonctionnalités

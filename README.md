@@ -6,7 +6,7 @@ Chrono Notes adds a calendar to Obsidian for daily, weekly, and other periodic n
 
 **Open your first daily note** · [Installation](#installation)
 
-1. In Chrono Notes settings, go to **Periodic notes**, enable **Daily notes**, and enter `[Daily]/YYYY-MM-DD` in **Path pattern**.
+1. In Chrono Notes settings, go to **Periodic notes**, enable **Daily notes**, and enter `[Daily]/YYYY-MM-DD` in **Path pattern**. If you already keep daily notes, use the pattern that matches their folder and filenames.
 2. Run **Open current daily note** from the command palette. Check the path in the confirmation and create the note. If today's note already exists, it opens directly.
 
 ## Features

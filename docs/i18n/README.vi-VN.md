@@ -8,7 +8,7 @@ Chrono Notes bổ sung cho Obsidian một không gian lịch để quản lý gh
 
 **Mở ghi chú hằng ngày đầu tiên** · [Cài đặt](#cài-đặt)
 
-1. Trong cài đặt Chrono Notes, mở **Ghi chú định kỳ**, bật **Ghi chú hằng ngày** rồi nhập `[Daily]/YYYY-MM-DD` vào ô **Mẫu đường dẫn**.
+1. Trong cài đặt Chrono Notes, mở **Ghi chú định kỳ**, bật **Ghi chú hằng ngày** rồi nhập `[Daily]/YYYY-MM-DD` vào ô **Mẫu đường dẫn**. Nếu đã có ghi chú hằng ngày, hãy dùng mẫu khớp với thư mục và tên tệp hiện tại.
 2. Chạy lệnh **Mở ghi chú ngày hiện tại** từ bảng lệnh. Kiểm tra đường dẫn rồi xác nhận tạo ghi chú. Nếu ghi chú hôm nay đã có sẵn, lệnh sẽ mở ngay ghi chú đó.
 
 ## Tính năng
