@@ -42,6 +42,8 @@ Faça backup de `data.json` e preserve o arquivo. Substitua apenas os arquivos d
 
 ## Como usar
 
+Em um cofre sem configurações salvas do Chrono Notes, o idioma do Obsidian define as opções iniciais. Em português do Brasil, o Brasil aparece primeiro na lista de regiões e você pode ativar seus feriados. Em japonês, o calendário lunissolar tradicional e os feriados do Japão já vêm ativados. Uma mudança de idioma preserva suas escolhas, inclusive as opções desativadas.
+
 O calendário principal, os seletores de mês e as janelas de data sempre usam o calendário gregoriano. Mudar o idioma traduz os meses e os dígitos, sem trocar o calendário. Use as extensões para adicionar informações de outros calendários.
 
 Para ir direto a um dia, selecione **Ir para uma data** na paleta de comandos e digite uma data do calendário gregoriano, como `2026-07-19`.

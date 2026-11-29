@@ -58,7 +58,7 @@ Back up and preserve `Vault/.obsidian/plugins/chrono-notes/data.json` when it ex
 3. Optionally enable calendar and holiday extensions or add local ICS sources.
 4. Click a date to select it; double-click or press Enter to open or create its periodic note. Right-click opens date actions; when ICS events exist, **View calendar events** shows the complete event list. On a touch screen, long-press a date to open its menu. If no menu appears, releasing your finger opens or creates the daily note. Long-pressing a week, month, or other period entry opens its note directly.
 
-On first use the plugin suggests extensions using the interface language. Choices are saved with the vault. Changing the language later keeps your calendars and holiday regions.
+In a vault with no saved Chrono Notes settings, the Obsidian interface language sets the initial choices. Japanese enables Japan’s traditional lunisolar calendar and holidays. Chinese, Korean and Vietnamese enable their respective lunar calendars. English prioritizes suggested regions in the settings list and leaves them off. Changing the interface language later preserves your choices, including calendars you have turned off.
 
 The main calendar, month selectors, and date dialogs always use the Gregorian calendar. Changing the interface language translates month names and digits; it does not select a different calendar. Choose calendar extensions separately to show additional date information.
 
