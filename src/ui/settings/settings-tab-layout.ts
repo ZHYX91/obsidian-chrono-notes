@@ -56,6 +56,7 @@ export function createSettingsTabLayout(
       onSelect(tab.id);
     });
     buttonEl.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const next = moveSettingsTab(
         tab.id,
         event.key,
