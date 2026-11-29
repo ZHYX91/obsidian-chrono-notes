@@ -1,5 +1,8 @@
 import {
   useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
   type RefObject,
 } from "react";
 
@@ -11,6 +14,7 @@ import { formatShortMonthLabel } from "../date-presentation";
 import {
   buildMonthPickerRows,
   formatPeriodPickerTargetLabel,
+  resolvePeriodGridNavigation,
 } from "./calendar-period-picker";
 import { formatYearQuarterLabel } from "./year-view-presentation";
 import { PeriodTargetButton } from "./period-target-button";
@@ -64,6 +68,24 @@ export function CalendarPeriodPickerPopover(
     [quarterNameMode, translator, year],
   );
 
+  // Each of the four rows has one quarter followed by its three months.
+  const quarterIndex = Math.floor((month - 1) / 3);
+  const initialIndex = selectedQuarter === null
+    ? quarterIndex * 4 + 1 + (month - 1) % 3 : (selectedQuarter - 1) * 4;
+  const [focusedIndex, setFocusedIndex] = useState(initialIndex);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const keyboardTarget = (index: number) => ({
+    tabIndex: focusedIndex === index ? 0 : -1,
+    onFocus: () => setFocusedIndex(index),
+    onNavigate: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const target = resolvePeriodGridNavigation(event.key, index, 16, 4, translator.direction === "rtl");
+      if (target === null) return;
+      event.preventDefault();
+      gridRef.current?.querySelectorAll<HTMLButtonElement>("button")[target]?.focus();
+    },
+  });
+
   return (
     <div
       ref={rootRef}
@@ -84,10 +106,11 @@ export function CalendarPeriodPickerPopover(
           }}
         />
       ) : (
-        <div className="chrono-notes-month-picker-grid">
+        <div ref={gridRef} className="chrono-notes-month-picker-grid">
           {monthRows.map((row) => (
             <div className="chrono-notes-month-picker-row" key={row.quarter}>
               <PeriodTargetButton
+                {...keyboardTarget((row.quarter - 1) * 4)}
                 className="chrono-notes-quarter-picker-button"
                 current={false}
                 selected={selectedQuarter === row.quarter}
@@ -111,6 +134,7 @@ export function CalendarPeriodPickerPopover(
                 return (
                   <PeriodTargetButton
                     key={item.month}
+                    {...keyboardTarget((row.quarter - 1) * 4 + 1 + (item.month - 1) % 3)}
                     current={current}
                     selected={selectedQuarter === null && item.month === month}
                     ariaLabel={formatPeriodPickerTargetLabel(

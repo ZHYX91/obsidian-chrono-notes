@@ -129,8 +129,9 @@ export function buildMonthPickerRows(
 export function resolvePeriodPickerAction(
   input: PeriodPickerPointerInput,
 ): PeriodPickerAction {
-  if (input.button === 1 || input.ctrlKey || input.metaKey) return "open-tab";
+  if (input.button === 1) return "open-tab";
   if (input.button !== 0) return "ignore";
+  if (input.ctrlKey || input.metaKey) return "open-tab";
   return input.detail >= 2 ? "open-default" : "select";
 }
 

@@ -114,10 +114,47 @@ test("view buttons paint their own focus frame before and after wrapping", async
   await expectPaintedFrame(page, buttons.last(), 2);
 });
 
+for (const locale of ["en", "ar"] as const) {
+  test(`month picker keeps one keyboard stop and follows ${locale} reading order`, async ({ page }) => {
+    await mountCalendar(page, locale, 520);
+    const trigger = page.locator(".chrono-notes-calendar-picker-trigger.is-month");
+    await trigger.click();
+    const grid = page.locator(".chrono-notes-month-picker-grid");
+    const buttons = grid.getByRole("button");
+    await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
+    await expect(buttons.nth(13)).toBeFocused(); // Q4, October, November, December
+    await page.keyboard.press(locale === "en" ? "ArrowRight" : "ArrowLeft");
+    await expect(buttons.nth(14)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(buttons.nth(10)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(buttons.first()).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(buttons.last()).toBeFocused();
+    await buttons.last().click({ button: "right", modifiers: ["Control"] });
+    await expect(grid).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test("selecting a year retains the browsed month when switching to Week", async ({ page }) => {
+  await mountCalendar(page, "en", 520);
+  const next = page.getByRole("button", { name: "Next month", exact: true });
+  await next.click();
+  await next.click();
+  await page.getByRole("button", { name: "Choose a year: 2026" }).click();
+  await page.getByRole("button", { name: "Select 2027", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Choose a month: Dec" })).toBeVisible();
+  await page.locator(".chrono-notes-view-mode").getByRole("button", { name: "Week", exact: true }).click();
+  await expect(page.locator('.chrono-notes-week-day[aria-pressed="true"]')).toHaveAttribute("aria-labelledby", /2027-12-01/);
+});
+
 test("a pointer can close the open picker or switch directly to its neighbour", async ({ page }) => {
   await mountCalendar(page, "en", 520);
   const year = page.locator(".chrono-notes-calendar-picker-trigger").first();
-  const month = page.getByRole("button", { name: "Choose a month", exact: true });
+  const month = page.getByRole("button", { name: /^Choose a month: / });
   const picker = page.getByRole("dialog");
 
   await year.click();

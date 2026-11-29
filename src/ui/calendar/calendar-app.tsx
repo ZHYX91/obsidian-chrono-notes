@@ -611,7 +611,8 @@ export function CalendarApp({
               }`}
               aria-label={viewMode === "week"
                 ? `${t("calendar.chooseWeekYear")}: ${headerWeek.weekYear}`
-                : t(PICKER_TITLES[primaryPickerKind])}
+                : primaryPickerKind === "year" ? `${t("calendar.chooseYear")}: ${visibleMonth.year}`
+                  : t(PICKER_TITLES[primaryPickerKind])}
               aria-haspopup="dialog"
               aria-expanded={openPeriodPicker === primaryPickerKind}
               aria-pressed={headerPeriodSelected}
@@ -636,7 +637,7 @@ export function CalendarApp({
                     ? " is-selected"
                     : ""
                 }`}
-                aria-label={t("calendar.chooseMonth")}
+                aria-label={`${t("calendar.chooseMonth")}: ${monthTriggerLabels[visibleMonth.month - 1]}`}
                 aria-haspopup="dialog"
                 aria-expanded={openPeriodPicker === "month"}
                 aria-pressed={selectionKind === "month"}
@@ -725,12 +726,9 @@ export function CalendarApp({
                     translator={translator}
                     onSelectYear={(year) => {
                       if (!isInteractiveCalendarYear(year)) return;
-                      setVisibleMonth((current) => ({ ...current, year }));
-                      setSelected((current) => ({
-                        year,
-                        month: current.month,
-                        day: 1,
-                      }));
+                      const date = { year, month: visibleMonth.month, day: 1 };
+                      setVisibleMonth({ year, month: date.month });
+                      setSelected(date);
                       setSelectionKind("day");
                     }}
                     onSelectMonth={(month) => {
