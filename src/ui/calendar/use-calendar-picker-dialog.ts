@@ -11,12 +11,14 @@ export function useCalendarPickerDialog(
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const activeElement = host.document.activeElement as HTMLElement | null;
-    const previousFocus = activeElement !== null &&
-      typeof activeElement.focus === "function"
-      ? activeElement
-      : null;
     const root = rootRef.current;
+    const activeElement = host.document.activeElement as HTMLElement | null;
+    const trigger = anchorRef.current?.querySelector<HTMLElement>('button[aria-expanded="true"]') ?? null;
+    // Rebinding a migrated dialog can start with an option already focused.
+    const previousFocus = activeElement !== null && activeElement !== host.document.body &&
+      !root?.contains(activeElement) && typeof activeElement.focus === "function"
+      ? activeElement
+      : trigger;
     let restorePreviousFocus = true;
     const selected = root?.querySelector<HTMLElement>('[data-selected="true"]');
     (selected ?? root?.querySelector<HTMLElement>("button"))?.focus();

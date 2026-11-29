@@ -12,12 +12,15 @@ test("a mounted view keeps its week and binds its picker to each new window", as
   const host = await page.evaluateHandle(() => window.open("about:blank")!);
   const popup = await opened;
   await popup.setContent(fixture.html);
-  await page.evaluate((target) => window.moveChronoViewTo(target), host);
+  await page.evaluate((target) => window.moveChronoViewTo(target, false), host);
   const trigger = popup.getByRole("button", { name: /^Choose a week:/ });
   await expect(trigger).toHaveText(originalWeek!);
   await trigger.click();
   const picker = popup.getByRole("dialog");
   await expect(picker).toBeVisible();
+  // Obsidian reports the moved element on its insertion animation.
+  await page.evaluate(() => window.finishChronoViewMigration());
+  await expect(picker.locator('[data-selected="true"]')).toBeFocused();
   await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
   await expect(picker).toBeVisible();
   await popup.keyboard.press("Escape");

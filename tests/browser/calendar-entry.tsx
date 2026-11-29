@@ -285,7 +285,8 @@ window.mountChronoTaskLayout = async (width, locale) => {
 declare global {
   interface Window {
     mountMovableChronoView(): Promise<void>;
-    moveChronoViewTo(target: Window): void;
+    moveChronoViewTo(target: Window, notify?: boolean): void;
+    finishChronoViewMigration(): void;
   }
 }
 
@@ -306,10 +307,14 @@ window.mountMovableChronoView = async () => {
     onMove = callback;
     return () => { onMove = null; };
   };
-  window.moveChronoViewTo = (target) => {
+  window.finishChronoViewMigration = () => {
+    const current = view.contentEl.ownerDocument.defaultView;
+    if (current !== null) onMove?.(current);
+  };
+  window.moveChronoViewTo = (target, notify = true) => {
     target.document.body.hasClass = (name) => target.document.body.classList.contains(name);
     target.document.querySelector("#calendar-fixture")!.appendChild(view.contentEl);
-    onMove?.(target);
+    if (notify) window.finishChronoViewMigration();
   };
   window.moveChronoViewTo(window);
   await view.onOpen();
