@@ -5,6 +5,7 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 ## 0.10.1
 
 - Reach the first and last supported weeks without losing the underlying weekly note path. Use valid dates when creating a range at the end of year 9999.
+- Keep the date selected by Jump to date when focus moves to the calendar or another pane without selecting a file.
 - Keep the browsed month when selecting a year and move through the month picker with directional keys. Escape closes a picker and returns focus to its trigger in the same window. Cancel a range drag when the window loses focus.
 - Reopen existing range notes with uppercase or mixed-case Markdown extensions. Keep visible link labels, punctuation and comparisons in previews, and count attachments from actual embed syntax.
 - Page through large range-note lists while searching and sorting the full list. Reduce repeated calculation in open month, week and century views.
