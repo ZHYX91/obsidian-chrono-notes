@@ -76,6 +76,38 @@ describe("IntervalNoteCommands", () => {
     expect(metadata).toMatchObject({ memo: expected, start: "2026-11-01", end: "2026-11-03" });
   });
 
+  it.each(["before confirmation", "during confirmation"])("reuses the physical Markdown variant %s", async (when) => {
+    const ports = createPorts();
+    const path = "Ranges/2026-05-06 - 2026-05-08.MD";
+    if (when === "before confirmation") ports.paths.add(path);
+    const confirmCreate = vi.fn(async () => { ports.paths.add(path); return true; });
+    const commands = new IntervalNoteCommands(ports.creator, ports.workspace);
+    const result = await commands.openOrCreate({
+      start: { year: 2026, month: 5, day: 6 }, end: { year: 2026, month: 5, day: 8 },
+      folder: "Ranges", confirmCreate,
+    }, SETTINGS);
+    expect(result).toEqual({ status: "opened", created: false, path });
+    expect(confirmCreate).toHaveBeenCalledTimes(when === "before confirmation" ? 0 : 1);
+    expect(ports.files.create).not.toHaveBeenCalled();
+    expect(ports.workspace.open).toHaveBeenCalledWith(path, "default");
+  });
+
+  it("rechecks the physical extension after asynchronous template preparation", async () => {
+    const ports = createPorts();
+    const path = "Ranges/2026-05-06 - 2026-05-08.Md";
+    vi.mocked(ports.templates.prepare).mockImplementationOnce(async () => {
+      ports.paths.add(path);
+      return { initialContent: "unpublished" };
+    });
+    const commands = new IntervalNoteCommands(ports.creator, ports.workspace);
+    const result = await commands.openOrCreate({
+      start: { year: 2026, month: 5, day: 6 }, end: { year: 2026, month: 5, day: 8 }, folder: "Ranges",
+    }, SETTINGS);
+    expect(result).toEqual({ status: "opened", created: false, path });
+    expect(ports.files.create).not.toHaveBeenCalled();
+    expect(ports.workspace.open).toHaveBeenCalledWith(path, "default");
+  });
+
   it("coordinates same-path creation while preserving each request open target", async () => {
     const ports = createPorts();
     const creation = deferred<void>();
@@ -198,6 +230,7 @@ describe("IntervalNoteCommands", () => {
       expect.stringContaining(
         "chrono-notes: interval\nstart: 2026-05-06\nend: 2026-05-08",
       ),
+      expect.any(Function),
     );
     expect(ports.workspace.open).toHaveBeenCalledWith(
       "Ranges/2026-05-06 - 2026-05-08.md",

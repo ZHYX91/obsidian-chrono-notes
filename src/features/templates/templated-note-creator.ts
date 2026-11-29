@@ -1,3 +1,4 @@
+import { findMarkdownExtensionVariant } from "../../core/document/markdown-extension";
 import { assertNoteCreationActive } from "../notes/note-creation-lifecycle";
 import type { CreatedNoteFilePort } from "./created-note-file-port";
 import { runPreparedNoteCreation, type NoteTemplateContext, type NoteTemplatePort } from "./note-template-port";
@@ -12,8 +13,8 @@ export class TemplatedNoteCreator {
     readonly signal?: AbortSignal,
   ) {}
 
-  exists(path: string): boolean {
-    return this.files.exists(path);
+  existingMarkdownPath(path: string): string | undefined {
+    return findMarkdownExtensionVariant(path, (candidate) => this.files.exists(candidate) ? candidate : undefined);
   }
 
   pending(path: string): Promise<boolean> | undefined {

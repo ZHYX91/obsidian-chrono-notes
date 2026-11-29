@@ -76,14 +76,16 @@ export class IntervalNoteCommands {
     if (pendingCreation !== undefined) {
       await pendingCreation;
       assertNoteCreationActive(this.creator.signal);
-      await this.workspace.open(spec.path, target);
+      const actualPath = this.creator.existingMarkdownPath(spec.path) ?? spec.path;
+      await this.workspace.open(actualPath, target);
       assertNoteCreationActive(this.creator.signal);
-      return Object.freeze({ status: "opened", path: spec.path, created: false });
+      return Object.freeze({ status: "opened", path: actualPath, created: false });
     }
-    if (this.creator.exists(spec.path)) {
-      await this.workspace.open(spec.path, target);
+    const existingPath = this.creator.existingMarkdownPath(spec.path);
+    if (existingPath !== undefined) {
+      await this.workspace.open(existingPath, target);
       assertNoteCreationActive(this.creator.signal);
-      return Object.freeze({ status: "opened", path: spec.path, created: false });
+      return Object.freeze({ status: "opened", path: existingPath, created: false });
     }
     if (request.confirmCreate !== undefined) {
       const confirmed = await request.confirmCreate(spec);
@@ -92,9 +94,10 @@ export class IntervalNoteCommands {
     }
     const created = await this.createOnce(spec, settings);
     assertNoteCreationActive(this.creator.signal);
-    await this.workspace.open(spec.path, target);
+    const actualPath = this.creator.existingMarkdownPath(spec.path) ?? spec.path;
+    await this.workspace.open(actualPath, target);
     assertNoteCreationActive(this.creator.signal);
-    return Object.freeze({ status: "opened", path: spec.path, created });
+    return Object.freeze({ status: "opened", path: actualPath, created });
   }
 
   private async createOnce(
@@ -108,7 +111,7 @@ export class IntervalNoteCommands {
       assertNoteCreationActive(this.creator.signal);
       return false;
     }
-    if (this.creator.exists(spec.path)) return false;
+    if (this.creator.existingMarkdownPath(spec.path) !== undefined) return false;
 
     const context: IntervalNoteTemplateContext = Object.freeze({
       kind: "interval",
@@ -121,13 +124,13 @@ export class IntervalNoteCommands {
       templateEngine: settings.templateEngine,
       title: spec.title,
     });
-    await this.creator.create(
+    return this.creator.create(
       context,
       buildIntervalNoteContent(spec),
       (cause, retained) => new IntervalNoteCreationError(spec.path, cause, retained),
       (content) => applyIntervalNoteMetadata(content, spec),
+      () => this.creator.existingMarkdownPath(spec.path) === undefined,
     );
-    return true;
   }
 }
 

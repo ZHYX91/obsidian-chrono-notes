@@ -22,6 +22,22 @@ function calculateStatistics(body: string, tasks: ReturnType<typeof parseTasks>)
 }
 
 describe("note content derivation", () => {
+  it("shows resolved link labels, literal comparisons and adjacent punctuation", () => {
+    expect(summarizeNotePreview([
+      "Set x < y and z > 0.",
+      "Open [Report](assets/report_(final).pdf).",
+      "Read [report][doc] and <em>review</em>.",
+      "",
+      "[doc]: report.pdf",
+    ].join("\n"))).toBe("Set x < y and z > 0.\nOpen Report.\nRead report and review.");
+  });
+
+  it("keeps literal operators and inline markup inside block HTML", () => {
+    expect(summarizeNotePreview("<div>2 * 3 == 6</div>")).toBe("2 * 3 == 6");
+    expect(summarizeNotePreview("**Bold**, _italics_, ==highlight== and ~~strike~~."))
+      .toBe("Bold, italics, highlight and strike.");
+  });
+
   it("creates a four-line preview without fenced code or Markdown decoration", () => {
     const preview = summarizeNotePreview([
       "# Heading",
