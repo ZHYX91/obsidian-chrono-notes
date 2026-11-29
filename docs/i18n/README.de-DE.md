@@ -42,6 +42,8 @@ Eine vorhandene `data.json` sichern und behalten; nur die drei Programmdateien e
 
 ## Verwendung
 
+In einem Vault ohne gespeicherte Chrono-Notes-Einstellungen bestimmt die Obsidian-Sprache die Vorauswahl. Auf Deutsch stehen Deutschland und Österreich in der Regionsliste vorn und lassen sich einzeln aktivieren. Auf Japanisch sind der traditionelle japanische Kalender und die japanischen Feiertage bereits aktiviert. Ein späterer Sprachwechsel behält auch ausdrücklich deaktivierte Optionen bei.
+
 Hauptkalender, Monatsauswahl und Datumsdialoge verwenden immer den gregorianischen Kalender. Die Oberflächensprache ändert Monatsnamen und Ziffern, nicht das Kalendersystem. Zusätzliche Datumsinformationen wählen Sie über Kalendererweiterungen.
 
 Um direkt zu einem Tag zu wechseln, wählen Sie **Zu Datum springen** in der Befehlspalette und geben Sie ein gregorianisches Datum wie `2026-07-19` ein.

@@ -42,6 +42,8 @@ Conserva una copia de `data.json` y reemplaza solo los archivos del plugin. Borr
 
 ## Uso
 
+En una bóveda sin ajustes guardados de Chrono Notes, el idioma de Obsidian determina la selección inicial. En español, las opciones sugeridas aparecen primero para que puedas activarlas. En japonés se activan el calendario lunisolar tradicional y los festivos de Japón. Si cambias de idioma más adelante, se conservan tus elecciones, incluidas las opciones desactivadas.
+
 El calendario principal, los selectores de mes y los diálogos de fecha siempre usan el calendario gregoriano. Cambiar el idioma traduce los meses y los dígitos, pero no cambia el calendario. Las extensiones permiten añadir información de otros calendarios por separado.
 
 Para ir directamente a un día, elige **Ir a una fecha** en la paleta de comandos e introduce una fecha del calendario gregoriano, por ejemplo `2026-07-19`.

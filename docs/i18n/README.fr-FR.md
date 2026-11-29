@@ -42,6 +42,8 @@ Conservez et sauvegardez `data.json` ; remplacez uniquement les fichiers du modu
 
 ## Utilisation
 
+Dans un coffre sans réglages Chrono Notes enregistrés, la langue d’Obsidian détermine les choix initiaux. En français, le calendrier républicain et les régions suggérées apparaissent en tête des listes et vous pouvez les activer. En japonais, le calendrier luni-solaire traditionnel et les jours fériés du Japon sont déjà activés. Changer de langue conserve vos choix, y compris les options désactivées.
+
 Le calendrier principal, les sélecteurs de mois et les boîtes de dialogue de date utilisent toujours le calendrier grégorien. La langue change les noms des mois et les chiffres, pas le calendrier. Les extensions ajoutent séparément les informations d’autres calendriers.
 
 Pour accéder directement à un jour, choisissez **Aller à une date** dans la palette de commandes et saisissez une date du calendrier grégorien, par exemple `2026-07-19`.
