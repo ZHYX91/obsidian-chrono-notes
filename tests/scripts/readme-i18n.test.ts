@@ -8,6 +8,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // @ts-expect-error The README checker is an executable JavaScript module.
 import { checkReadmeI18n } from "../../scripts/check-readme-i18n.mjs";
 
+import { getPluginCommandMessages } from "../../src/app/plugin-presentation";
+import { formatPeriodicNotePath, parsePeriodicNotePath } from "../../src/core/periodic/periodic-note-path";
+import { createDefaultSettings } from "../../src/shared/settings";
 import { createTranslator } from "../../src/shared/i18n";
 import { PLUGIN_LANGUAGE_OPTIONS } from "../../src/shared/plugin-languages";
 
@@ -167,5 +170,33 @@ it("documents the periodic-link switch and distinguishes file, heading and block
     for (const link of ["[Journal]/YYYY-MM-DD/YYYY-MM-DD", "[[2026-11-19/2026-11-19]]", "[[Meetings/2026-11-19]]", "[[2026-11-19#Plan]]", "[[2026-11-19#^todo]]", "[[#Plan]]"]) {
       expect(guide, file).toContain(link);
     }
+  }
+});
+
+it("lets readers make a first daily note with the actual command, labels and a usable path", async () => {
+  const defaults = createDefaultSettings();
+  const date = { year: 2026, month: 11, day: 29 };
+  for (const { value: locale } of PLUGIN_LANGUAGE_OPTIONS) {
+    const file = locale === "en" ? "README.md" : `docs/i18n/README.${locale}.md`;
+    const guide = await readFile(path.join(projectRoot, file), "utf8");
+    const introduction = guide.split(/^## /mu)[0]!;
+    const { t } = createTranslator(locale, locale);
+    const labels = [
+      t("settings.tab.periodic"),
+      t("settings.periodic.daily"),
+      t("settings.periodic.pathPattern"),
+      getPluginCommandMessages(t).openPeriodic("daily"),
+    ];
+    for (const label of labels) {
+      expect(introduction, file).toContain(label);
+    }
+    const pattern = introduction.match(/`([^`]*YYYY-MM-DD[^`]*)`/u)?.[1];
+    expect(pattern, file).toBeDefined();
+    const rule = { noteType: "daily" as const, pattern: pattern! };
+    const options = { locale, weekStartDay: defaults.weekStartDay };
+    const notePath = formatPeriodicNotePath(date, rule, options);
+    expect(notePath, file).toMatch(/^Daily\/.+[.]md$/u);
+    expect(parsePeriodicNotePath(notePath!, rule, options), file).toEqual(date);
+    expect(guide, file).toContain(defaults.rangeNotes.folder);
   }
 });

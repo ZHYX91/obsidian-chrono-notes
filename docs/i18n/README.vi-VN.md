@@ -6,9 +6,14 @@ Chrono Notes bổ sung cho Obsidian một không gian lịch để quản lý gh
 
 Đây là **hướng dẫn ngắn** cho các thao tác thường dùng. Cách thiết lập và các giới hạn chi tiết có trong tài liệu đầy đủ bằng [tiếng Anh](../../README.md) và [tiếng Trung giản thể](README.zh-CN.md).
 
+**Mở ghi chú hằng ngày đầu tiên** · [Cài đặt](#cài-đặt)
+
+1. Trong cài đặt Chrono Notes, mở **Ghi chú định kỳ**, bật **Ghi chú hằng ngày** rồi nhập `[Daily]/YYYY-MM-DD` vào ô **Mẫu đường dẫn**. Nếu đã có ghi chú hằng ngày, hãy dùng mẫu khớp với thư mục và tên tệp hiện tại.
+2. Chạy lệnh **Mở ghi chú ngày hiện tại** từ bảng lệnh. Kiểm tra đường dẫn rồi xác nhận tạo ghi chú. Nếu ghi chú hôm nay đã có sẵn, lệnh sẽ mở ngay ghi chú đó.
+
 ## Tính năng
 
-Bố cục rộng và hẹp hiện tại, được dựng từ giao diện plugin trong môi trường thử nghiệm trình duyệt. Đây là hình minh họa bố cục, không phải ảnh chụp trong Obsidian hay Android.
+Lịch khi hiển thị trong khung rộng và khung hẹp.
 
 ![Chrono Notes · 840 px](../assets/chrono-notes-calendar-wide-en.png)
 
@@ -56,10 +61,6 @@ Trên màn hình cảm ứng, nhấn giữ một ngày để mở menu, rồi ch
 
 Chọn một ngày trong chế độ xem tháng để đọc trạng thái ghi chú, thông tin lịch, ngày lễ và toàn bộ sự kiện ICS kèm nguồn bên dưới lưới. Khi bật xác nhận tạo, hộp thoại cho biết đường dẫn đích và các ghi chú chu kỳ lớn hơn sẽ được tạo hoặc giữ lại.
 
-Trong **Chrono Notes → Ghi chú định kỳ**, bạn có thể tắt **Tạo ghi chú định kỳ còn thiếu khi mở liên kết**. Tùy chọn này mặc định bật. Trong chế độ đọc hoặc xem trước trực tiếp, hãy mở liên kết như bình thường. Sửa văn bản liên kết không tạo ghi chú. Nếu Folder Nodes cũng xử lý liên kết chưa có đích, Chrono Notes được ưu tiên với các ghi chú định kỳ khớp mẫu. Tệp đã có vẫn mở như thường. Nếu tệp chưa tồn tại, ghi chú chỉ được tạo khi tên tệp hoặc các phần liên tiếp ở cuối đường dẫn khớp trọn vẹn với đúng một mẫu đang bật. Bí danh vẫn hiển thị như cũ. Obsidian xử lý như thường các loại đã tắt, đường dẫn chưa đủ hoặc không rõ đích và đường dẫn tương đối được ghi rõ.
-
-Với mẫu ghi chú ngày `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, cả `[[2026-11-19|Hôm nay]]` và `[[2026-11-19/2026-11-19]]` đều có thể tạo ghi chú ngày đó. `[[Meetings/2026-11-19]]` vẫn là liên kết thường. `[[2026-11-19#Plan]]` và `[[2026-11-19#^todo]]` tạo ghi chú phù hợp rồi chuyển phần tham chiếu đến tiêu đề hoặc khối cho Obsidian. `[[#Plan]]` trỏ vào ghi chú hiện tại.
-
 ### Hiển thị công việc trên lịch
 
 Thêm công việc có ô đánh dấu vào ghi chú và ghi ngày kèm ký hiệu:
@@ -78,7 +79,7 @@ Trong chế độ xem tuần, dùng danh sách chọn hạn chót để chuyển
 
 ### Ghi chú thập kỷ và thế kỷ
 
-Trong chế độ xem thế kỷ, mỗi thập kỷ nằm cạnh hai hàng, mỗi hàng có 5 năm. Trên màn hình hẹp, ô thập kỷ chuyển lên trên. Khi bảng hiển thị rất hẹp hoặc cỡ chữ lớn, các năm được xếp thành hai cột. Các năm ngoài thế kỷ để trống. Khi mở chế độ xem, ứng dụng đưa thập kỷ của năm đã chọn vào vùng nhìn thấy. Nút 'Thế kỷ này' đưa bạn về thập kỷ hiện tại, thanh điều hướng vẫn hiển thị khi cuộn.
+Chế độ xem thế kỷ mở tại năm đang chọn. Dùng **Thế kỷ này** để quay về thập niên hiện tại.
 
 Bật loại ghi chú thập kỷ và thế kỷ trong cài đặt rồi chọn Thế kỷ trên thanh bên. Thập kỷ và thế kỷ có ô riêng. Nhấp một lần chỉ để chọn; nhấp đúp hoặc nhấn Enter để mở hay tạo ghi chú. Ctrl/Cmd+nhấp hoặc nhấp chuột giữa để mở thẻ mới; trên màn hình cảm ứng có thể nhấn giữ. Dấu trạng thái, tiến độ công việc và xem trước giống chế độ xem năm. Đường dẫn mặc định là `[diary]/DEC[s]` (2020s) cho thập kỷ và `[diary]/[C]CEN` (C21) cho thế kỷ.
 
@@ -88,7 +89,7 @@ Các mẫu hỗ trợ `{{date:DEC[s]}}`, `{{date:[C]CEN}}` và `{{start:YYYY}}�
 
 ### Ghi chú khoảng thời gian
 
-Trước tiên, chọn thư mục lưu trong **Cài đặt → Chrono Notes → Ghi chú khoảng thời gian**. Trên máy tính, kéo từ ngày bắt đầu đến một ngày kết thúc khác trong lịch tháng để tạo ghi chú. Trong menu của ngày, chọn **Tạo ghi chú khoảng thời gian**. Nếu dùng bảng lệnh, hãy chọn **Mở danh sách ghi chú khoảng thời gian**, rồi nhấn **Tạo ghi chú khoảng thời gian**. Khi tạo mới, khoảng thời gian phải gồm ít nhất hai ngày trên lịch. Nếu ngày đầu và ngày cuối bị đảo ngược, plugin sẽ tự xếp lại đúng thứ tự.
+Theo mặc định, ghi chú khoảng thời gian được lưu vào `Calendar/Range Notes`. Bạn có thể đổi thư mục trong **Cài đặt → Chrono Notes → Ghi chú khoảng thời gian**. Trên máy tính, kéo từ ngày bắt đầu đến một ngày kết thúc khác trong lịch tháng để tạo ghi chú. Trong menu của ngày, chọn **Tạo ghi chú khoảng thời gian**. Nếu dùng bảng lệnh, hãy chọn **Mở danh sách ghi chú khoảng thời gian**, rồi nhấn **Tạo ghi chú khoảng thời gian**. Khi tạo mới, khoảng thời gian phải gồm ít nhất hai ngày trên lịch. Nếu ngày đầu và ngày cuối bị đảo ngược, plugin sẽ tự xếp lại đúng thứ tự.
 
 Để một ghi chú có sẵn xuất hiện trên lịch như một khoảng thời gian, thêm các thuộc tính sau vào đầu tệp Markdown:
 
@@ -111,6 +112,10 @@ Nếu thiếu thuộc tính `chrono-notes`, ghi chú chỉ được nhận diệ
 Phần cài đặt chung có hướng dẫn sử dụng và mục báo lỗi.
 
 Bạn có thể chọn ngôn ngữ, ngày bắt đầu tuần, kiểu hiển thị ngày, đường dẫn và mẫu. Đổi ngôn ngữ dùng trong tên tệp không đổi tên ghi chú đã có; hãy kiểm tra bản xem trước đường dẫn. Có các mục riêng cho giao diện, công việc, thống kê, ghi chú khoảng thời gian và phần mở rộng.
+
+Trong **Chrono Notes → Ghi chú định kỳ**, bạn có thể tắt **Tạo ghi chú định kỳ còn thiếu khi mở liên kết**. Tùy chọn này mặc định bật. Trong chế độ đọc hoặc xem trước trực tiếp, hãy mở liên kết như bình thường. Sửa văn bản liên kết không tạo ghi chú. Nếu Folder Nodes cũng xử lý liên kết chưa có đích, Chrono Notes được ưu tiên với các ghi chú định kỳ khớp mẫu. Tệp đã có vẫn mở như thường. Nếu tệp chưa tồn tại, ghi chú chỉ được tạo khi tên tệp hoặc các phần liên tiếp ở cuối đường dẫn khớp trọn vẹn với đúng một mẫu đang bật. Bí danh vẫn hiển thị như cũ. Obsidian xử lý như thường các loại đã tắt, đường dẫn chưa đủ hoặc không rõ đích và đường dẫn tương đối được ghi rõ.
+
+Với mẫu ghi chú ngày `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, cả `[[2026-11-19|Hôm nay]]` và `[[2026-11-19/2026-11-19]]` đều có thể tạo ghi chú ngày đó. `[[Meetings/2026-11-19]]` vẫn là liên kết thường. `[[2026-11-19#Plan]]` và `[[2026-11-19#^todo]]` tạo ghi chú phù hợp rồi chuyển phần tham chiếu đến tiêu đề hoặc khối cho Obsidian. `[[#Plan]]` trỏ vào ghi chú hiện tại.
 
 ## Giới hạn
 
