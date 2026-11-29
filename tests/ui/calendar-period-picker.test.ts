@@ -168,6 +168,8 @@ describe("calendar period picker", () => {
   });
 
   it.each([
+    [{ button: 2, ctrlKey: true, metaKey: false, detail: 1 }, "ignore"],
+    [{ button: 2, ctrlKey: false, metaKey: true, detail: 1 }, "ignore"],
     [{ button: 0, ctrlKey: false, metaKey: false, detail: 1 }, "select"],
     [{ button: 0, ctrlKey: false, metaKey: false, detail: 2 }, "open-default"],
     [{ button: 0, ctrlKey: true, metaKey: false, detail: 1 }, "open-tab"],
