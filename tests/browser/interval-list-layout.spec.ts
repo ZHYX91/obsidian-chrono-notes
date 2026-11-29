@@ -88,3 +88,33 @@ for (const [width, fontSize, locale] of [
     expect(await page.evaluate(() => window.chronoOpenedPath)).toBe(await last.locator("small").innerText());
   });
 }
+
+test("pages range notes while searching and sorting the complete index", async ({ page }) => {
+  const { html, script } = await fixture;
+  await page.setContent(html);
+  await page.addScriptTag({ content: script });
+  await page.evaluate(() => window.mountChronoIntervalList("en", 205));
+  const rows = page.locator(".chrono-notes-interval-list-item");
+  await expect(rows).toHaveCount(100);
+  const next = page.getByRole("button", { name: "Next page" });
+  const previous = page.getByRole("button", { name: "Previous page" });
+  await next.focus();
+  await next.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("101–200 of 205");
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(5);
+  await expect(next).toBeDisabled();
+  await expect(previous).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(previous).toBeDisabled();
+  await expect(next).toBeFocused();
+  const sort = page.getByRole("combobox").filter({ has: page.locator('option[value="start-desc"]') });
+  await sort.selectOption("start-desc");
+  await expect(rows.first().locator("small")).not.toHaveText("Projects/Explicit range.md");
+  await page.getByRole("searchbox").fill("Plan-214.md");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator("small")).toHaveText(/Plan-214\.md$/);
+  await page.getByRole("searchbox").fill("");
+  await expect(page.getByRole("status")).toHaveText("1–100 of 205");
+});

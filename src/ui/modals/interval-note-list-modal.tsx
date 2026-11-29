@@ -1,6 +1,6 @@
 import { CalendarPlus, FileText, Search, Settings2 } from "lucide-react";
 import { Modal, type App } from "obsidian";
-import { useCallback, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import type { LocalDate } from "../../core/periodic/periodic-date";
@@ -222,6 +222,8 @@ function bindMobileKeyboardInsets(modalEl: HTMLElement): () => void {
   };
 }
 
+const RANGE_NOTES_PER_PAGE = 100;
+
 function IntervalNoteListContent({
   host,
   translator,
@@ -237,6 +239,10 @@ function IntervalNoteListContent({
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<IntervalListScope>("all");
   const [sort, setSort] = useState<IntervalListSort>("start-asc");
+  const [requestedPage, setPage] = useState(0);
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const pendingPagerFocus = useRef<HTMLButtonElement | null>(null);
   const referenceDate = useLocalToday();
   const subscribe = useCallback(
     (listener: () => void) => host.noteIndex.subscribe(listener),
@@ -271,6 +277,25 @@ function IntervalNoteListContent({
     () => filterIntervalNoteItems(allItems, { query, scope, sort, referenceDate }),
     [allItems, query, referenceDate, scope, sort],
   );
+  const lastPage = Math.max(0, Math.ceil(items.length / RANGE_NOTES_PER_PAGE) - 1);
+  const page = Math.min(requestedPage, lastPage);
+  const pageStart = page * RANGE_NOTES_PER_PAGE;
+  const visibleItems = items.slice(pageStart, pageStart + RANGE_NOTES_PER_PAGE);
+  useEffect(() => {
+    if (requestedPage !== page) setPage(page);
+  }, [page, requestedPage]);
+  useLayoutEffect(() => {
+    pendingPagerFocus.current?.focus();
+    pendingPagerFocus.current = null;
+  }, [page]);
+
+  const changePage = (target: number, trigger: HTMLButtonElement) => {
+    if (trigger.ownerDocument.activeElement === trigger) {
+      if (target === 0) pendingPagerFocus.current = nextButton.current;
+      if (target === lastPage) pendingPagerFocus.current = previousButton.current;
+    }
+    setPage(target);
+  };
   const emptyState = getIntervalListEmptyState(
     allItems.length,
     items.length,
@@ -288,6 +313,7 @@ function IntervalNoteListContent({
   };
 
   const resetFilters = () => {
+    setPage(0);
     setQuery("");
     setScope("all");
   };
@@ -322,13 +348,13 @@ function IntervalNoteListContent({
             value={query}
             placeholder={messages.searchPlaceholder}
             aria-label={messages.searchAria}
-            onChange={(event) => setQuery(event.currentTarget.value)}
+            onChange={(event) => { setQuery(event.currentTarget.value); setPage(0); }}
           />
         </label>
         <select
           value={scope}
           aria-label={messages.scopeAria}
-          onChange={(event) => setScope(event.currentTarget.value as IntervalListScope)}
+          onChange={(event) => { setScope(event.currentTarget.value as IntervalListScope); setPage(0); }}
         >
           <option value="all">{messages.allDates}</option>
           <option value="month">{messages.currentMonth}</option>
@@ -337,7 +363,7 @@ function IntervalNoteListContent({
         <select
           value={sort}
           aria-label={messages.sortAria}
-          onChange={(event) => setSort(event.currentTarget.value as IntervalListSort)}
+          onChange={(event) => { setSort(event.currentTarget.value as IntervalListSort); setPage(0); }}
         >
           <option value="start-asc">{messages.startAscending}</option>
           <option value="start-desc">{messages.startDescending}</option>
@@ -358,6 +384,21 @@ function IntervalNoteListContent({
             : <Settings2 size={16} aria-hidden="true" />}
         </button>
       </div>
+      {lastPage > 0 && (
+        <div className="chrono-notes-interval-list-pages">
+          <button type="button" ref={previousButton} disabled={page === 0}
+            onClick={(event) => changePage(page - 1, event.currentTarget)}>
+            {t("intervalList.previousPage")}
+          </button>
+          <span role="status">{t("common.resultPage", {
+            start: pageStart + 1, end: pageStart + visibleItems.length, count: items.length,
+          })}</span>
+          <button type="button" ref={nextButton} disabled={page === lastPage}
+            onClick={(event) => changePage(page + 1, event.currentTarget)}>
+            {t("intervalList.nextPage")}
+          </button>
+        </div>
+      )}
       {emptyState !== null ? (
         <div className="chrono-notes-interval-list-empty" data-empty-state={emptyState.kind}>
           <span>{emptyMessage}</span>
@@ -369,8 +410,8 @@ function IntervalNoteListContent({
           </button>
         </div>
       ) : (
-        <div className="chrono-notes-interval-list-results">
-          {items.map((item, index) => {
+        <div key={page} className="chrono-notes-interval-list-results">
+          {visibleItems.map((item, index) => {
             const id = `${listId}-${index}`;
             const duration = formatIntervalListDuration(item.dayCount, t);
             const progress = getNoteTaskProgressPresentation(item.statistics);

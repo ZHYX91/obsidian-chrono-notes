@@ -366,6 +366,14 @@ body.is-mobile
   width: 30px;
 }
 
+.chrono-notes-interval-list-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 .chrono-notes-interval-list-results {
   padding: 4px;
   scrollbar-gutter: stable;

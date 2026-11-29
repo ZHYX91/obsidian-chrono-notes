@@ -4,7 +4,9 @@ export const AR_MESSAGES = Object.freeze({
   "operationError.noteCreationStopped": "توقف إنشاء الملاحظات لأن الإضافة أُوقفت. تم الاحتفاظ بالملفات التي أُنشئت بالفعل؛ راجعها قبل المتابعة.",
   "weekView.previousTasks": "المهام السابقة",
   "weekView.nextTasks": "المهام التالية",
-  "weekView.taskPage": "{start}–{end} من {count}",
+  "intervalList.previousPage": "الصفحة السابقة",
+  "intervalList.nextPage": "الصفحة التالية",
+  "common.resultPage": "{start}–{end} من {count}",
   "calendar.selectedDayDetails": "اليوم المحدد · {date}",
 
   "weekView.taskPending": "جارٍ تحديث المهمة…",

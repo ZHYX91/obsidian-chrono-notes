@@ -4,7 +4,9 @@ export const PT_BR_MESSAGES: MessageCatalog = Object.freeze({
   "operationError.noteCreationStopped": "A criação de notas foi interrompida porque o plugin foi desativado. Os arquivos já criados foram preservados; revise-os antes de continuar.",
   "weekView.previousTasks": "Tarefas anteriores",
   "weekView.nextTasks": "Próximas tarefas",
-  "weekView.taskPage": "{start}–{end} de {count}",
+  "intervalList.previousPage": "Página anterior",
+  "intervalList.nextPage": "Próxima página",
+  "common.resultPage": "{start}–{end} de {count}",
   "calendar.selectedDayDetails": "Dia selecionado · {date}",
 
   "weekView.taskPending": "Atualizando tarefa…",

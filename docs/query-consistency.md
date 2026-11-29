@@ -28,6 +28,8 @@ The year store prepares grid geometry and canonical paths once per request. An u
 
 Month and week views allocate only the configured number of visible range-note lanes. Later ranges reuse the lowest available visible lane. The overflow list retains every hidden note in index order. Filtering the range list compares the dates written in the note, including for timestamps with an explicit offset.
 
+Month and week requests reuse their visible range-note references while the interval projection stays unchanged. The range-note list searches and sorts the complete result, and shows up to 100 matches per page.
+
 ## 4. Regression verification
 
 `calendar-query-consistency.test.ts` compares cached business values with direct selector results. Provenance version fields are excluded from the business comparison; all other values must agree. Tests cover non-English paths across periodic-note types, modifications and deletions while readiness remains ready, and month/week updates to out-of-scope explicit range boundaries, moves, deletions, and marker changes. React regressions keep each view open while changing only its path language and require immediate note-state updates in Month, Week, Year, and Century. `interval-list-setup.test.ts` independently verifies that unmarked scanning does not block creation eligibility.

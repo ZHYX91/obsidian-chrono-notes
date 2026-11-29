@@ -5,7 +5,9 @@ export const EN_MESSAGES = {
   "operationError.noteCreationStopped": "Note creation stopped because the plugin was unloaded. Already created files were kept; review them before continuing.",
   "weekView.previousTasks": "Previous tasks",
   "weekView.nextTasks": "Next tasks",
-  "weekView.taskPage": "{start}–{end} of {count}",
+  "intervalList.previousPage": "Previous page",
+  "intervalList.nextPage": "Next page",
+  "common.resultPage": "{start}–{end} of {count}",
   "calendar.selectedDayDetails": "Selected day · {date}",
 
   "weekView.taskPending": "Updating task…",
