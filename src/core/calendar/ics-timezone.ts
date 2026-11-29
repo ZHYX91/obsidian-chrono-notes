@@ -85,8 +85,8 @@ export function prepareIcsTimezoneProperties(unfolded: string): string {
     const name = /^(DTSTART|RDATE|TZOFFSETFROM|TZOFFSETTO)(?=[;:])/iu.exec(line)?.[1]?.toUpperCase();
     if (name !== undefined) {
       const value = getIcsPropertyValue(line) ?? "";
-      const valid = name === "DTSTART" ? /^\d{8}T\d{6}$/u.test(value)
-        : name === "RDATE" ? /^\d{8}T\d{6}(?:,\d{8}T\d{6})*$/u.test(value)
+      const valid = name === "DTSTART" ? /^\d{8}[Tt]\d{6}$/u.test(value)
+        : name === "RDATE" ? /^\d{8}[Tt]\d{6}(?:,\d{8}[Tt]\d{6})*$/u.test(value)
         : /^[+-]\d{4}(?:\d{2})?$/u.test(value);
       return valid ? line : `${name};VALUE=TEXT:`;
     }
