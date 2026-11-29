@@ -118,7 +118,7 @@ function cleanPreviewLine(
     .replace(/\[\[([^\]]+)\]\]/g, (_match, target: string) =>
       formatWikiLink(target))
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/(~~|==)(?=\S)(.+?)(?<=\S)\1/gu, "$2")
+    .replace(/(~~|==)(\S(?:.*?\S)?)\1/gu, "$2")
     .replace(/\s+/g, " ")
     .trim();
   return text.length === 0 ? null : text;
