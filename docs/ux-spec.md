@@ -40,7 +40,7 @@ Heatmap and view-specific actions belong in a secondary toolbar. Month and Year 
 
 The secondary-toolbar-to-content rhythm is view-specific. Month retains its existing `4px` toolbar bottom spacing, `24px` weekday header, and `6px` gap from that header to the date grid. Week and Year have no weekday header, so they keep `8px` of effective space from the bottom edge of the complete toolbar—including a wrapped second row at narrow widths—to the first main-content cell or section. This spacing must not be produced with an empty or simulated weekday header, nor by changing the internal padding, gap, or height of day cells, period entries, or heatmap cells.
 
-Leaving a period picker with Tab closes it and preserves the next control’s focus in both the main window and detached windows. Escape returns focus to the trigger.
+Leaving a period picker with Tab closes it and preserves the next control’s focus in both the main window and detached windows. Escape closes the picker and returns focus to its trigger in the same window.
 
 The title/date entry provides efficient target-year, target-month, ISO week-year, and week selection plus actions to open the corresponding Gregorian yearly, quarterly, or monthly note. Its accessible popover supports keyboard use and new-tab opening while keeping open pickers mutually exclusive. A week-year dynamically contains 52 or 53 weeks and must never be hard-coded to 52.
 

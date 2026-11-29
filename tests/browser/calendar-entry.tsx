@@ -5,6 +5,7 @@ import { ChronoNotesView } from "../../src/ui/calendar/chrono-notes-view";
 import { NoteIndex } from "../../src/features/notes/note-index";
 import { IcsEventIndex } from "../../src/features/calendar/ics-event-index";
 import { ObsidianNoteIndexCache } from "../../src/adapters/obsidian/obsidian-note-index-cache";
+import { bindObsidianPickerEscape } from "../../src/adapters/obsidian/obsidian-picker-escape";
 import { selectWeekCalendar } from "../../src/features/calendar/week-calendar-query";
 import { createDefaultSettings, type ChronoNotesSettings, type PluginLocale } from "../../src/shared/settings";
 import { createTranslator } from "../../src/shared/i18n";
@@ -244,6 +245,7 @@ window.mountChronoCalendar = async (locale, width, options = {}) => {
   await ics.refresh({ enabled: true, sources: ["Calendars/example.ics"], displayZone: "UTC" });
   flushSync(() => root!.render(<HostEnvironmentProvider document={ownerDocument}><CalendarApp noteIndex={index} icsEventIndex={ics}
     getSettings={() => settings} getTranslator={() => createTranslator(locale, "en-US")}
+    bindPickerEscape={() => () => undefined}
     onOpenPeriodic={noAction} onSetYearHeatmap={noAction} onSetStatisticDimension={noAction}
     onOpenPath={noAction} onCreateRange={() => undefined} onToggleTask={noAction}
     onRescheduleTask={noAction} onOpenTaskSource={noAction} onOpenDateContextMenu={() => undefined}
@@ -298,9 +300,10 @@ window.mountMovableChronoView = async () => {
   const noteIndex = new NoteIndex(fixture.source);
   await noteIndex.start();
   const settings = createDefaultSettings();
-  const view = new ChronoNotesView({} as WorkspaceLeaf, {
+  const view: ChronoNotesView = new ChronoNotesView({} as WorkspaceLeaf, {
     noteIndex, icsEventIndex: new IcsEventIndex({ read: async () => "" }),
     getSettings: () => settings, getTranslator: () => createTranslator("en", "en-US"),
+    bindPickerEscape: (anchor, dismiss) => bindObsidianPickerEscape(view.app, anchor, dismiss),
     openPeriodic: noAction, setYearHeatmap: noAction, setStatisticDimension: noAction,
     openPath: noAction, createRange: () => undefined, toggleTask: noAction, rescheduleTask: noAction,
     openTaskSource: noAction, openDateContextMenu: () => undefined,
@@ -315,6 +318,7 @@ window.mountMovableChronoView = async () => {
     if (current !== null) onMove?.(current);
   };
   window.moveChronoViewTo = (target, notify = true) => {
+    window.activeDocument = target.document;
     target.document.body.hasClass = (name) => target.document.body.classList.contains(name);
     target.document.querySelector("#calendar-fixture")!.appendChild(view.contentEl);
     if (notify) window.finishChronoViewMigration();

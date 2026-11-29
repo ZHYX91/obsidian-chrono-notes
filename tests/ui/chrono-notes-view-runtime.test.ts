@@ -127,6 +127,7 @@ function createHost(): ConstructorParameters<typeof ChronoNotesView>[1] {
     icsEventIndex: {} as never,
     getSettings: vi.fn(),
     getTranslator: () => createTranslator("en", "en"),
+    bindPickerEscape: vi.fn(() => () => undefined),
     openPeriodic: vi.fn(),
     setYearHeatmap: vi.fn(),
     setStatisticDimension: vi.fn(),

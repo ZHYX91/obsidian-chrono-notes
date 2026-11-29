@@ -1,6 +1,51 @@
 // Product components render into these minimal host elements in Chromium.
+export class Scope {
+  private readonly handlers = new Map<string, (event: KeyboardEvent) => unknown>();
+
+  constructor(private readonly parent?: Scope) {}
+
+  register(_modifiers: readonly string[], key: string, handler: (event: KeyboardEvent) => unknown): void {
+    this.handlers.set(key, handler);
+  }
+
+  handle(event: KeyboardEvent): unknown {
+    const handler = this.handlers.get(event.key);
+    return handler === undefined ? this.parent?.handle(event) : handler(event);
+  }
+}
+
+class FixtureKeymap {
+  private readonly stacks = new WeakMap<Document, Scope[]>();
+  private readonly owners = new WeakMap<Scope, Document>();
+
+  constructor() {
+    window.addEventListener("keydown", (event) => {
+      if (this.stacks.get(window.activeDocument)?.at(-1)?.handle(event) !== false) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, { capture: true });
+  }
+
+  pushScope(scope: Scope): void {
+    const owner = window.activeDocument;
+    const stack = this.stacks.get(owner) ?? [];
+    stack.push(scope);
+    this.stacks.set(owner, stack);
+    this.owners.set(scope, owner);
+  }
+
+  popScope(scope: Scope): void {
+    const owner = this.owners.get(scope);
+    if (owner === undefined) return;
+    const stack = this.stacks.get(owner);
+    if (stack !== undefined) this.stacks.set(owner, stack.filter((candidate) => candidate !== scope));
+    this.owners.delete(scope);
+  }
+}
+
 export class ItemView {
   readonly contentEl = document.createElement("div");
+  readonly app = { scope: new Scope(), keymap: new FixtureKeymap() };
 
   constructor() {
     this.contentEl.empty = () => this.contentEl.replaceChildren();

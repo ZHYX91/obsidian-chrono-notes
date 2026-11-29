@@ -2,6 +2,7 @@ import { getLanguage, Notice, Plugin, TFolder, type Command } from "obsidian";
 
 import { openObsidianPluginSettings } from "../adapters/obsidian/obsidian-plugin-settings";
 import { showObsidianDateContextMenu } from "../adapters/obsidian/obsidian-date-context-menu";
+import { bindObsidianPickerEscape } from "../adapters/obsidian/obsidian-picker-escape";
 import {
   formatLocalDateKey,
   type LocalDate,
@@ -319,6 +320,7 @@ export default class ChronoNotesPlugin extends Plugin {
           icsEventIndex,
           getSettings: () => this.settings,
           getTranslator: () => this.getTranslator(),
+          bindPickerEscape: (anchor, dismiss) => bindObsidianPickerEscape(this.app, anchor, dismiss),
           openPeriodic: (date, noteType, target) =>
             this.openPeriodicNote(date, noteType, target),
           setYearHeatmap: async (enabled) => {

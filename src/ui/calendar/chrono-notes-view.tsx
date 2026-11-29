@@ -22,6 +22,7 @@ export interface ChronoNotesViewHost {
   readonly icsEventIndex: IcsEventIndex;
   getSettings(): ChronoNotesSettings;
   getTranslator(): Translator;
+  bindPickerEscape(this: void, anchor: HTMLElement, dismiss: () => void): () => void;
   openPeriodic(
     date: LocalDate,
     noteType: PeriodicNoteType,
@@ -80,6 +81,7 @@ export class ChronoNotesView extends ItemView {
       <HostEnvironmentProvider document={this.contentEl.ownerDocument}>
         <CalendarApp
           pickerModalHost={this.pickerModalHost}
+          bindPickerEscape={this.host.bindPickerEscape}
           noteIndex={this.host.noteIndex}
           icsEventIndex={this.host.icsEventIndex}
           getSettings={() => this.host.getSettings()}

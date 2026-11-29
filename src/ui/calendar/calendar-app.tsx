@@ -91,6 +91,7 @@ type CalendarPickerKind = keyof typeof PICKER_TITLES;
 
 export interface CalendarAppProps {
   readonly pickerModalHost?: CalendarPickerModalHost;
+  readonly bindPickerEscape: (anchor: HTMLElement, dismiss: () => void) => () => void;
   readonly noteIndex: NoteIndex;
   readonly icsEventIndex: IcsEventIndex;
   readonly getSettings: () => ChronoNotesSettings;
@@ -136,6 +137,7 @@ export interface CalendarNavigationRequest {
 
 export function CalendarApp({
   pickerModalHost,
+  bindPickerEscape,
   noteIndex,
   icsEventIndex,
   getSettings,
@@ -179,6 +181,11 @@ export function CalendarApp({
   const decorationCache = useMemo(() => new CalendarDecorationCache(), []);
   const periodPickerAnchor = useRef<HTMLDivElement>(null);
   const closePeriodPicker = useCallback(() => setOpenPeriodPicker(null), []);
+  useEffect(() => {
+    const anchor = periodPickerAnchor.current;
+    if (openPeriodPicker === null || anchor === null || anchor.ownerDocument.body.classList.contains("is-mobile")) return;
+    return bindPickerEscape(anchor, closePeriodPicker);
+  }, [bindPickerEscape, closePeriodPicker, host.document, openPeriodPicker]);
   const jumpToDate = useCallback((date: LocalDate) => {
     if (!isInteractiveCalendarDate(date)) return;
     setOpenPeriodPicker(null);

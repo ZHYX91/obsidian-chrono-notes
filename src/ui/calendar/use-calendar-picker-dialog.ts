@@ -12,23 +12,25 @@ export function useCalendarPickerDialog(
 
   useEffect(() => {
     const root = rootRef.current;
-    const activeElement = host.document.activeElement as HTMLElement | null;
+    if (root === null) return;
+    const owner = root.ownerDocument;
+    const activeElement = owner.activeElement as HTMLElement | null;
     const trigger = anchorRef.current?.querySelector<HTMLElement>('button[aria-expanded="true"]') ?? null;
     // Rebinding a migrated dialog can start with an option already focused.
-    const previousFocus = activeElement !== null && activeElement !== host.document.body &&
-      !root?.contains(activeElement) && typeof activeElement.focus === "function"
+    const previousFocus = activeElement !== null && activeElement !== owner.body &&
+      !root.contains(activeElement) && typeof activeElement.focus === "function"
       ? activeElement
       : trigger;
     let restorePreviousFocus = true;
-    const selected = root?.querySelector<HTMLElement>('[data-selected="true"]');
-    (selected ?? root?.querySelector<HTMLElement>("button"))?.focus();
+    const selected = root.querySelector<HTMLElement>('[data-selected="true"]');
+    (selected ?? root.querySelector<HTMLElement>("button"))?.focus();
     if (scrollSelected) {
       selected?.scrollIntoView({ block: "center" });
     }
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (root?.contains(target)) return;
+      if (root.contains(target)) return;
       const anchor = anchorRef.current;
       if (anchor?.contains(target)) {
         // Keep focus in the dialog until its trigger's click can toggle it closed.
@@ -39,7 +41,7 @@ export function useCalendarPickerDialog(
       onClose();
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.defaultPrevented || event.isComposing || event.key !== "Escape") return;
       event.preventDefault();
       onClose();
     };
@@ -47,22 +49,22 @@ export function useCalendarPickerDialog(
       const next = event.relatedTarget;
       if (next === null || !("nodeType" in next)) return;
       const node = next as Node;
-      if (root?.contains(node) || !host.document.contains(node)) return;
+      if (root.contains(node) || !owner.contains(node)) return;
       restorePreviousFocus = false;
       onClose();
     };
-    host.document.addEventListener("pointerdown", handlePointerDown);
-    host.document.addEventListener("keydown", handleKeyDown);
-    root?.addEventListener("focusout", handleFocusOut);
+    owner.addEventListener("pointerdown", handlePointerDown);
+    root.addEventListener("keydown", handleKeyDown);
+    root.addEventListener("focusout", handleFocusOut);
     return () => {
-      host.document.removeEventListener("pointerdown", handlePointerDown);
-      host.document.removeEventListener("keydown", handleKeyDown);
-      root?.removeEventListener("focusout", handleFocusOut);
-      if (restorePreviousFocus && previousFocus !== null && host.document.contains(previousFocus)) {
+      owner.removeEventListener("pointerdown", handlePointerDown);
+      root.removeEventListener("keydown", handleKeyDown);
+      root.removeEventListener("focusout", handleFocusOut);
+      if (restorePreviousFocus && previousFocus !== null && owner.contains(previousFocus)) {
         previousFocus.focus();
       }
     };
-  }, [anchorRef, host.document, host.window, onClose, scrollSelected]);
+  }, [anchorRef, host.document, onClose, scrollSelected]);
 
   return rootRef;
 }
