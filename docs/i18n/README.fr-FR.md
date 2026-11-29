@@ -24,7 +24,7 @@ Aperçu du calendrier dans un volet large et dans un volet étroit.
 - Notes quotidiennes, hebdomadaires, mensuelles, trimestrielles, annuelles, décennales et séculaires, avec modèles intégrés ou Templater.
 - Navigation entre les notes, suivi des tâches, cartes thermiques et notes créées sur une plage de dates.
 - Calendriers chinois, persan, éthiopien, hébraïque, indien et islamiques.
-- Vous pouvez choisir jusqu’à trois calendriers parmi les 22 calendriers régionaux de jours fériés. [Couverture par région](../holiday-data.md)
+- Vous pouvez choisir jusqu’à trois calendriers parmi les 22 calendriers régionaux de jours fériés. [Couverture par région](../holiday-data.md) Si le calendrier des jours fériés est incomplet, les vues du mois et de la semaine indiquent l’année et les régions concernées. Les jours fériés déjà répertoriés restent visibles.
 - Fichiers ICS locaux en lecture seule et formats d'affichage des propriétés Date et Date et heure sans modifier le YAML.
 
 ## Prérequis et compatibilité
@@ -54,6 +54,8 @@ Le calendrier principal, les sélecteurs de mois et les boîtes de dialogue de d
 Pour accéder directement à un jour, choisissez **Aller à une date** dans la palette de commandes et saisissez une date du calendrier grégorien, par exemple `2026-07-19`.
 
 **Avant d’ajouter une source ICS :** Chrono Notes lit les fichiers locaux mais ne récupère pas d’abonnements distants et ne développe pas les répétitions `RRULE` ou `RDATE`. Les événements ignorés sont comptés ; un calendrier qui dépend de ces répétitions peut donc sembler incomplet. Les chemins hors du Vault ne sont utilisables que sur ordinateur.
+
+Dans **Extensions et intégrations**, activez **Afficher les événements ICS**. Sous **Sources ICS locales**, saisissez un chemin de fichier par ligne (par exemple `Calendars/team.ics`), puis choisissez **Actualiser maintenant**.
 
 Choisissez les types de notes, leurs chemins et leurs modèles dans les paramètres de Chrono Notes, puis ouvrez le calendrier depuis le ruban ou la palette de commandes. **Un clic sélectionne une date sans créer de note.** Double-cliquez ou appuyez sur Entrée pour ouvrir ou créer la note. Un clic droit ouvre le menu de la date ; si des événements ICS sont présents, ce menu permet d’en consulter la liste complète. Ctrl/Cmd-clic ou clic central ouvre la note dans un nouvel onglet. Activez au besoin les sources ICS et les calendriers supplémentaires.
 

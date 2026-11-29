@@ -57,6 +57,8 @@ To go directly to a day, run **Jump to date** from the command palette and enter
 
 **Before adding ICS events:** Chrono Notes reads local calendar files, not remote subscriptions, and does not expand `RRULE` or `RDATE` recurring events. Skipped events are counted, so a calendar relying on recurrence may look incomplete. A source path outside the Vault is desktop-only.
 
+In **Extensions & integrations**, turn on **Show ICS events**. Under **Local ICS sources**, enter one file path per line (for example, `Calendars/team.ics`), then choose **Refresh now**.
+
 Select a date in Month view to read its note status, calendar details, holidays, and complete ICS event list with sources below the grid. When creation confirmation is enabled, the dialog shows the target path and any larger-period notes that will be created or kept.
 
 ### Tasks on the calendar

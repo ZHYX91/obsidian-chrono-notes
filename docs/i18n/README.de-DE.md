@@ -24,7 +24,7 @@ Kalendervorschau in einem breiten und einem schmalen Bereich.
 - Tages-, Wochen-, Monats-, Quartals-, Jahres-, Jahrzehnt- und Jahrhundertnotizen mit eigenen Pfaden und Vorlagen, auch mit Templater.
 - Notiznavigation, Aufgabenfortschritt, Heatmaps und Notizen für einen ausgewählten Datumsbereich.
 - Erweiterbare Kalender: chinesischer Mondkalender, Ganzhi, persischer, äthiopischer, hebräischer, indischer und islamischer Kalender.
-- Bis zu drei der 22 regionalen Feiertagskalender lassen sich gleichzeitig anzeigen. [Regionen und Geltungsbereich](../holiday-data.md)
+- Bis zu drei der 22 regionalen Feiertagskalender lassen sich gleichzeitig anzeigen. [Regionen und Geltungsbereich](../holiday-data.md) Ist ein Feiertagskalender unvollständig, zeigen Monats- und Wochenansicht das Jahr und die betroffenen Regionen an. Bereits erfasste Feiertage bleiben sichtbar.
 - Lokale ICS-Kalenderdateien werden ausschließlich gelesen. Datums- und Uhrzeitanzeigen von Obsidian-Eigenschaften lassen sich anpassen, ohne YAML-Werte zu verändern.
 
 ## Voraussetzungen und Kompatibilität
@@ -54,6 +54,8 @@ Hauptkalender, Monatsauswahl und Datumsdialoge verwenden immer den gregorianisch
 Um direkt zu einem Tag zu wechseln, wählen Sie **Zu Datum springen** in der Befehlspalette und geben Sie ein gregorianisches Datum wie `2026-07-19` ein.
 
 **Vor dem Hinzufügen einer ICS-Datei:** Chrono Notes liest lokale Kalenderdateien, ruft aber keine Online-Abonnements ab und erweitert keine wiederkehrenden Ereignisse mit `RRULE` oder `RDATE`. Übersprungene Termine werden gezählt; Kalender mit Wiederholungsregeln können daher unvollständig aussehen. Pfade außerhalb des Vaults sind nur am Desktop verfügbar.
+
+Aktivieren Sie unter **Erweiterungen und Integrationen** die Option **ICS-Ereignisse anzeigen**. Tragen Sie unter **Lokale ICS-Quellen** pro Zeile einen Dateipfad ein (zum Beispiel `Calendars/team.ics`) und wählen Sie **Jetzt aktualisieren**.
 
 Stellen Sie in Chrono Notes die gewünschten Notizarten, Pfade und Vorlagen ein und öffnen Sie den Kalender über die Seitenleiste oder Befehlspalette. **Ein Klick wählt ein Datum aus, erstellt aber keine Notiz.** Mit einem Doppelklick oder Enter öffnen oder erstellen Sie die Notiz. Ein Rechtsklick öffnet das Datumsmenü. Sind ICS-Termine vorhanden, können Sie dort die vollständige Terminliste öffnen. Strg/Befehl-Klick oder Mittelklick öffnet die Notiz in einem neuen Tab. Kalendererweiterungen und ICS-Quellen lassen sich bei Bedarf in den Einstellungen aktivieren.
 

@@ -24,7 +24,7 @@ Vista previa del calendario en un panel ancho y en uno estrecho.
 - Notas diarias, semanales, mensuales, trimestrales, anuales, de década y de siglo, con plantillas integradas o Templater.
 - Navegación entre notas, progreso de tareas, mapas de calor y notas para un intervalo de fechas.
 - Calendarios lunar chino, Ganzhi, persa, etíope, hebreo, indio e islámico.
-- Puedes elegir hasta tres de los 22 calendarios regionales de festivos. [Cobertura por región](../holiday-data.md)
+- Puedes elegir hasta tres de los 22 calendarios regionales de festivos. [Cobertura por región](../holiday-data.md) Si faltan datos de festivos, las vistas de mes y semana indican el año y las regiones afectadas. Los festivos ya registrados siguen visibles.
 - Archivos ICS locales de solo lectura y formatos de fecha personalizables sin alterar los valores YAML.
 
 ## Requisitos y compatibilidad
@@ -54,6 +54,8 @@ El calendario principal, los selectores de mes y los diálogos de fecha siempre 
 Para ir directamente a un día, elige **Ir a una fecha** en la paleta de comandos e introduce una fecha del calendario gregoriano, por ejemplo `2026-07-19`.
 
 **Antes de añadir ICS:** Chrono Notes lee archivos locales, pero no descarga suscripciones remotas ni desarrolla los eventos repetidos con `RRULE` o `RDATE`. Cuenta los eventos omitidos; por eso un calendario basado en recurrencias puede parecer incompleto. Las rutas fuera del Vault solo funcionan en escritorio.
+
+En **Extensiones e integraciones**, activa **Mostrar eventos ICS**. En **Fuentes ICS locales**, escribe una ruta de archivo por línea (por ejemplo, `Calendars/team.ics`) y pulsa **Actualizar ahora**.
 
 Configura los tipos de notas, sus rutas y plantillas, y abre el calendario desde la barra lateral o la paleta de comandos. **Un clic selecciona la fecha, pero no crea ninguna nota.** Haz doble clic o pulsa Intro para abrir o crear la nota. El clic derecho abre el menú de la fecha; si hay eventos ICS, puedes consultar la lista completa desde ese menú. Ctrl/Cmd-clic o clic central abre la nota en una pestaña nueva. Activa los calendarios, festivos y archivos ICS según los necesites.
 

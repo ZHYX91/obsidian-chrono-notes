@@ -24,7 +24,7 @@ Lịch khi hiển thị trong khung rộng và khung hẹp.
 - Ghi chú ngày, tuần, tháng, quý, năm, thập kỷ và thế kỷ với mẫu tích hợp hoặc Templater.
 - Điều hướng giữa các ghi chú, theo dõi tiến độ công việc, bản đồ nhiệt và ghi chú cho khoảng ngày đã chọn.
 - Hỗ trợ lịch âm Trung Quốc, can chi, lịch Ba Tư, Ethiopia, Do Thái, Ấn Độ, Hồi giáo.
-- Có thể chọn tối đa ba trong số 22 lịch nghỉ lễ theo khu vực. [Phạm vi từng khu vực](../holiday-data.md)
+- Có thể chọn tối đa ba trong số 22 lịch nghỉ lễ theo khu vực. [Phạm vi từng khu vực](../holiday-data.md) Khi lịch ngày lễ chưa đầy đủ, chế độ xem tháng và tuần cho biết năm và khu vực còn thiếu dữ liệu. Các ngày lễ đã ghi nhận vẫn hiển thị.
 - Đọc tệp ICS trên máy ở chế độ chỉ đọc. Có thể thay đổi cách hiển thị thuộc tính ngày mà không sửa giá trị YAML.
 
 ## Yêu cầu và khả năng tương thích
@@ -54,6 +54,8 @@ Lịch chính, bộ chọn tháng và hộp thoại ngày luôn dùng lịch Gre
 Để đến thẳng một ngày, chọn **Chuyển đến ngày** trong bảng lệnh rồi nhập ngày dương lịch, chẳng hạn `2026-07-19`.
 
 **Trước khi thêm ICS:** Chrono Notes chỉ đọc tệp cục bộ, không tải lịch đăng ký từ xa và không mở rộng các sự kiện lặp có `RRULE` hoặc `RDATE`. Số sự kiện bỏ qua được báo lại; vì thế lịch phụ thuộc vào lặp lại có thể hiển thị thiếu. Đường dẫn ngoài Vault chỉ dùng được trên máy tính.
+
+Trong **Phần mở rộng và tích hợp**, bật **Hiển thị sự kiện ICS**. Ở mục **Nguồn ICS cục bộ**, nhập mỗi đường dẫn tệp trên một dòng (ví dụ: `Calendars/team.ics`), rồi chọn **Làm mới ngay**.
 
 Chọn loại ghi chú, đường dẫn và mẫu trong phần cài đặt Chrono Notes, rồi mở lịch bằng biểu tượng bên hoặc bảng lệnh. **Nhấp một lần chỉ chọn ngày, không tự tạo ghi chú.** Nhấp đúp hoặc nhấn Enter để mở hay tạo ghi chú. Nhấp phải để mở menu của ngày; nếu có sự kiện ICS, bạn có thể xem toàn bộ danh sách sự kiện từ menu này. Ctrl/Cmd+nhấp hoặc nhấp nút giữa sẽ mở ghi chú trong thẻ mới. Bật thêm lịch và nguồn ICS khi cần.
 
