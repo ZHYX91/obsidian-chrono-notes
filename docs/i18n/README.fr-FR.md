@@ -111,7 +111,7 @@ Si la propriété `chrono-notes` est absente, la note n’est reconnue que dans 
 
 ## Paramètres
 
-Dans **Général**, choisissez **Guide d’utilisation** pour consulter l’aide ou **Signaler un problème** pour décrire un problème.
+Dans **Général**, cliquez sur **Voir le guide** dans la ligne **Guide d’utilisation**. Pour signaler un problème, choisissez **Signaler un problème**.
 
 Réglez la langue, le premier jour de la semaine, les formats de date, les modèles et les chemins des notes. Un changement de langue pour les noms de fichiers ne renomme pas les notes existantes : vérifiez l'aperçu du chemin. Les vues, tâches, statistiques et notes de période disposent de réglages dédiés.
 

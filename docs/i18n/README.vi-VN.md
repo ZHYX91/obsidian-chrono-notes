@@ -111,7 +111,7 @@ Nếu thiếu thuộc tính `chrono-notes`, ghi chú chỉ được nhận diệ
 
 ## Thiết lập
 
-Trong mục **Chung**, chọn **Hướng dẫn sử dụng** để xem hướng dẫn hoặc **Báo lỗi** để báo sự cố.
+Trong mục **Chung**, bấm **Xem hướng dẫn** ở hàng **Hướng dẫn sử dụng**. Để báo sự cố, chọn **Báo lỗi**.
 
 Bạn có thể chọn ngôn ngữ, ngày bắt đầu tuần, kiểu hiển thị ngày, đường dẫn và mẫu. Đổi ngôn ngữ dùng trong tên tệp không đổi tên ghi chú đã có; hãy kiểm tra bản xem trước đường dẫn. Có các mục riêng cho giao diện, công việc, thống kê, ghi chú khoảng thời gian và phần mở rộng.
 

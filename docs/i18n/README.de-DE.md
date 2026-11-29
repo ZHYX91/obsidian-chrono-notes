@@ -111,7 +111,7 @@ Ohne die Eigenschaft `chrono-notes` wird eine Notiz nur im konfigurierten Suchbe
 
 ## Einstellungen
 
-Unter **Allgemein** finden Sie **Anleitung** und **Problem melden**.
+Unter **Allgemein** klicken Sie in der Zeile **Anleitung** auf **Anleitung ansehen**. Über **Problem melden** können Sie einen Fehler melden.
 
 Unter Allgemein Sprache, Wochenbeginn, Datumsanzeige und Vorlagen wählen. Unter Periodische Notizen die Dateipfade prüfen, bevor vorhandene Namen durch eine andere Pfadsprache nicht mehr gefunden werden. Darstellung, Aufgaben, Statistiken, Erweiterungen und Zeitraumnotizen haben eigene Einstellungsbereiche.
 

@@ -111,7 +111,7 @@ Quando `chrono-notes` não existe, a nota só é reconhecida no escopo configura
 
 ## Configurações
 
-Em **Geral**, escolha **Guia de uso** para consultar a ajuda ou **Relatar um problema** para comunicar uma falha.
+Em **Geral**, clique em **Ver guia** na linha **Guia de uso**. Para comunicar uma falha, selecione **Relatar um problema**.
 
 Escolha idioma, início da semana, formatos de data, caminhos e modelos. Alterar o idioma dos nomes de arquivos não renomeia notas existentes: confira a prévia do caminho. Há configurações separadas para aparência, tarefas, estatísticas e notas de intervalo.
 

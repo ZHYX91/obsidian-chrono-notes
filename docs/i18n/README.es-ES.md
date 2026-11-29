@@ -111,7 +111,7 @@ Si falta la propiedad `chrono-notes`, la nota solo se reconoce dentro del ámbit
 
 ## Configuración
 
-En **General**, elige **Guía de uso** para consultar la ayuda o **Informar de un problema** para comunicar un fallo.
+En **General**, pulsa **Ver guía** en la fila **Guía de uso**. Para comunicar un fallo, elige **Informar de un problema**.
 
 Elige idioma, inicio de semana, formato de fecha, rutas y plantillas. Cambiar el idioma usado en las rutas no cambia los nombres de los archivos existentes: comprueba primero la vista previa. Hay ajustes específicos para apariencia, tareas, estadísticas y notas de intervalo.
 

@@ -202,6 +202,9 @@ it("lets readers make a first daily note with the actual command, labels and a u
 });
 
 it("names the current calendar, ICS and help controls in every guide", async () => {
+  const labelDelimiters = [
+    ["**", "**"], ["«", "»"], ["「", "」"], ["‘", "’"], ["״", "״"], ["“", "”"],
+  ];
   for (const { value: locale } of PLUGIN_LANGUAGE_OPTIONS) {
     const guide = locale === "en" ? "README.md" : `docs/i18n/README.${locale}.md`;
     const markdown = await readFile(path.join(projectRoot, guide), "utf8");
@@ -213,6 +216,11 @@ it("names the current calendar, ICS and help controls in every guide", async () 
       paragraph.includes(t("settings.general.reportIssue")),
     );
     expect(help, guide).toContain(t("settings.tab.general"));
+    const guideAction = t("settings.general.showFirstUseGuide");
+    const mentionsGuideAction = labelDelimiters.some(([open, close]) =>
+      help?.includes(`${open}${guideAction}${close}`),
+    );
+    expect(mentionsGuideAction, `${guide} should name the ${guideAction} button`).toBe(true);
     for (const key of [
       "settings.tab.extensionsAndIntegrations",
       "settings.ics.showEvents",
