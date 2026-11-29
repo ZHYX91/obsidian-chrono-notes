@@ -2,6 +2,7 @@ import type { TaskUiFeedback } from "../../features/tasks/task-write-feedback";
 import { ItemView, type WorkspaceLeaf } from "obsidian";
 import { createRoot, type Root } from "react-dom/client";
 
+import { bindObsidianPickerEscape } from "../../adapters/obsidian/obsidian-picker-escape";
 import type { LocalDate, PeriodicNoteType } from "../../core/periodic/periodic-date";
 import type { StatisticDisplayDimension } from "../../core/statistics/heatmap";
 import type { NoteTask } from "../../core/note/note-tasks";
@@ -46,6 +47,8 @@ export class ChronoNotesView extends ItemView {
   private root: Root | null = null;
   private stopWatchingWindow: (() => void) | null = null;
   private readonly pickerModalHost: CalendarPickerModalHost;
+  private readonly bindPickerEscape = (anchor: HTMLElement, dismiss: () => void) =>
+    bindObsidianPickerEscape(this.app, anchor, dismiss);
   private navigationRequest: CalendarNavigationRequest | null = null;
   private navigationRevision = 0;
 
@@ -80,6 +83,7 @@ export class ChronoNotesView extends ItemView {
       <HostEnvironmentProvider document={this.contentEl.ownerDocument}>
         <CalendarApp
           pickerModalHost={this.pickerModalHost}
+          bindPickerEscape={this.bindPickerEscape}
           noteIndex={this.host.noteIndex}
           icsEventIndex={this.host.icsEventIndex}
           getSettings={() => this.host.getSettings()}

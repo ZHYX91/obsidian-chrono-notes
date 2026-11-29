@@ -55,6 +55,7 @@ describe("CalendarApp boundary week selection", () => {
       icsEventIndex: new IcsEventIndex({ read: async () => "" }),
       getSettings: () => settings,
       getTranslator: () => createTranslator("en", "en"),
+      bindPickerEscape: () => () => undefined,
       onOpenPeriodic: open,
       onSetYearHeatmap: noop,
       onSetStatisticDimension: noop,

@@ -244,6 +244,7 @@ window.mountChronoCalendar = async (locale, width, options = {}) => {
   await ics.refresh({ enabled: true, sources: ["Calendars/example.ics"], displayZone: "UTC" });
   flushSync(() => root!.render(<HostEnvironmentProvider document={ownerDocument}><CalendarApp noteIndex={index} icsEventIndex={ics}
     getSettings={() => settings} getTranslator={() => createTranslator(locale, "en-US")}
+    bindPickerEscape={() => () => undefined}
     onOpenPeriodic={noAction} onSetYearHeatmap={noAction} onSetStatisticDimension={noAction}
     onOpenPath={noAction} onCreateRange={() => undefined} onToggleTask={noAction}
     onRescheduleTask={noAction} onOpenTaskSource={noAction} onOpenDateContextMenu={() => undefined}
@@ -315,6 +316,7 @@ window.mountMovableChronoView = async () => {
     if (current !== null) onMove?.(current);
   };
   window.moveChronoViewTo = (target, notify = true) => {
+    window.activeDocument = target.document;
     target.document.body.hasClass = (name) => target.document.body.classList.contains(name);
     target.document.querySelector("#calendar-fixture")!.appendChild(view.contentEl);
     if (notify) window.finishChronoViewMigration();

@@ -154,6 +154,7 @@ function getProps(settings: ChronoNotesSettings, contents: Record<string, string
     icsEventIndex: new IcsEventIndex({ read: async () => "" }),
     getSettings: () => settings,
     getTranslator: () => createTranslator(settings.locale, "en"),
+    bindPickerEscape: () => () => undefined,
     onOpenPeriodic: async () => undefined,
     onSetYearHeatmap: async () => undefined,
     onSetStatisticDimension: async () => undefined,
