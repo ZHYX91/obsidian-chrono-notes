@@ -445,8 +445,8 @@ export function CalendarApp({
   useEffect(() => () => queryStore.dispose(), [queryStore]);
   useEffect(() => {
     longPress.cancel();
-    setOpenPeriodPicker(null);
   }, [longPress, viewMode]);
+  useEffect(() => setOpenPeriodPicker(null), [viewMode]);
   useEffect(() => {
     if (navigationRequest === null) return;
     if (navigationRequest.mode === "jump" && navigationRequest.noteType !== "decadal" &&

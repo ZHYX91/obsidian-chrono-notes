@@ -1,5 +1,7 @@
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
+import type { WorkspaceLeaf } from "obsidian";
+import { ChronoNotesView } from "../../src/ui/calendar/chrono-notes-view";
 import { NoteIndex } from "../../src/features/notes/note-index";
 import { IcsEventIndex } from "../../src/features/calendar/ics-event-index";
 import { ObsidianNoteIndexCache } from "../../src/adapters/obsidian/obsidian-note-index-cache";
@@ -281,4 +283,43 @@ window.mountChronoTaskLayout = async (width, locale) => {
   /></div>));
   await frame();
   await frame();
+};
+
+declare global {
+  interface Window {
+    mountMovableChronoView(): Promise<void>;
+    moveChronoViewTo(target: Window, notify?: boolean): void;
+    finishChronoViewMigration(): void;
+  }
+}
+
+window.mountMovableChronoView = async () => {
+  const fixture = sourceFixture(0);
+  const noteIndex = new NoteIndex(fixture.source);
+  await noteIndex.start();
+  const settings = createDefaultSettings();
+  const view = new ChronoNotesView({} as WorkspaceLeaf, {
+    noteIndex, icsEventIndex: new IcsEventIndex({ read: async () => "" }),
+    getSettings: () => settings, getTranslator: () => createTranslator("en", "en-US"),
+    openPeriodic: noAction, setYearHeatmap: noAction, setStatisticDimension: noAction,
+    openPath: noAction, createRange: () => undefined, toggleTask: noAction, rescheduleTask: noAction,
+    openTaskSource: noAction, openDateContextMenu: () => undefined,
+  });
+  let onMove: ((win: Window) => void) | null = null;
+  view.contentEl.onWindowMigrated = (callback) => {
+    onMove = callback;
+    return () => { onMove = null; };
+  };
+  window.finishChronoViewMigration = () => {
+    const current = view.contentEl.ownerDocument.defaultView;
+    if (current !== null) onMove?.(current);
+  };
+  window.moveChronoViewTo = (target, notify = true) => {
+    target.document.body.hasClass = (name) => target.document.body.classList.contains(name);
+    target.document.querySelector("#calendar-fixture")!.appendChild(view.contentEl);
+    if (notify) window.finishChronoViewMigration();
+  };
+  window.moveChronoViewTo(window);
+  await view.onOpen();
+  view.jumpToDate(date);
 };

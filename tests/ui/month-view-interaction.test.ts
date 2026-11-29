@@ -325,6 +325,22 @@ describe("MonthView interactions", () => {
     expect(onOpenDateContextMenu).toHaveBeenCalledTimes(2);
   });
 
+  it("cancels a range drag when the window loses focus before mouseup", async () => {
+    const onCreateRange = vi.fn<MonthViewProps["onCreateRange"]>();
+    await renderView(monthQuery(2026, 8, [
+      monthDay(AUGUST_1, true), monthDay(AUGUST_2, true),
+    ]), AUGUST_1, { onCreateRange });
+    const first = getDayButton("1");
+    const second = getDayButton("2");
+    await dispatch(first, mouseEvent("mousedown", { button: 0, buttons: 1 }));
+    await dispatch(second, mouseEvent("mouseover", { button: 0, buttons: 1 }));
+    await act(async () => { window.dispatchEvent(new Event("blur")); });
+    await dispatch(second, mouseEvent("mouseup", { button: 0, buttons: 0 }));
+    expect(onCreateRange).not.toHaveBeenCalled();
+    await startAndCompleteRange(first, second);
+    expect(onCreateRange).toHaveBeenCalledOnce();
+  });
+
   it("submits a range once when the cell mouseup also reaches window", async () => {
     const onSelect = vi.fn<MonthViewProps["onSelect"]>();
     const onCreateRange = vi.fn<MonthViewProps["onCreateRange"]>();
