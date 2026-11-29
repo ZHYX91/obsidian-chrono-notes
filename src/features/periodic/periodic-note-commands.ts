@@ -1,4 +1,3 @@
-import { findMarkdownExtensionVariant } from "../../core/document/markdown-extension";
 import type { TemplatedNoteCreator } from "../templates/templated-note-creator";
 import {
   PERIODIC_NOTE_TYPES,
@@ -270,7 +269,7 @@ export class PeriodicNoteCommands {
   }
 
   private existingPath(path: string): string | undefined {
-    return findMarkdownExtensionVariant(path, (candidate) => this.creator.exists(candidate) ? candidate : undefined);
+    return this.creator.existingMarkdownPath(path);
   }
 }
 

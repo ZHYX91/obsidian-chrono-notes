@@ -6,9 +6,14 @@ O Chrono Notes adiciona ao Obsidian um calendário para notas periódicas, taref
 
 Este é um **guia resumido** das tarefas comuns. Para configurações e limites em detalhes, consulte as versões completas em [inglês](../../README.md) e [chinês simplificado](README.zh-CN.md).
 
+**Abra sua primeira nota diária** · [Instalação](#instalação)
+
+1. Nas configurações do Chrono Notes, abra **Notas periódicas**, ative **Notas diárias** e digite `[Daily]/YYYY-MM-DD` no campo **Padrão do caminho**. Se você já usa notas diárias, use o padrão da pasta e dos nomes de arquivo existentes.
+2. Execute **Abrir a nota diária atual** na paleta de comandos. Confira o caminho e confirme a criação. Se a nota de hoje já existir, ela será aberta diretamente.
+
 ## Recursos
 
-Layouts atuais largo e estreito, renderizados com a interface do plugin em um ambiente de teste do navegador. São exemplos do layout, não capturas do Obsidian ou do Android.
+Prévia do calendário em um painel largo e em um estreito.
 
 ![Chrono Notes · 840 px](../assets/chrono-notes-calendar-wide-en.png)
 
@@ -19,7 +24,7 @@ Layouts atuais largo e estreito, renderizados com a interface do plugin em um am
 - Notas diárias, semanais, mensais, trimestrais, anuais, por década e por século, com modelos próprios ou Templater.
 - Navegação entre notas, progresso de tarefas, mapas de calor e notas de intervalos de datas.
 - Calendários lunar chinês, Ganzhi, persa, etíope, hebraico, indiano e islâmico.
-- É possível escolher até três dos 22 calendários regionais de feriados. [Cobertura por região](../holiday-data.md)
+- É possível escolher até três dos 22 calendários regionais de feriados. [Cobertura por região](../holiday-data.md) Quando faltam dados de feriados, as visualizações de mês e semana indicam o ano e as regiões afetadas. Os feriados já cadastrados continuam visíveis.
 - Fontes ICS locais somente para leitura e exibição ajustável de datas sem alterar o YAML.
 
 ## Requisitos e compatibilidade
@@ -42,21 +47,21 @@ Faça backup de `data.json` e preserve o arquivo. Substitua apenas os arquivos d
 
 ## Como usar
 
+Em um cofre sem configurações salvas do Chrono Notes, o idioma do Obsidian define as opções iniciais. Em português do Brasil, o Brasil aparece primeiro na lista de regiões e você pode ativar seus feriados. Em japonês, o calendário lunissolar tradicional e os feriados do Japão já vêm ativados. Uma mudança de idioma preserva suas escolhas, inclusive as opções desativadas.
+
 O calendário principal, os seletores de mês e as janelas de data sempre usam o calendário gregoriano. Mudar o idioma traduz os meses e os dígitos, sem trocar o calendário. Use as extensões para adicionar informações de outros calendários.
 
 Para ir direto a um dia, selecione **Ir para uma data** na paleta de comandos e digite uma data do calendário gregoriano, como `2026-07-19`.
 
 **Antes de adicionar ICS:** o Chrono Notes lê arquivos locais, mas não busca assinaturas remotas nem expande eventos recorrentes com `RRULE` ou `RDATE`. Os eventos ignorados são contados; assim, um calendário que depende de recorrências pode parecer incompleto. Caminhos fora do Vault funcionam apenas no desktop.
 
-Configure os tipos de notas, os caminhos e os modelos; depois abra o calendário pelo ícone lateral ou pela paleta de comandos. **Um clique seleciona a data, mas não cria uma nota.** Clique duas vezes ou pressione Enter para abrir ou criar a nota. O botão direito abre o menu da data; se houver eventos ICS, esse menu permite consultar a lista completa. Ctrl/Cmd+clique ou o botão do meio abre a nota em uma nova aba. Ative as extensões e fontes ICS conforme necessário.
+Em **Extensões e integrações**, ative **Mostrar eventos ICS**. Em **Fontes ICS locais**, informe um caminho de arquivo por linha (por exemplo, `Calendars/team.ics`) e selecione **Atualizar agora**.
+
+Configure os tipos de notas, os caminhos e os modelos; depois abra o calendário pelo ícone lateral ou com **Abrir calendário** na paleta de comandos. **Um clique seleciona a data, mas não cria uma nota.** Clique duas vezes ou pressione Enter para abrir ou criar a nota. O botão direito abre o menu da data; se houver eventos ICS, esse menu permite consultar a lista completa. Ctrl/Cmd+clique ou o botão do meio abre a nota em uma nova aba. Ative as extensões e fontes ICS conforme necessário.
 
 Em uma tela sensível ao toque, mantenha uma data pressionada para abrir o menu e escolha a ação para abrir ou criar a nota diária. Se nenhum menu aparecer, a nota será aberta ou criada quando você soltar o dedo. Um toque prolongado em uma entrada de semana, mês ou outro período abre diretamente a nota correspondente.
 
 Selecione uma data na visão mensal para ver abaixo da grade o estado da nota, detalhes do calendário, feriados e todos os eventos ICS com suas fontes. Se a confirmação de criação estiver ativada, a janela mostra o caminho de destino e as notas de períodos maiores que serão criadas ou mantidas.
-
-Em **Chrono Notes → Notas periódicas**, você pode desativar **Criar notas periódicas que faltam ao abrir um link**. A opção vem ativada. Abra o link normalmente no modo de leitura ou na visualização ao vivo. Editar o texto do link não cria uma nota. Se o Folder Nodes também tratar links sem destino, o Chrono Notes tem prioridade para as notas periódicas correspondentes. Arquivos existentes abrem normalmente. Se o arquivo não existe, a nota só é criada quando o nome ou os últimos segmentos completos do caminho correspondem a um único padrão ativo. O alias continua visível. Tipos desativados, destinos incompletos ou ambíguos e caminhos explicitamente relativos continuam a cargo do Obsidian.
-
-Com o padrão diário `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, tanto `[[2026-11-19|Hoje]]` quanto `[[2026-11-19/2026-11-19]]` podem criar a nota diária. `[[Meetings/2026-11-19]]` continua sendo um link comum. `[[2026-11-19#Plan]]` e `[[2026-11-19#^todo]]` criam a nota correspondente e passam a referência do título ou do bloco ao Obsidian. `[[#Plan]]` aponta para a nota atual.
 
 ### Tarefas no calendário
 
@@ -76,7 +81,7 @@ A caixa de seleção de uma tarefa na visão semanal muda seu estado na nota de 
 
 ### Notas de década e de século
 
-A visão de século coloca cada década ao lado de duas fileiras de cinco anos. Em telas estreitas, a década aparece acima dos anos. Em painéis muito estreitos ou com texto grande, os anos são exibidos em duas colunas. Os anos fora do século deixam espaços vazios. Ao entrar, a década do ano selecionado aparece. “Este século” volta à década atual, e a navegação continua visível ao rolar.
+A visualização do século abre no ano selecionado. Use **Este século** para voltar à década atual.
 
 Ative esses tipos de nota nas configurações e escolha Século na barra lateral. Década e século têm células próprias. Um clique apenas seleciona; clique duplo ou Enter abre ou cria a nota. Ctrl/Cmd+clique ou botão do meio abre uma nova aba, e toque prolongado funciona no celular. As células usam indicadores, progresso de tarefas e prévias iguais aos da visão anual. Os caminhos padrão são `[diary]/DEC[s]` (2020s) para décadas e `[diary]/[C]CEN` (C21) para séculos.
 
@@ -86,7 +91,7 @@ Modelos aceitam `{{date:DEC[s]}}`, `{{date:[C]CEN}}` e `{{start:YYYY}}–{{end:Y
 
 ### Notas de intervalo
 
-Primeiro, escolha uma pasta de destino em **Configurações → Chrono Notes → Notas de intervalo**. No computador, arraste de uma data inicial até outra data final no calendário mensal para criar a nota. No menu de uma data, escolha **Criar nota de intervalo**. Na paleta de comandos, escolha **Abrir lista de notas de intervalo** e clique em **Criar nota de intervalo**. A criação exige pelo menos dois dias do calendário. Se as datas estiverem invertidas, elas serão colocadas na ordem correta.
+As notas de intervalo são salvas em `Calendar/Range Notes` por padrão. Você pode mudar a pasta em **Configurações → Chrono Notes → Notas de intervalo**. No computador, arraste de uma data inicial até outra data final no calendário mensal para criar a nota. No menu de uma data, escolha **Criar nota de intervalo**. Na paleta de comandos, escolha **Abrir lista de notas de intervalo** e clique em **Criar nota de intervalo**. A criação exige pelo menos dois dias do calendário. Se as datas estiverem invertidas, elas serão colocadas na ordem correta.
 
 Para mostrar uma nota existente como um intervalo, adicione estas propriedades no início do arquivo Markdown:
 
@@ -106,9 +111,13 @@ Quando `chrono-notes` não existe, a nota só é reconhecida no escopo configura
 
 ## Configurações
 
-Em Geral estão o guia de uso e a opção de relatar um problema.
+Em **Geral**, clique em **Ver guia** na linha **Guia de uso**. Para comunicar uma falha, selecione **Relatar um problema**.
 
 Escolha idioma, início da semana, formatos de data, caminhos e modelos. Alterar o idioma dos nomes de arquivos não renomeia notas existentes: confira a prévia do caminho. Há configurações separadas para aparência, tarefas, estatísticas e notas de intervalo.
+
+Em **Chrono Notes → Notas periódicas**, você pode desativar **Criar notas periódicas que faltam ao abrir um link**. A opção vem ativada. Abra o link normalmente no modo de leitura ou na visualização ao vivo. Editar o texto do link não cria uma nota. Se o Folder Nodes também tratar links sem destino, o Chrono Notes tem prioridade para as notas periódicas correspondentes. Arquivos existentes abrem normalmente. Se o arquivo não existe, a nota só é criada quando o nome ou os últimos segmentos completos do caminho correspondem a um único padrão ativo. O alias continua visível. Tipos desativados, destinos incompletos ou ambíguos e caminhos explicitamente relativos continuam a cargo do Obsidian.
+
+Com o padrão diário `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, tanto `[[2026-11-19|Hoje]]` quanto `[[2026-11-19/2026-11-19]]` podem criar a nota diária. `[[Meetings/2026-11-19]]` continua sendo um link comum. `[[2026-11-19#Plan]]` e `[[2026-11-19#^todo]]` criam a nota correspondente e passam a referência do título ou do bloco ao Obsidian. `[[#Plan]]` aponta para a nota atual.
 
 ## Limitações
 

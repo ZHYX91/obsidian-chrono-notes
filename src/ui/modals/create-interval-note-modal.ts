@@ -8,6 +8,7 @@ import {
   toDateTime,
   type LocalDate,
 } from "../../core/periodic/periodic-date";
+import { isInteractiveCalendarDate } from "../../features/calendar/date-picker";
 import type { Translator } from "../../shared/i18n";
 import { getCreationModalMessages } from "./creation-modal-presentation";
 
@@ -28,10 +29,14 @@ export class CreateIntervalNoteModal extends Modal {
     private readonly signal?: AbortSignal,
   ) {
     super(app);
-    this.startValue = formatLocalDateKey(initialDate);
-    this.endValue = formatLocalDateKey(
-      initialEndDate ?? shiftPeriod(initialDate, "daily", 1, "monday"),
-    );
+    const end = initialEndDate ?? shiftPeriod(initialDate, "daily", 1, "monday");
+    if (initialEndDate === undefined && !isInteractiveCalendarDate(end)) {
+      this.startValue = formatLocalDateKey(shiftPeriod(initialDate, "daily", -1, "monday"));
+      this.endValue = formatLocalDateKey(initialDate);
+    } else {
+      this.startValue = formatLocalDateKey(initialDate);
+      this.endValue = formatLocalDateKey(end);
+    }
   }
 
   override onOpen(): void {
@@ -77,7 +82,8 @@ export class CreateIntervalNoteModal extends Modal {
     if (this.settled || this.signal?.aborted) return;
     const start = parseLocalDateKey(this.startValue);
     const end = parseLocalDateKey(this.endValue);
-    if (start === null || end === null || toDateTime(start).equals(toDateTime(end))) {
+    if (start === null || end === null || !isInteractiveCalendarDate(start) ||
+      !isInteractiveCalendarDate(end) || toDateTime(start).equals(toDateTime(end))) {
       new Notice(getCreationModalMessages(this.translator.t).invalidRange);
       return;
     }

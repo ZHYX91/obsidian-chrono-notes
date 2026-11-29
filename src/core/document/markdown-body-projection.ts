@@ -12,7 +12,7 @@ export interface MarkdownBodyLineProjection {
   readonly visibleText: string;
   /** Visible body text with inline code spans masked for syntax consumers. */
   readonly semanticText: string;
-  /** Semantic text with resolved Markdown images and reference definitions removed. */
+  /** Visible preview content after the task prefix, with resolved link labels and hidden markup removed. */
   readonly previewText: string;
   /** Writable task metadata, with protected syntax blocked at the same offsets. */
   readonly taskText: string;
@@ -25,6 +25,7 @@ export interface MarkdownBodyProjection {
   readonly lines: readonly MarkdownBodyLineProjection[];
   readonly linkCount: number;
   readonly markdownImageTargets: readonly string[];
+  readonly wikiEmbedTargets: readonly string[];
 }
 
 interface MaskRange {
@@ -37,6 +38,7 @@ interface ContainerMark extends MaskRange {
 }
 
 interface MarkdownLink extends MaskRange {
+  readonly displayLabel: MaskRange;
   readonly reference: string | null;
   readonly image: boolean;
   readonly destination: string | null;
@@ -63,6 +65,8 @@ export function projectMarkdownBody(
   const markers: MaskRange[] = [];
   const tagMasks: MaskRange[] = [];
   const taskMasks: MaskRange[] = [];
+  const previewMarks: MaskRange[] = [];
+  const blockHtmlTags: MaskRange[] = [];
   const references: (MaskRange & { label: string; destination: string })[] = [];
   const links: MarkdownLink[] = [];
   const tree = comments.length === 0 ? originalTree : parser.parse(syntax);
@@ -80,6 +84,12 @@ export function projectMarkdownBody(
       if (node.name === "URL" || node.name === "LinkTitle" || node.name === "Escape") {
         tagMasks.push({ from: node.from, to: node.to });
       }
+      if (node.name === "HTMLBlock") {
+        for (const part of parser.parseInline(syntax.slice(node.from, node.to), node.from)) {
+          if (parser.nodeSet.types[part.type]?.name === "HTMLTag") blockHtmlTags.push(part);
+        }
+      }
+      if (node.name === "EmphasisMark") previewMarks.push({ from: node.from, to: node.to });
       if (node.name === "HTMLTag") taskMasks.push({ from: node.from, to: node.to });
       if (node.name === "LinkReference") {
         const label = node.node.getChild("LinkLabel");
@@ -105,6 +115,7 @@ export function projectMarkdownBody(
         const url = node.node.getChild("URL");
         links.push({
           image: node.name === "Image",
+          displayLabel: { from: opening.to, to: closing.from },
           destination: url === null ? null : syntax.slice(url.from, url.to),
           from: node.from, to: node.to,
           reference: isInline ? null : normalizeReference(
@@ -158,8 +169,40 @@ export function projectMarkdownBody(
   }
   const markdownImageTargets = markdownImages.map((image) =>
     image.reference === null ? image.destination ?? "" : referenceTargets.get(image.reference)!);
-  const previewLines = markdownImages.length === 0 && definitions.length === 0 ? semanticLines
-    : maskRanges(semantic, [...definitions, ...markdownImages].sort((a, b) => a.from - b.from)).split("\n");
+  const previewSource = maskRanges(semantic, [...definitions, ...markdownImages].sort((a, b) => a.from - b.from));
+  const previewLines = previewSource === semantic ? semanticLines : previewSource.split("\n");
+  const hiddenPreviewMarkup = [
+    ...blockHtmlTags, ...taskMasks,
+    ...resolvedLinks.filter(link => !link.image).flatMap(link => [
+      { from: link.from, to: link.displayLabel.from },
+      { from: link.displayLabel.to, to: link.to },
+    ]),
+  ].sort((left, right) => left.from - right.from);
+  const wikiEmbedTargets: string[] = [];
+  if (previewSource.includes("![[")) {
+    // Mask metadata at its original offsets. Deleting it before scanning can
+    // form a false `![[` opener, and stripping emphasis can change a filename.
+    const embedLines = hiddenPreviewMarkup.length === 0 ? previewLines
+      : maskRanges(previewSource, hiddenPreviewMarkup).split("\n");
+    let lineOffset = 0;
+    for (const [index, line] of embedLines.entries()) {
+      for (let cursor = 0; cursor < line.length;) {
+        const from = line.indexOf("![[", cursor);
+        if (from < 0) break;
+        cursor = from + 3;
+        if (isEscaped(line, from)) continue;
+        const end = findWikiEmbedEnd(line, cursor);
+        if (end === null) break;
+        wikiEmbedTargets.push(previewLines[index]!.slice(cursor, end));
+        cursor = end + 2;
+        previewMarks.push({ from: lineOffset + from, to: lineOffset + cursor });
+      }
+      lineOffset += line.length + 1;
+    }
+  }
+  const previewMarkup = [...previewMarks, ...hiddenPreviewMarkup]
+    .sort((left, right) => left.from - right.from);
+  let previewCursor = 0;
   const linkLabels = resolvedLinks.flatMap((link) => link.label === null ? [] : [link.label]);
   const tagLines = maskRanges(semantic, [...tagMasks, ...wikiLinks, ...linkLabels]
     .sort((left, right) => left.from - right.from)).split("\n");
@@ -193,10 +236,24 @@ export function projectMarkdownBody(
       });
       taskCheckboxes.add(offset + taskMarker.checkboxOffset - 1);
     }
+    const previewLine = previewLines[index] ?? "";
+    const lineEnd = offset + rawText.length;
+    let previewStart = offset + (taskMarker?.contentOffset ?? 0);
+    let previewText = "";
+    // Keep punctuation adjacent to its label. A multiline tag or link can
+    // also cover the beginning of the following line.
+    while (previewCursor < previewMarkup.length && previewMarkup[previewCursor]!.from < lineEnd) {
+      const mark = previewMarkup[previewCursor]!;
+      if (mark.from > previewStart) previewText += previewLine.slice(previewStart - offset, mark.from - offset);
+      previewStart = Math.max(previewStart, mark.to);
+      if (mark.to > lineEnd) break;
+      previewCursor++;
+    }
+    previewText += previewLine.slice(previewStart - offset);
     offset += rawText.length + 1;
     return Object.freeze({
       sourceLine: bodyStartLine + index,
-      rawText, visibleText, semanticText, previewText: previewLines[index] ?? "",
+      rawText, visibleText, semanticText, previewText,
       taskText: taskMarker === null ? taskLines[index] ?? "" : maskBareTaskUrls(taskLines[index] ?? ""),
       tagText: tagLines[index] ?? "", taskMarker,
     });
@@ -204,8 +261,20 @@ export function projectMarkdownBody(
   return Object.freeze({
     lines: Object.freeze(lines),
     markdownImageTargets: Object.freeze(markdownImageTargets),
+    wikiEmbedTargets: Object.freeze(wikiEmbedTargets),
     linkCount: wikiLinks.length + resolvedLinks.filter((link) => !taskCheckboxes.has(link.from)).length,
   });
+}
+
+function findWikiEmbedEnd(line: string, startIndex: number): number | null {
+  for (let index = startIndex; index < line.length - 1; index += 1) {
+    if (line[index] === "\\") {
+      index += 1;
+      continue;
+    }
+    if (line[index] === "]" && line[index + 1] === "]") return index;
+  }
+  return null;
 }
 
 /** Obsidian also makes unbracketed URLs clickable; their bytes are never writable task metadata. */

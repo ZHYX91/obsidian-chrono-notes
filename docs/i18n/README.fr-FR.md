@@ -6,9 +6,14 @@ Chrono Notes transforme Obsidian en espace de travail calendaire pour les notes 
 
 Ce document est un **guide abrégé** pour les tâches courantes. Les réglages et limites détaillés figurent dans les versions complètes en [anglais](../../README.md) et en [chinois simplifié](README.zh-CN.md).
 
+**Ouvrir votre première note quotidienne** · [Installation](#installation)
+
+1. Dans les réglages de Chrono Notes, ouvrez **Notes périodiques**, activez **Notes quotidiennes** et saisissez `[Daily]/YYYY-MM-DD` dans le champ **Modèle de chemin**. Si vous avez déjà des notes quotidiennes, utilisez le modèle qui correspond à leur dossier et à leurs noms de fichier.
+2. Lancez **Ouvrir la note quotidienne en cours** depuis la palette de commandes. Vérifiez le chemin proposé et confirmez la création. Si la note du jour existe déjà, elle s’ouvre directement.
+
 ## Fonctionnalités
 
-Vues actuelles, large et étroite, rendues à partir de l’interface du module dans un environnement de test du navigateur. Ces images illustrent la disposition ; elles ne proviennent pas d’Obsidian ou d’Android.
+Aperçu du calendrier dans un volet large et dans un volet étroit.
 
 ![Chrono Notes · 840 px](../assets/chrono-notes-calendar-wide-en.png)
 
@@ -19,7 +24,7 @@ Vues actuelles, large et étroite, rendues à partir de l’interface du module 
 - Notes quotidiennes, hebdomadaires, mensuelles, trimestrielles, annuelles, décennales et séculaires, avec modèles intégrés ou Templater.
 - Navigation entre les notes, suivi des tâches, cartes thermiques et notes créées sur une plage de dates.
 - Calendriers chinois, persan, éthiopien, hébraïque, indien et islamiques.
-- Vous pouvez choisir jusqu’à trois calendriers parmi les 22 calendriers régionaux de jours fériés. [Couverture par région](../holiday-data.md)
+- Vous pouvez choisir jusqu’à trois calendriers parmi les 22 calendriers régionaux de jours fériés. [Couverture par région](../holiday-data.md) Si le calendrier des jours fériés est incomplet, les vues du mois et de la semaine indiquent l’année et les régions concernées. Les jours fériés déjà répertoriés restent visibles.
 - Fichiers ICS locaux en lecture seule et formats d'affichage des propriétés Date et Date et heure sans modifier le YAML.
 
 ## Prérequis et compatibilité
@@ -42,21 +47,21 @@ Conservez et sauvegardez `data.json` ; remplacez uniquement les fichiers du modu
 
 ## Utilisation
 
+Dans un coffre sans réglages Chrono Notes enregistrés, la langue d’Obsidian détermine les choix initiaux. En français, le calendrier républicain et les régions suggérées apparaissent en tête des listes et vous pouvez les activer. En japonais, le calendrier luni-solaire traditionnel et les jours fériés du Japon sont déjà activés. Changer de langue conserve vos choix, y compris les options désactivées.
+
 Le calendrier principal, les sélecteurs de mois et les boîtes de dialogue de date utilisent toujours le calendrier grégorien. La langue change les noms des mois et les chiffres, pas le calendrier. Les extensions ajoutent séparément les informations d’autres calendriers.
 
 Pour accéder directement à un jour, choisissez **Aller à une date** dans la palette de commandes et saisissez une date du calendrier grégorien, par exemple `2026-07-19`.
 
 **Avant d’ajouter une source ICS :** Chrono Notes lit les fichiers locaux mais ne récupère pas d’abonnements distants et ne développe pas les répétitions `RRULE` ou `RDATE`. Les événements ignorés sont comptés ; un calendrier qui dépend de ces répétitions peut donc sembler incomplet. Les chemins hors du Vault ne sont utilisables que sur ordinateur.
 
-Choisissez les types de notes, leurs chemins et leurs modèles dans les paramètres de Chrono Notes, puis ouvrez le calendrier depuis le ruban ou la palette de commandes. **Un clic sélectionne une date sans créer de note.** Double-cliquez ou appuyez sur Entrée pour ouvrir ou créer la note. Un clic droit ouvre le menu de la date ; si des événements ICS sont présents, ce menu permet d’en consulter la liste complète. Ctrl/Cmd-clic ou clic central ouvre la note dans un nouvel onglet. Activez au besoin les sources ICS et les calendriers supplémentaires.
+Dans **Extensions et intégrations**, activez **Afficher les événements ICS**. Sous **Sources ICS locales**, saisissez un chemin de fichier par ligne (par exemple `Calendars/team.ics`), puis choisissez **Actualiser maintenant**.
+
+Choisissez les types de notes, leurs chemins et leurs modèles dans les paramètres de Chrono Notes, puis ouvrez le calendrier depuis le ruban ou en choisissant **Ouvrir le calendrier** dans la palette de commandes. **Un clic sélectionne une date sans créer de note.** Double-cliquez ou appuyez sur Entrée pour ouvrir ou créer la note. Un clic droit ouvre le menu de la date ; si des événements ICS sont présents, ce menu permet d’en consulter la liste complète. Ctrl/Cmd-clic ou clic central ouvre la note dans un nouvel onglet. Activez au besoin les sources ICS et les calendriers supplémentaires.
 
 Sur un écran tactile, un appui long sur une date ouvre son menu. Choisissez ensuite l’action qui ouvre ou crée la note quotidienne. Si aucun menu ne s’affiche, la note s’ouvre ou se crée lorsque vous relâchez le doigt. Un appui long sur une semaine, un mois ou une autre période ouvre directement la note correspondante.
 
 Sélectionnez une date dans la vue mensuelle pour lire sous la grille l’état de la note, les détails du calendrier, les jours fériés et tous les événements ICS avec leurs sources. Si la confirmation de création est activée, la boîte de dialogue indique le chemin cible et les notes des périodes supérieures à créer ou à conserver.
-
-Dans **Chrono Notes → Notes périodiques**, vous pouvez désactiver **Créer les notes périodiques manquantes depuis les liens**. Cette option est activée par défaut. Suivez le lien comme d’habitude en mode lecture ou en aperçu en direct. Modifier le texte du lien ne crée aucune note. Si Folder Nodes gère aussi les liens sans cible, Chrono Notes a priorité pour les notes périodiques correspondantes. Les fichiers existants s’ouvrent normalement. Si le fichier manque, une note est créée seulement lorsque son nom ou les derniers segments entiers de son chemin correspondent à un seul modèle activé. L’alias reste affiché. Obsidian conserve son comportement habituel pour les types désactivés, les cibles incomplètes ou ambiguës et les chemins explicitement relatifs.
-
-Avec le modèle quotidien `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, `[[2026-11-19|Aujourd’hui]]` et `[[2026-11-19/2026-11-19]]` peuvent créer la note du jour. `[[Meetings/2026-11-19]]` reste un lien ordinaire. Avec `[[2026-11-19#Plan]]` ou `[[2026-11-19#^todo]]`, la note correspondante est créée, puis Obsidian reçoit la référence au titre ou au bloc. `[[#Plan]]` pointe dans la note en cours.
 
 ### Afficher les tâches dans le calendrier
 
@@ -76,7 +81,7 @@ Dans la vue hebdomadaire, la case d’une tâche modifie son état dans la note 
 
 ### Notes décennales et séculaires
 
-La vue par siècle place chaque décennie à côté de deux rangées de cinq années. Sur un écran étroit, la décennie passe au-dessus des années. Dans un panneau très étroit ou avec de grands caractères, les années s’affichent sur deux colonnes. Les cases en dehors du siècle restent vides. À l’ouverture, la décennie contenant l’année choisie est affichée. « Ce siècle » revient à la décennie actuelle et la navigation reste visible pendant le défilement.
+La vue par siècle s’ouvre sur l’année sélectionnée. Utilisez **Ce siècle** pour revenir à la décennie en cours.
 
 Activez d’abord ces types de notes dans les paramètres, puis choisissez la vue Siècle dans le panneau latéral. Les décennies et le siècle ont chacun leurs cases. Un clic sélectionne ; un double-clic ou Entrée ouvre ou crée la note. Ctrl/Cmd-clic ou clic central ouvre un nouvel onglet et l’appui long fonctionne sur écran tactile. Les cases conservent les indicateurs de note, la progression des tâches et les aperçus de la vue annuelle. Les chemins par défaut sont `[diary]/DEC[s]` (2020s) pour les décennies et `[diary]/[C]CEN` (C21) pour les siècles.
 
@@ -86,7 +91,7 @@ Les modèles utilisent les mêmes formats : `{{date:DEC[s]}}`, `{{date:[C]CEN}}`
 
 ### Notes de période
 
-Choisissez d’abord un dossier de destination dans **Paramètres → Chrono Notes → Notes de période**. Sur ordinateur, faites glisser la souris d’une date de début à une autre date de fin dans le calendrier mensuel pour créer une note de période. Dans le menu d’une date, choisissez **Créer une note de période**. Dans la palette de commandes, choisissez **Ouvrir la liste des notes de période**, puis **Créer une note de période**. La création nécessite au moins deux jours calendaires. Si les dates sont inversées, elles sont automatiquement remises dans l’ordre.
+Les notes de période sont enregistrées par défaut dans `Calendar/Range Notes`. Vous pouvez changer de dossier dans **Paramètres → Chrono Notes → Notes de période**. Sur ordinateur, faites glisser la souris d’une date de début à une autre date de fin dans le calendrier mensuel pour créer une note de période. Dans le menu d’une date, choisissez **Créer une note de période**. Dans la palette de commandes, choisissez **Ouvrir la liste des notes de période**, puis **Créer une note de période**. La création nécessite au moins deux jours calendaires. Si les dates sont inversées, elles sont automatiquement remises dans l’ordre.
 
 Pour faire apparaître une note existante comme une période, ajoutez ces propriétés au début de son fichier Markdown :
 
@@ -106,9 +111,13 @@ Si la propriété `chrono-notes` est absente, la note n’est reconnue que dans 
 
 ## Paramètres
 
-La section Général propose le guide d’utilisation et le signalement d’un problème.
+Dans **Général**, cliquez sur **Voir le guide** dans la ligne **Guide d’utilisation**. Pour signaler un problème, choisissez **Signaler un problème**.
 
 Réglez la langue, le premier jour de la semaine, les formats de date, les modèles et les chemins des notes. Un changement de langue pour les noms de fichiers ne renomme pas les notes existantes : vérifiez l'aperçu du chemin. Les vues, tâches, statistiques et notes de période disposent de réglages dédiés.
+
+Dans **Chrono Notes → Notes périodiques**, vous pouvez désactiver **Créer les notes périodiques manquantes depuis les liens**. Cette option est activée par défaut. Suivez le lien comme d’habitude en mode lecture ou en aperçu en direct. Modifier le texte du lien ne crée aucune note. Si Folder Nodes gère aussi les liens sans cible, Chrono Notes a priorité pour les notes périodiques correspondantes. Les fichiers existants s’ouvrent normalement. Si le fichier manque, une note est créée seulement lorsque son nom ou les derniers segments entiers de son chemin correspondent à un seul modèle activé. L’alias reste affiché. Obsidian conserve son comportement habituel pour les types désactivés, les cibles incomplètes ou ambiguës et les chemins explicitement relatifs.
+
+Avec le modèle quotidien `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, `[[2026-11-19|Aujourd’hui]]` et `[[2026-11-19/2026-11-19]]` peuvent créer la note du jour. `[[Meetings/2026-11-19]]` reste un lien ordinaire. Avec `[[2026-11-19#Plan]]` ou `[[2026-11-19#^todo]]`, la note correspondante est créée, puis Obsidian reçoit la référence au titre ou au bloc. `[[#Plan]]` pointe dans la note en cours.
 
 ## Limites
 

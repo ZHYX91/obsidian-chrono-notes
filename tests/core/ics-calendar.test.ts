@@ -280,6 +280,47 @@ describe("ICS calendar parsing", () => {
     expect(Object.isFrozen(result.eventsByDate["2026-05-08"])).toBe(true);
   });
 
+  it("projects timed events only onto days present in the display zone", () => {
+    const parsed = parseIcsCalendar([
+      "BEGIN:VCALENDAR",
+      "BEGIN:VEVENT", "UID:timed", "DTSTART:20111230T093000Z", "DTEND:20111230T103000Z", "END:VEVENT",
+      "BEGIN:VEVENT", "UID:all-day", "DTSTART;VALUE=DATE:20111229", "DTEND;VALUE=DATE:20120101", "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\n"), "dateline.ics", { displayZone: "Pacific/Apia" });
+    expect(parsed.skippedInvalid).toBe(0);
+    const { eventsByDate, truncatedEvents } = buildIcsDateIndex(parsed.events);
+    expect(truncatedEvents).toBe(0);
+    expect(Object.keys(eventsByDate).sort()).toEqual(["2011-12-29", "2011-12-30", "2011-12-31"]);
+    expect(eventsByDate["2011-12-29"]?.map(item => item.id)).toEqual(["all-day", "timed"]);
+    expect(eventsByDate["2011-12-30"]?.map(item => item.id)).toEqual(["all-day"]);
+    expect(eventsByDate["2011-12-31"]).toMatchObject([
+      { id: "all-day", endsOnDate: true },
+      { id: "timed", endsOnDate: true, continuesBefore: true, sortTimestamp: Date.UTC(2011, 11, 30, 10) },
+    ]);
+  });
+
+  it.each([
+    ["Antarctica/Casey", "20100304T143000Z", "20100304T153000Z", "2010-03-05", "2010-03-04", "2010-03-04T15:00:00Z", false],
+    ["Antarctica/Casey", "20100304T143000Z", "20100304T163000Z", "2010-03-05", "2010-03-04", "2010-03-04T15:00:00Z", true],
+    ["America/St_Johns", "20091101T023000Z", "20091101T024500Z", "2009-11-01", "2009-10-31", "2009-11-01T02:31:00Z", false],
+  ] as const)("indexes midnight rollback in %s until %s/%s without duplicate dates",
+    (displayZone, start, end, startDate, previousDate, transition, returnsToStart) => {
+      const parsed = parseIcsCalendar([
+        "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:backwards",
+        `DTSTART:${start}`, `DTEND:${end}`, "END:VEVENT", "END:VCALENDAR",
+      ].join("\n"), "rollback.ics", { displayZone });
+      expect(parsed.events).toHaveLength(1);
+      const { eventsByDate, truncatedEvents } = buildIcsDateIndex(parsed.events);
+      expect(truncatedEvents).toBe(0);
+      expect(Object.keys(eventsByDate)).toEqual([startDate, previousDate]);
+      expect(eventsByDate[startDate]).toMatchObject([{
+        startsOnDate: true, endsOnDate: returnsToStart, sortTimestamp: parsed.events[0]!.start.timestamp,
+      }]);
+      expect(eventsByDate[previousDate]).toMatchObject([{
+        startsOnDate: false, endsOnDate: !returnsToStart, sortTimestamp: Date.parse(transition),
+      }]);
+    });
+
   it("sorts continued timed events from the display-zone day boundary", () => {
     const parsed = parseIcsCalendar([
       "BEGIN:VCALENDAR",

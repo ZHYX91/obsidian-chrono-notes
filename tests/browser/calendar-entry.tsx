@@ -1,5 +1,7 @@
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
+import type { WorkspaceLeaf } from "obsidian";
+import { ChronoNotesView } from "../../src/ui/calendar/chrono-notes-view";
 import { NoteIndex } from "../../src/features/notes/note-index";
 import { IcsEventIndex } from "../../src/features/calendar/ics-event-index";
 import { ObsidianNoteIndexCache } from "../../src/adapters/obsidian/obsidian-note-index-cache";
@@ -13,6 +15,7 @@ import { LongPressGesture } from "../../src/ui/calendar/long-press";
 import { MiniCalendarModal } from "../../src/ui/modals/mini-calendar-modal";
 import { IntervalNoteListModal } from "../../src/ui/modals/interval-note-list-modal";
 import type { NoteSourceListener } from "../../src/core/note/note-source";
+import type { LocalDate } from "../../src/core/periodic/periodic-date";
 
 interface BrowserMetrics {
   readonly count: number;
@@ -34,6 +37,7 @@ interface CalendarFixtureOptions {
   readonly eventTitles?: readonly string[];
   readonly eventCount?: number;
   readonly ownerDocument?: Document;
+  readonly navigationDate?: LocalDate;
   readonly configure?: (settings: ChronoNotesSettings, addNote: (path: string, markdown: string) => void) => void;
 }
 
@@ -43,7 +47,7 @@ declare global {
     mountChronoCalendar: (locale: PluginLocale, width: number, options?: CalendarFixtureOptions) => Promise<void>;
     mountChronoTaskLayout: (width: number, locale: PluginLocale) => Promise<void>;
     chronoTaskActions: string[];
-    mountChronoIntervalList: (locale: PluginLocale) => Promise<void>;
+    mountChronoIntervalList: (locale: PluginLocale, count?: number) => Promise<void>;
     mountChronoMiniCalendar: (locale: PluginLocale, mobile: boolean) => void;
     chronoOpenedPath: string;
   }
@@ -114,11 +118,12 @@ window.mountChronoMiniCalendar = (locale, mobile) => {
   }).open();
 };
 
-window.mountChronoIntervalList = async (locale) => {
+window.mountChronoIntervalList = async (locale, count = 13) => {
   const fixture = sourceFixture(0);
   const folder = "Projects/MonthlyReviewsOfAllOngoingProjectsAndLongTermActivities";
-  for (let day = 10; day < 23; day++) {
-    const path = day === 10 ? "Projects/Explicit range.md" : `${folder}/Plan-${day}.md`;
+  for (let index = 0; index < count; index++) {
+    const day = 10 + index % 13;
+    const path = index === 0 ? "Projects/Explicit range.md" : `${folder}/Plan-${index + 10}.md`;
     fixture.add(path, `---\nstart: 2026-11-${day}\nend: 2026-12-01\n---\n- [x] One\n- [ ] Two`);
   }
   const noteIndex = new NoteIndex(fixture.source);
@@ -242,7 +247,7 @@ window.mountChronoCalendar = async (locale, width, options = {}) => {
     onOpenPeriodic={noAction} onSetYearHeatmap={noAction} onSetStatisticDimension={noAction}
     onOpenPath={noAction} onCreateRange={() => undefined} onToggleTask={noAction}
     onRescheduleTask={noAction} onOpenTaskSource={noAction} onOpenDateContextMenu={() => undefined}
-    navigationRequest={{ revision: 1, date, noteType: "daily", mode: "jump" }}
+    navigationRequest={{ revision: 1, date: options.navigationDate ?? date, noteType: "daily", mode: "jump" }}
   /></HostEnvironmentProvider>));
   await frame();
   await frame();
@@ -278,4 +283,43 @@ window.mountChronoTaskLayout = async (width, locale) => {
   /></div>));
   await frame();
   await frame();
+};
+
+declare global {
+  interface Window {
+    mountMovableChronoView(): Promise<void>;
+    moveChronoViewTo(target: Window, notify?: boolean): void;
+    finishChronoViewMigration(): void;
+  }
+}
+
+window.mountMovableChronoView = async () => {
+  const fixture = sourceFixture(0);
+  const noteIndex = new NoteIndex(fixture.source);
+  await noteIndex.start();
+  const settings = createDefaultSettings();
+  const view = new ChronoNotesView({} as WorkspaceLeaf, {
+    noteIndex, icsEventIndex: new IcsEventIndex({ read: async () => "" }),
+    getSettings: () => settings, getTranslator: () => createTranslator("en", "en-US"),
+    openPeriodic: noAction, setYearHeatmap: noAction, setStatisticDimension: noAction,
+    openPath: noAction, createRange: () => undefined, toggleTask: noAction, rescheduleTask: noAction,
+    openTaskSource: noAction, openDateContextMenu: () => undefined,
+  });
+  let onMove: ((win: Window) => void) | null = null;
+  view.contentEl.onWindowMigrated = (callback) => {
+    onMove = callback;
+    return () => { onMove = null; };
+  };
+  window.finishChronoViewMigration = () => {
+    const current = view.contentEl.ownerDocument.defaultView;
+    if (current !== null) onMove?.(current);
+  };
+  window.moveChronoViewTo = (target, notify = true) => {
+    target.document.body.hasClass = (name) => target.document.body.classList.contains(name);
+    target.document.querySelector("#calendar-fixture")!.appendChild(view.contentEl);
+    if (notify) window.finishChronoViewMigration();
+  };
+  window.moveChronoViewTo(window);
+  await view.onOpen();
+  view.jumpToDate(date);
 };

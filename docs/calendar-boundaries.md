@@ -16,15 +16,19 @@ Existing periodic notes can use any capitalization of the Markdown extension. Fo
 
 Filename/path locale is a stable identity setting for each period, separate from interface and template/display locale. Missing `pathLocale` means English. The schema-19 upgrade pins the effective previous locale for every period, including localized digits, and preserves explicitly configured path locales. Formatting and parsing use the same numbering system. Changing the interface language afterwards does not change filename identity. Each period displays its own path language; check its preview and existing filenames before changing it. A change affects lookup and creation without automatically renaming or migrating existing notes.
 
+Week navigation keeps the selected weekday when it exists in the interactive calendar (years 1–9999). In a partial first or last week it selects the nearest supported day in that week. The arrows, week number picker and week-year picker follow the same rule. Selecting a week does not change the underlying weekly note’s anchor.
+
 Larger-note cascading returns a structured created, existing or failed result for each target. Failure does not undo the opened primary note or successful larger notes; later enabled periods are still attempted. The interface presents one localized partial-success notice listing created, preserved and failed targets with error details, without representing partial failure as failure to create the primary note.
 
 Configuration validation does not migrate or rename existing notes. Users with invalid rules must correct the pattern and independently confirm which dates their existing files belong to.
+
+The main calendar disables outward paging when the visible period already contains the first or last selectable date. The range-note dialog accepts years 1–9999 and defaults to the final two supported dates when opened on 9999-12-31.
 
 ## 2. ICS time semantics
 
 A malformed event property increments the invalid-event count while neighboring events load. Cancelled events are ignored first. Other events with `RRULE` or `RDATE` count as skipped recurring events even when the rule value is unreadable. Event dates, date-times and durations must match the complete ICS field syntax. An explicit numeric UTC offset or trailing text makes the event invalid. Broken component boundaries can still prevent the whole source from loading.
 
-Embedded `VTIMEZONE` accepts only a unique `TZID` and complete, valid `STANDARD`/`DAYLIGHT` observances. `DTSTART` and every `RDATE` value must be valid local `DATE-TIME` values without `Z` or `TZID`; `TZOFFSETFROM`/`TZOFFSETTO` support valid second-precision offsets. A found embedded definition that is duplicate, invalid, contains any invalid transition rule, or exceeds its budget must not fall back to IANA or UTC. Only events depending on that zone are skipped and counted in `skippedUnsupportedTimezone`; other events continue.
+Embedded `VTIMEZONE` accepts only a unique `TZID` and complete, valid `STANDARD`/`DAYLIGHT` observances. `DTSTART` and every `RDATE` value must be valid local `DATE-TIME` values without `Z` or `TZID`; `TZOFFSETFROM`/`TZOFFSETTO` support valid second-precision offsets. The complete field value is validated before calendar parsing can discard a numeric suffix or trailing text. A found embedded definition that is duplicate, invalid, contains any invalid transition rule, or exceeds its budget must not fall back to IANA or UTC. Only events depending on that zone are skipped and counted in `skippedUnsupportedTimezone`; other events continue.
 
 Time-zone transition `RRULE` supports only `FREQ=YEARLY`, with a positive `INTERVAL`, mutually exclusive `COUNT` or UTC `UNTIL`, and `BYMONTH`, `BYMONTHDAY`, `BYYEARDAY`, `BYDAY`, `BYHOUR`, `BYMINUTE`, `BYSECOND`, and `BYSETPOS`. A valid `WKST` is accepted; `BYWEEKNO`, non-yearly frequencies, and unknown or duplicate rule parts are unsupported. `DTSTART`, every comma-separated `RDATE` value, and generated yearly transitions are merged and deduplicated; cross-year `RDATE` values must not be dropped. The compiled year range follows event starts, ends, and nominal-duration endpoints using that `TZID`, plus the following year, within `0000–9999`. Conflicting transitions or overlapping local transition windows do not guess an offset.
 
@@ -33,6 +37,8 @@ Before iteration, time-zone compilation estimates and reserves an upper-bound bu
 Under RFC 5545 section 3.3.6, duration weeks and days are added as calendar units in the event's source zone, followed by hours, minutes and seconds. `P1D` and `PT24H` can differ across daylight-saving transitions. Start and end values are converted to the display zone only after this calculation. UTC sources retain UTC arithmetic; floating times are interpreted in the display zone; all-day dates retain zone-free date semantics.
 
 Under RFC 5545 section 3.6.1, a DATE-TIME event without `DTEND` or `DURATION` is a point and is not extended by a minute. The index places it exactly once on its start date in the display zone, including when it starts precisely at midnight. All-day events without end fields still last one calendar day, and all-day end dates remain exclusive.
+
+A timed event continues only on civil dates that exist in its display zone. For example, a timed event crossing the Apia date-line change appears on 29 and 31 December 2011. An all-day date range can still include 30 December. If a clock rolls back across midnight, each occupied date appears once, including a previous date briefly revisited during the event.
 
 Explicit equal or reversed `DTEND`, zero or negative `DURATION`, simultaneous end fields and mismatched date types remain isolated by the existing invalid-event rules. This does not add recurring-event expansion or change existing ICS input and event-span limits.
 

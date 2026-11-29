@@ -44,6 +44,7 @@ export interface ChronoNotesViewHost {
 
 export class ChronoNotesView extends ItemView {
   private root: Root | null = null;
+  private stopWatchingWindow: (() => void) | null = null;
   private readonly pickerModalHost: CalendarPickerModalHost;
   private navigationRequest: CalendarNavigationRequest | null = null;
   private navigationRevision = 0;
@@ -69,6 +70,7 @@ export class ChronoNotesView extends ItemView {
     this.contentEl.empty();
     this.contentEl.addClass("chrono-notes-view");
     this.root = createRoot(this.contentEl);
+    this.stopWatchingWindow = this.contentEl.onWindowMigrated(() => this.refresh());
     this.refresh();
   }
 
@@ -126,6 +128,8 @@ export class ChronoNotesView extends ItemView {
   }
 
   override async onClose(): Promise<void> {
+    this.stopWatchingWindow?.();
+    this.stopWatchingWindow = null;
     this.root?.unmount();
     this.root = null;
   }

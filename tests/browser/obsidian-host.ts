@@ -1,4 +1,13 @@
 // Product components render into these minimal host elements in Chromium.
+export class ItemView {
+  readonly contentEl = document.createElement("div");
+
+  constructor() {
+    this.contentEl.empty = () => this.contentEl.replaceChildren();
+    this.contentEl.addClass = (...names: string[]) => this.contentEl.classList.add(...names);
+  }
+}
+
 export class Modal {
   readonly modalEl = document.createElement("div");
   readonly titleEl = document.createElement("div");

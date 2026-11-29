@@ -22,6 +22,38 @@ function calculateStatistics(body: string, tasks: ReturnType<typeof parseTasks>)
 }
 
 describe("note content derivation", () => {
+  it("shows resolved link labels, literal comparisons and adjacent punctuation", () => {
+    expect(summarizeNotePreview([
+      "Set x < y and z > 0.",
+      "Open [Report](assets/report_(final).pdf).",
+      "Read [report][doc] and <em>review</em>.",
+      "",
+      "[doc]: report.pdf",
+    ].join("\n"))).toBe("Set x < y and z > 0.\nOpen Report.\nRead report and review.");
+  });
+
+  it("keeps literal operators and inline markup inside block HTML", () => {
+    expect(summarizeNotePreview("<div>2 * 3 == 6</div>")).toBe("2 * 3 == 6");
+    expect(summarizeNotePreview("**Bold**, _italics_, ==highlight== and ~~strike~~."))
+      .toBe("Bold, italics, highlight and strike.");
+  });
+
+  it("counts wiki embeds from the original syntax before removing preview markup", () => {
+    const preview = derivePreview("Before !<em>[[report.pdf]]</em> after\n![[asset*.png*]]");
+    expect(preview.text).toBe("Before !report.pdf after");
+    expect(preview.embeds).toEqual({ ...EMPTY_NOTE_EMBED_STATISTICS, otherCount: 1 });
+  });
+
+  it("does not count wiki syntax inside hidden link destinations, image labels or HTML attributes", () => {
+    const preview = derivePreview([
+      "[report](![[destination.pdf]])",
+      '<span title="![[attribute.png]]">visible</span>',
+      "![![[alt.jpg]]](image.png)",
+    ].join("\n"));
+    expect(preview.text).toBe("report\nvisible");
+    expect(preview.embeds).toEqual({ ...EMPTY_NOTE_EMBED_STATISTICS, imageCount: 1 });
+  });
+
   it("creates a four-line preview without fenced code or Markdown decoration", () => {
     const preview = summarizeNotePreview([
       "# Heading",

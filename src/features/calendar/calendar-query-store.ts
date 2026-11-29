@@ -86,7 +86,11 @@ export type CalendarQueryRequest =
   | YearCalendarQueryRequest;
 
 type PreparedYearRequest = YearCalendarQueryRequest & { readonly layout: YearCalendarLayout };
-type PreparedRequest = Exclude<CalendarQueryRequest, YearCalendarQueryRequest> | PreparedYearRequest;
+type PreparedCenturyRequest = CenturyCalendarQueryRequest & {
+  readonly paths: readonly (string | null)[];
+  readonly key: string;
+};
+type PreparedRequest = MonthCalendarQueryRequest | WeekCalendarQueryRequest | PreparedYearRequest | PreparedCenturyRequest;
 
 export type CalendarQuerySnapshot =
   | Readonly<{ kind: "century"; query: CenturyCalendarQuery }>
@@ -188,6 +192,7 @@ export class CalendarQueryStore {
   private noteSnapshot: NoteIndexSnapshot;
   private icsSnapshot: IcsEventIndexSnapshot;
   private current: EvaluatedQuery | null = null;
+  private evaluatedIntervals: NoteIndexSnapshot["intervals"] | null = null;
   private unsubscribeNotes: (() => void) | null = null;
   private unsubscribeIcs: (() => void) | null = null;
   private disposed = false;
@@ -198,16 +203,20 @@ export class CalendarQueryStore {
     private readonly icsSource: SnapshotSource<IcsEventIndexSnapshot>,
     request: CalendarQueryRequest,
   ) {
-    this.request = request.kind === "year"
-      ? {
-          ...request,
-          layout: buildYearCalendarLayout(
-            request.year,
-            request.options,
-            request.heatmap ? request.options.daily : undefined,
-          ),
-        }
-      : request;
+    if (request.kind === "year") {
+      this.request = {
+        ...request,
+        layout: buildYearCalendarLayout(
+          request.year,
+          request.options,
+          request.heatmap ? request.options.daily : undefined,
+        ),
+      };
+    } else if (request.kind === "century") {
+      this.request = prepareCenturyRequest(request);
+    } else {
+      this.request = request;
+    }
     this.noteSnapshot = noteSource.getSnapshot();
     this.icsSnapshot = icsSource.getSnapshot();
   }
@@ -278,11 +287,17 @@ export class CalendarQueryStore {
   }
 
   private evaluate(): EvaluatedQuery {
+    const readsIntervals = (this.request.kind === "week" ||
+      (this.request.kind === "month" && this.request.options.heatmap === null)) &&
+      this.request.options.rangeNotes.showInCalendar;
+    const intervals = readsIntervals ? this.noteSnapshot.intervals : null;
     const dependencies = collectDependencies(
       this.request,
       this.noteSnapshot,
       this.icsSnapshot,
+      this.evaluatedIntervals === intervals ? this.current?.dependencies : undefined,
     );
+    this.evaluatedIntervals = intervals;
     if (
       this.current !== null &&
       equalDependencies(this.current.dependencies, dependencies)
@@ -366,33 +381,39 @@ function selectQuery(
   }
 }
 
+function prepareCenturyRequest(request: CenturyCalendarQueryRequest): PreparedCenturyRequest {
+  const { year, options } = request;
+  const { range, groups } = buildCenturyGroups(year);
+  const paths = [resolveIndexedPeriodicNotePath(range.start, "century", options, options.century)];
+  for (const group of groups) {
+    paths.push(resolveIndexedPeriodicNotePath(group.date, "decadal", options, options.decadal));
+    for (const date of group.years) {
+      paths.push(resolveIndexedPeriodicNotePath(date, "yearly", options, options.yearly));
+    }
+  }
+  return { ...request, paths: Object.freeze(paths), key: keyOf(year, options) };
+}
+
 function collectDependencies(
   request: PreparedRequest,
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
+  previous?: CalendarQueryDependencies,
 ): CalendarQueryDependencies {
   switch (request.kind) {
     case "century": {
-      const { range, groups } = buildCenturyGroups(request.year);
-      const entries = [getPeriodicEntry(noteSnapshot, range.start, "century",
-        request.options, request.options.century)];
-      for (const group of groups) {
-        entries.push(getPeriodicEntry(noteSnapshot, group.date, "decadal", request.options,
-          request.options.decadal));
-        for (const date of group.years) entries.push(getPeriodicEntry(noteSnapshot, date,
-          "yearly", request.options, request.options.yearly));
-      }
+      const entries = request.paths.map((path) => findIndexedPeriodicEntry(noteSnapshot, path));
       return Object.freeze({
         kind: "century",
         noteReadiness: noteSnapshot.readiness,
-        key: keyOf(request.year, request.options),
+        key: request.key,
         entries: Object.freeze(entries),
       });
     }
     case "month":
-      return collectMonthDependencies(request, noteSnapshot, icsSnapshot);
+      return collectMonthDependencies(request, noteSnapshot, icsSnapshot, previous?.kind === "month" ? previous : undefined);
     case "week":
-      return collectWeekDependencies(request, noteSnapshot, icsSnapshot);
+      return collectWeekDependencies(request, noteSnapshot, icsSnapshot, previous?.kind === "week" ? previous : undefined);
     case "year":
       return collectYearDependencies(request, noteSnapshot);
   }
@@ -402,6 +423,7 @@ function collectMonthDependencies(
   request: MonthCalendarQueryRequest,
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
+  previous?: MonthDependencies,
 ): MonthDependencies {
   const { options, target } = request;
   const grid = buildMonthGrid(target.year, target.month, options.weekStartDay);
@@ -418,14 +440,14 @@ function collectMonthDependencies(
   }
   const showIntervals = options.heatmap === null &&
     options.rangeNotes.showInCalendar;
-  const intervalItems = showIntervals
+  const intervalItems = previous?.intervalItems ?? (showIntervals
     ? getVisibleIntervalItems(
         noteSnapshot,
         options.rangeNotes,
         visibleStart,
         visibleEnd,
       )
-    : EMPTY_INTERVAL_ITEMS;
+    : EMPTY_INTERVAL_ITEMS);
   return Object.freeze({
     kind: "month",
     noteReadiness: noteSnapshot.readiness,
@@ -453,7 +475,7 @@ function collectMonthDependencies(
       options.weekly,
     ))),
     intervalItems,
-    intervalItemsByWeek: collectIntervalDependenciesByWeek(intervalItems, grid),
+    intervalItemsByWeek: previous?.intervalItemsByWeek ?? collectIntervalDependenciesByWeek(intervalItems, grid),
   });
 }
 
@@ -461,6 +483,7 @@ function collectWeekDependencies(
   request: WeekCalendarQueryRequest,
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
+  previous?: WeekDependencies,
 ): WeekDependencies {
   const { options } = request;
   const weekStart = getPeriodAnchor(
@@ -499,7 +522,7 @@ function collectWeekDependencies(
     ),
     taskBuckets: Object.freeze(dates.map((date) =>
       noteSnapshot.taskDates.byDate[formatLocalDateKey(date)] ?? EMPTY_TASK_BUCKET)),
-    intervalItems: getVisibleIntervalItems(
+    intervalItems: previous?.intervalItems ?? getVisibleIntervalItems(
       noteSnapshot,
       options.rangeNotes,
       weekStart,

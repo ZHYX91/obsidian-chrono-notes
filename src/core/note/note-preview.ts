@@ -65,33 +65,24 @@ export function deriveNotePreview(projection: MarkdownBodyProjection): NotePrevi
       ? destination.slice(1, -1) : destination;
     incrementEmbedCount(counts, classifyEmbed(target, false));
   }
+  for (const target of projection.wikiEmbedTargets) {
+    incrementEmbedCount(counts, classifyEmbed(target, true));
+  }
   const lines: string[] = [];
   let totalLength = 0;
-  let previewComplete = false;
 
   for (const line of projection.lines) {
-    const semanticLine = line.taskMarker === null
-      ? line.previewText
-      : line.previewText.slice(line.taskMarker.contentOffset);
-    if (previewComplete) {
-      stripAndCountEmbeds(semanticLine, counts);
-      continue;
-    }
-    const cleaned = cleanPreviewLine(semanticLine, counts);
+    const cleaned = cleanPreviewLine(line.previewText);
     if (cleaned === null) continue;
 
     const remaining = NOTE_PREVIEW_MAX_LENGTH - totalLength;
-    if (remaining <= 0) {
-      previewComplete = true;
-      continue;
-    }
+    if (remaining <= 0) break;
     const clipped = cleaned.length > remaining
       ? `${cleaned.slice(0, Math.max(0, remaining - 1)).trimEnd()}…`
       : cleaned;
     lines.push(clipped);
     totalLength += clipped.length;
-    previewComplete =
-      lines.length >= NOTE_PREVIEW_MAX_LINES || cleaned.length > remaining;
+    if (lines.length >= NOTE_PREVIEW_MAX_LINES || cleaned.length > remaining) break;
   }
 
   return Object.freeze({
@@ -104,73 +95,22 @@ export function summarizeNotePreview(body: string): string | null {
   return deriveNotePreview(projectMarkdownBody(body, 0)).text;
 }
 
-function cleanPreviewLine(
-  line: string,
-  counts: MutableNoteEmbedStatistics,
-): string | null {
-  const withoutEmbeds = stripAndCountEmbeds(line, counts);
-  const text = withoutEmbeds
+function cleanPreviewLine(line: string): string | null {
+  const text = line
     .trim()
     .replace(/^>\s*/, "")
-    .replace(/^#{1,6}\s*/, "")
+    .replace(/^#{1,6}(?:\s+|$)/, "")
     .replace(/^[-*+]\s+\[[ xX]\]\s+/, "")
     .replace(/^[-*+]\s+/, "")
     .replace(/^\d+\.\s+/, "")
     .replace(/^\[!.*?\]\s*/, "")
     .replace(/\[\[([^\]]+)\]\]/g, (_match, target: string) =>
       formatWikiLink(target))
-    .replace(/\[([^\]]+)\]\((.*?)\)/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\*\*|__|\*|~~|==/g, "")
+    .replace(/(~~|==)(\S(?:.*?\S)?)\1/gu, "$2")
     .replace(/\s+/g, " ")
     .trim();
   return text.length === 0 ? null : text;
-}
-
-function stripAndCountEmbeds(
-  line: string,
-  counts: MutableNoteEmbedStatistics,
-): string {
-  let output = "";
-  let cursor = 0;
-  while (cursor < line.length) {
-    const embed = parseEmbedAt(line, cursor);
-    if (embed === null) {
-      output += line[cursor] ?? "";
-      cursor += 1;
-      continue;
-    }
-    incrementEmbedCount(counts, classifyEmbed(embed.target, embed.wiki));
-    cursor = embed.nextIndex;
-  }
-  return output;
-}
-
-function parseEmbedAt(
-  line: string,
-  startIndex: number,
-): Readonly<{ target: string; wiki: boolean; nextIndex: number }> | null {
-  if (!line.startsWith("![[", startIndex)) return null;
-  let backslashes = 0;
-  for (let index = startIndex - 1; line[index] === "\\"; index -= 1) backslashes += 1;
-  if (backslashes % 2 === 1) return null;
-
-  const endIndex = findWikiEmbedEnd(line, startIndex + 3);
-  return endIndex === null ? null : {
-    target: line.slice(startIndex + 3, endIndex), wiki: true, nextIndex: endIndex + 2,
-  };
-}
-
-function findWikiEmbedEnd(line: string, startIndex: number): number | null {
-  for (let index = startIndex; index < line.length - 1; index += 1) {
-    if (line[index] === "\\") {
-      index += 1;
-      continue;
-    }
-    if (line[index] === "]" && line[index + 1] === "]") return index;
-  }
-  return null;
 }
 
 function formatWikiLink(target: string): string {

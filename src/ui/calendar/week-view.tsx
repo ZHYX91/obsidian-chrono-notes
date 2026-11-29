@@ -462,7 +462,7 @@ export function WeekView({
               onClick={() => setTaskPage({ week: weekKey, page: taskPage - 1 })}>
               {t("weekView.previousTasks")}
             </button>
-            <span role="status">{t("weekView.taskPage", {
+            <span role="status">{t("common.resultPage", {
               start: pageStart + 1, end: pageStart + pageTasks.length, count: query.tasks.length,
             })}</span>
             <button type="button" disabled={taskPage === lastTaskPage}

@@ -6,9 +6,14 @@ Chrono Notes ergänzt Obsidian um einen Kalender für periodische Notizen, Aufga
 
 Dies ist eine **Kurzanleitung** für die üblichen Aufgaben. Die vollständigen Einstellungen und Grenzen finden Sie im [englischen](../../README.md) oder [chinesischen Leitfaden](README.zh-CN.md).
 
+**Die erste Tagesnotiz öffnen** · [Installation](#installation)
+
+1. Öffnen Sie in den Einstellungen von Chrono Notes den Bereich **Periodische Notizen**. Aktivieren Sie **Tagesnotizen** und tragen Sie bei **Pfadmuster** das Muster `[Daily]/YYYY-MM-DD` ein. Wenn Sie schon Tagesnotizen haben, verwenden Sie das Muster für deren Ordner und Dateinamen.
+2. Führen Sie in der Befehlspalette **Aktuelle Tagesnotiz öffnen** aus. Prüfen Sie den Speicherort und bestätigen Sie das Anlegen der Notiz. Gibt es die heutige Notiz schon, wird sie direkt geöffnet.
+
 ## Funktionen
 
-Aktuelle breite und schmale Kalenderansichten, mit der Plugin-Oberfläche in einer Browser-Testumgebung gerendert. Die Bilder zeigen das Layout, keine Aufnahmen aus Obsidian oder Android.
+Kalendervorschau in einem breiten und einem schmalen Bereich.
 
 ![Chrono Notes · 840 px](../assets/chrono-notes-calendar-wide-en.png)
 
@@ -19,7 +24,7 @@ Aktuelle breite und schmale Kalenderansichten, mit der Plugin-Oberfläche in ein
 - Tages-, Wochen-, Monats-, Quartals-, Jahres-, Jahrzehnt- und Jahrhundertnotizen mit eigenen Pfaden und Vorlagen, auch mit Templater.
 - Notiznavigation, Aufgabenfortschritt, Heatmaps und Notizen für einen ausgewählten Datumsbereich.
 - Erweiterbare Kalender: chinesischer Mondkalender, Ganzhi, persischer, äthiopischer, hebräischer, indischer und islamischer Kalender.
-- Bis zu drei der 22 regionalen Feiertagskalender lassen sich gleichzeitig anzeigen. [Regionen und Geltungsbereich](../holiday-data.md)
+- Bis zu drei der 22 regionalen Feiertagskalender lassen sich gleichzeitig anzeigen. [Regionen und Geltungsbereich](../holiday-data.md) Ist ein Feiertagskalender unvollständig, zeigen Monats- und Wochenansicht das Jahr und die betroffenen Regionen an. Bereits erfasste Feiertage bleiben sichtbar.
 - Lokale ICS-Kalenderdateien werden ausschließlich gelesen. Datums- und Uhrzeitanzeigen von Obsidian-Eigenschaften lassen sich anpassen, ohne YAML-Werte zu verändern.
 
 ## Voraussetzungen und Kompatibilität
@@ -42,21 +47,21 @@ Eine vorhandene `data.json` sichern und behalten; nur die drei Programmdateien e
 
 ## Verwendung
 
+In einem Vault ohne gespeicherte Chrono-Notes-Einstellungen bestimmt die Obsidian-Sprache die Vorauswahl. Auf Deutsch stehen Deutschland und Österreich in der Regionsliste vorn und lassen sich einzeln aktivieren. Auf Japanisch sind der traditionelle japanische Kalender und die japanischen Feiertage bereits aktiviert. Ein späterer Sprachwechsel behält auch ausdrücklich deaktivierte Optionen bei.
+
 Hauptkalender, Monatsauswahl und Datumsdialoge verwenden immer den gregorianischen Kalender. Die Oberflächensprache ändert Monatsnamen und Ziffern, nicht das Kalendersystem. Zusätzliche Datumsinformationen wählen Sie über Kalendererweiterungen.
 
 Um direkt zu einem Tag zu wechseln, wählen Sie **Zu Datum springen** in der Befehlspalette und geben Sie ein gregorianisches Datum wie `2026-07-19` ein.
 
 **Vor dem Hinzufügen einer ICS-Datei:** Chrono Notes liest lokale Kalenderdateien, ruft aber keine Online-Abonnements ab und erweitert keine wiederkehrenden Ereignisse mit `RRULE` oder `RDATE`. Übersprungene Termine werden gezählt; Kalender mit Wiederholungsregeln können daher unvollständig aussehen. Pfade außerhalb des Vaults sind nur am Desktop verfügbar.
 
-Stellen Sie in Chrono Notes die gewünschten Notizarten, Pfade und Vorlagen ein und öffnen Sie den Kalender über die Seitenleiste oder Befehlspalette. **Ein Klick wählt ein Datum aus, erstellt aber keine Notiz.** Mit einem Doppelklick oder Enter öffnen oder erstellen Sie die Notiz. Ein Rechtsklick öffnet das Datumsmenü. Sind ICS-Termine vorhanden, können Sie dort die vollständige Terminliste öffnen. Strg/Befehl-Klick oder Mittelklick öffnet die Notiz in einem neuen Tab. Kalendererweiterungen und ICS-Quellen lassen sich bei Bedarf in den Einstellungen aktivieren.
+Aktivieren Sie unter **Erweiterungen und Integrationen** die Option **ICS-Ereignisse anzeigen**. Tragen Sie unter **Lokale ICS-Quellen** pro Zeile einen Dateipfad ein (zum Beispiel `Calendars/team.ics`) und wählen Sie **Jetzt aktualisieren**.
+
+Stellen Sie in Chrono Notes die gewünschten Notizarten, Pfade und Vorlagen ein und öffnen Sie den Kalender über die Seitenleiste oder mit **Kalender öffnen** in der Befehlspalette. **Ein Klick wählt ein Datum aus, erstellt aber keine Notiz.** Mit einem Doppelklick oder Enter öffnen oder erstellen Sie die Notiz. Ein Rechtsklick öffnet das Datumsmenü. Sind ICS-Termine vorhanden, können Sie dort die vollständige Terminliste öffnen. Strg/Befehl-Klick oder Mittelklick öffnet die Notiz in einem neuen Tab. Kalendererweiterungen und ICS-Quellen lassen sich bei Bedarf in den Einstellungen aktivieren.
 
 Auf einem Touchscreen öffnet langes Drücken auf ein Datum dessen Menü. Wählen Sie dort die Aktion zum Öffnen oder Erstellen der Tagesnotiz. Erscheint kein Menü, wird die Tagesnotiz beim Loslassen geöffnet oder erstellt. Langes Drücken auf einen Wochen-, Monats- oder anderen Periodeneintrag öffnet die zugehörige Notiz direkt.
 
 Wählen Sie in der Monatsansicht ein Datum, um darunter Notizstatus, Kalenderdetails, Feiertage und die vollständige ICS-Terminliste mit Quellen zu lesen. Bei aktivierter Erstellungsbestätigung zeigt der Dialog den Zielpfad sowie größere Periodennotizen, die erstellt oder beibehalten werden.
-
-Unter **Chrono Notes → Periodische Notizen** können Sie **Fehlende periodische Notizen über Links erstellen** ausschalten. Die Option ist standardmäßig eingeschaltet. Folgen Sie dem Link in der Leseansicht oder Live-Vorschau wie gewohnt. Beim Bearbeiten des Linktexts wird keine Notiz erstellt. Wenn auch Folder Nodes fehlende Links verarbeitet, hat Chrono Notes bei passenden periodischen Notizen Vorrang. Vorhandene Dateien öffnen sich wie gewohnt. Fehlt die Datei, wird eine Notiz angelegt, wenn der Dateiname oder mehrere vollständige Pfadsegmente am Ende genau einem aktiven Muster entsprechen. Der angezeigte Alias bleibt erhalten. Deaktivierte Typen, unvollständige oder mehrdeutige Ziele und ausdrücklich relative Pfade behandelt Obsidian wie gewohnt.
-
-Beim Tagesmuster `[Journal]/YYYY-MM-DD/YYYY-MM-DD` können `[[2026-11-19|Heute]]` und `[[2026-11-19/2026-11-19]]` die Tagesnotiz anlegen. `[[Meetings/2026-11-19]]` bleibt ein gewöhnlicher Link. Bei `[[2026-11-19#Plan]]` und `[[2026-11-19#^todo]]` wird die passende Notiz angelegt und Obsidian öffnet die angegebene Überschrift oder Blockreferenz. `[[#Plan]]` verweist in die aktuelle Notiz.
 
 ### Aufgaben im Kalender
 
@@ -76,7 +81,7 @@ Mit dem Kontrollkästchen in der Wochenansicht ändern Sie den Aufgabenstatus in
 
 ### Jahrzehnt- und Jahrhundertnotizen
 
-Die Jahrhundertansicht zeigt zu jedem Jahrzehnt zwei Reihen mit je fünf Jahren. Bei wenig Platz wandert die Jahrzehntzelle über die Jahre. In sehr schmalen Bereichen oder bei großer Schrift werden die Jahre in zwei Spalten angezeigt. Felder für Jahre außerhalb des Jahrhunderts bleiben leer. Beim Öffnen wird das Jahrzehnt des ausgewählten Jahres sichtbar; „Dieses Jahrhundert“ führt zum aktuellen Jahrzehnt. Die Navigation bleibt beim Scrollen oben sichtbar.
+Die Jahrhundertansicht beginnt beim ausgewählten Jahr. Mit **Dieses Jahrhundert** kehren Sie zum aktuellen Jahrzehnt zurück.
 
 Aktivieren Sie die entsprechenden Notiztypen in den Einstellungen und wechseln Sie in der Seitenleiste zur Jahrhundertansicht. Jahrzehnt und Jahrhundert haben eigene Zellen. Ein Klick wählt aus; Doppelklick oder Enter öffnet oder erstellt die Notiz. Strg/Befehl-Klick bzw. Mittelklick öffnet einen neuen Tab, auf Touchgeräten können Sie lange drücken. Die Zellen verwenden dieselben Statuspunkte, Aufgabenfortschritte und Vorschauen wie die Jahresansicht. Standardpfade sind `[diary]/DEC[s]` (2020s) für Jahrzehnte und `[diary]/[C]CEN` (C21) für Jahrhunderte.
 
@@ -86,7 +91,7 @@ Vorlagen nutzen dieselben Formate: `{{date:DEC[s]}}`, `{{date:[C]CEN}}`, `{{star
 
 ### Zeitraumnotizen
 
-Wählen Sie zuerst unter **Einstellungen → Chrono Notes → Zeitraumnotizen** einen Zielordner. Auf dem Desktop können Sie im Monatskalender vom Anfangsdatum zu einem anderen Enddatum ziehen, um eine Zeitraumnotiz zu erstellen. Wählen Sie im Datumsmenü **Zeitraumnotiz erstellen**. In der Befehlspalette wählen Sie zuerst **Liste der Zeitraumnotizen öffnen** und dann **Zeitraumnotiz erstellen**. Eine neue Zeitraumnotiz muss mindestens zwei Kalendertage umfassen. Vertauschte Anfangs- und Enddaten werden automatisch in die richtige Reihenfolge gebracht.
+Zeitraumnotizen werden standardmäßig unter `Calendar/Range Notes` gespeichert. Den Ordner ändern Sie unter **Einstellungen → Chrono Notes → Zeitraumnotizen**. Auf dem Desktop können Sie im Monatskalender vom Anfangsdatum zu einem anderen Enddatum ziehen, um eine Zeitraumnotiz zu erstellen. Wählen Sie im Datumsmenü **Zeitraumnotiz erstellen**. In der Befehlspalette wählen Sie zuerst **Liste der Zeitraumnotizen öffnen** und dann **Zeitraumnotiz erstellen**. Eine neue Zeitraumnotiz muss mindestens zwei Kalendertage umfassen. Vertauschte Anfangs- und Enddaten werden automatisch in die richtige Reihenfolge gebracht.
 
 Damit eine vorhandene Notiz im Kalender als Zeitraum erscheint, fügen Sie am Anfang der Markdown-Datei diese Eigenschaften ein:
 
@@ -106,9 +111,13 @@ Ohne die Eigenschaft `chrono-notes` wird eine Notiz nur im konfigurierten Suchbe
 
 ## Einstellungen
 
-Unter Allgemein finden Sie die Anleitung und die Möglichkeit, ein Problem zu melden.
+Unter **Allgemein** klicken Sie in der Zeile **Anleitung** auf **Anleitung ansehen**. Über **Problem melden** können Sie einen Fehler melden.
 
 Unter Allgemein Sprache, Wochenbeginn, Datumsanzeige und Vorlagen wählen. Unter Periodische Notizen die Dateipfade prüfen, bevor vorhandene Namen durch eine andere Pfadsprache nicht mehr gefunden werden. Darstellung, Aufgaben, Statistiken, Erweiterungen und Zeitraumnotizen haben eigene Einstellungsbereiche.
+
+Unter **Chrono Notes → Periodische Notizen** können Sie **Fehlende periodische Notizen über Links erstellen** ausschalten. Die Option ist standardmäßig eingeschaltet. Folgen Sie dem Link in der Leseansicht oder Live-Vorschau wie gewohnt. Beim Bearbeiten des Linktexts wird keine Notiz erstellt. Wenn auch Folder Nodes fehlende Links verarbeitet, hat Chrono Notes bei passenden periodischen Notizen Vorrang. Vorhandene Dateien öffnen sich wie gewohnt. Fehlt die Datei, wird eine Notiz angelegt, wenn der Dateiname oder mehrere vollständige Pfadsegmente am Ende genau einem aktiven Muster entsprechen. Der angezeigte Alias bleibt erhalten. Deaktivierte Typen, unvollständige oder mehrdeutige Ziele und ausdrücklich relative Pfade behandelt Obsidian wie gewohnt.
+
+Beim Tagesmuster `[Journal]/YYYY-MM-DD/YYYY-MM-DD` können `[[2026-11-19|Heute]]` und `[[2026-11-19/2026-11-19]]` die Tagesnotiz anlegen. `[[Meetings/2026-11-19]]` bleibt ein gewöhnlicher Link. Bei `[[2026-11-19#Plan]]` und `[[2026-11-19#^todo]]` wird die passende Notiz angelegt und Obsidian öffnet die angegebene Überschrift oder Blockreferenz. `[[#Plan]]` verweist in die aktuelle Notiz.
 
 ## Einschränkungen
 
