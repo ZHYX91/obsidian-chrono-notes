@@ -66,6 +66,7 @@ export function projectMarkdownBody(
   const tagMasks: MaskRange[] = [];
   const taskMasks: MaskRange[] = [];
   const previewMarks: MaskRange[] = [];
+  const blockHtmlTags: MaskRange[] = [];
   const references: (MaskRange & { label: string; destination: string })[] = [];
   const links: MarkdownLink[] = [];
   const tree = comments.length === 0 ? originalTree : parser.parse(syntax);
@@ -85,7 +86,7 @@ export function projectMarkdownBody(
       }
       if (node.name === "HTMLBlock") {
         for (const part of parser.parseInline(syntax.slice(node.from, node.to), node.from)) {
-          if (parser.nodeSet.types[part.type]?.name === "HTMLTag") previewMarks.push(part);
+          if (parser.nodeSet.types[part.type]?.name === "HTMLTag") blockHtmlTags.push(part);
         }
       }
       if (node.name === "EmphasisMark") previewMarks.push({ from: node.from, to: node.to });
@@ -168,33 +169,39 @@ export function projectMarkdownBody(
   }
   const markdownImageTargets = markdownImages.map((image) =>
     image.reference === null ? image.destination ?? "" : referenceTargets.get(image.reference)!);
-  const previewLines = markdownImages.length === 0 && definitions.length === 0 ? semanticLines
-    : maskRanges(semantic, [...definitions, ...markdownImages].sort((a, b) => a.from - b.from)).split("\n");
-  const wikiEmbedTargets: string[] = [];
-  // Resolve embeds before compacting markup, which can create false `![[`
-  // openers or change literal punctuation in a target.
-  let lineOffset = 0;
-  for (const line of previewLines) {
-    for (let cursor = 0; cursor < line.length;) {
-      const from = line.indexOf("![[", cursor);
-      if (from < 0) break;
-      cursor = from + 3;
-      if (isEscaped(line, from)) continue;
-      const end = findWikiEmbedEnd(line, cursor);
-      if (end === null) break;
-      wikiEmbedTargets.push(line.slice(cursor, end));
-      cursor = end + 2;
-      previewMarks.push({ from: lineOffset + from, to: lineOffset + cursor });
-    }
-    lineOffset += line.length + 1;
-  }
-  const previewMarkup = [
-    ...previewMarks, ...taskMasks,
+  const previewSource = maskRanges(semantic, [...definitions, ...markdownImages].sort((a, b) => a.from - b.from));
+  const previewLines = previewSource === semantic ? semanticLines : previewSource.split("\n");
+  const hiddenPreviewMarkup = [
+    ...blockHtmlTags, ...taskMasks,
     ...resolvedLinks.filter(link => !link.image).flatMap(link => [
       { from: link.from, to: link.displayLabel.from },
       { from: link.displayLabel.to, to: link.to },
     ]),
   ].sort((left, right) => left.from - right.from);
+  const wikiEmbedTargets: string[] = [];
+  if (previewSource.includes("![[")) {
+    // Mask metadata at its original offsets. Deleting it before scanning can
+    // form a false `![[` opener, and stripping emphasis can change a filename.
+    const embedLines = hiddenPreviewMarkup.length === 0 ? previewLines
+      : maskRanges(previewSource, hiddenPreviewMarkup).split("\n");
+    let lineOffset = 0;
+    for (const [index, line] of embedLines.entries()) {
+      for (let cursor = 0; cursor < line.length;) {
+        const from = line.indexOf("![[", cursor);
+        if (from < 0) break;
+        cursor = from + 3;
+        if (isEscaped(line, from)) continue;
+        const end = findWikiEmbedEnd(line, cursor);
+        if (end === null) break;
+        wikiEmbedTargets.push(previewLines[index]!.slice(cursor, end));
+        cursor = end + 2;
+        previewMarks.push({ from: lineOffset + from, to: lineOffset + cursor });
+      }
+      lineOffset += line.length + 1;
+    }
+  }
+  const previewMarkup = [...previewMarks, ...hiddenPreviewMarkup]
+    .sort((left, right) => left.from - right.from);
   let previewCursor = 0;
   const linkLabels = resolvedLinks.flatMap((link) => link.label === null ? [] : [link.label]);
   const tagLines = maskRanges(semantic, [...tagMasks, ...wikiLinks, ...linkLabels]
