@@ -1,7 +1,7 @@
 import ICAL from "ical.js";
 import { DateTime } from "luxon";
 
-import { separateIcsEvents } from "./ics-event-input";
+import { getIcsPropertyValue, separateIcsComponents, type IcsTimezoneInput } from "./ics-event-input";
 
 import {
   createIcsEmbeddedTimezone,
@@ -96,16 +96,15 @@ export function parseIcsCalendar(
     }
   }
   const normalized = unfolded.startsWith("\uFEFF") ? unfolded.slice(1) : unfolded;
-  const input = separateIcsEvents(normalized);
-  const parsed: unknown = ICAL.parse(prepareIcsTimezoneProperties(input.calendar));
+  const input = separateIcsComponents(normalized);
+  const parsed: unknown = ICAL.parse(input.calendar);
   if (!isJCalComponent(parsed)) {
     throw new Error("ICS source must contain exactly one calendar component");
   }
-  const root = new ICAL.Component(parsed);
   if (input.events.length > MAX_ICS_EVENTS_PER_SOURCE) {
     throw new RangeError(`ICS source exceeds ${MAX_ICS_EVENTS_PER_SOURCE} events`);
   }
-  const embeddedTimezones = collectEmbeddedTimezones(root,
+  const embeddedTimezones = collectEmbeddedTimezones(input.timezones,
     input.events.filter((event) => typeof event !== "string"));
   const events: IcsCalendarEvent[] = [];
   let skippedRecurring = 0;
@@ -180,19 +179,22 @@ export function buildIcsDateIndex(events: readonly IcsCalendarEvent[]): IcsDateI
 }
 
 function collectEmbeddedTimezones(
-  root: InstanceType<typeof ICAL.Component>,
+  inputs: readonly IcsTimezoneInput[],
   events: readonly InstanceType<typeof ICAL.Component>[],
 ): EmbeddedTimezoneMap {
   const timezones = new Map<string, IcsEmbeddedTimezone | null>();
-  if (root.name === "vevent") return timezones;
+  if (inputs.length === 0) return timezones;
   const definitions = new Map<string, InstanceType<typeof ICAL.Component> | null>();
-  for (const component of root.getAllSubcomponents("vtimezone")) {
-    const properties = component.getAllProperties("tzid");
+  for (const input of inputs) {
+    const component = parseEmbeddedTimezone(input.lines.join("\r\n"));
+    const properties = component === null
+      ? input.tzidLines.map(readEmbeddedTimezoneId)
+      : component.getAllProperties("tzid");
     const ids = properties.map((property) => normalizeTzid(
-      typeof property.jCal[3] === "string" ? property.jCal[3] : undefined,
+      typeof property?.jCal[3] === "string" ? property.jCal[3] : undefined,
     )).filter((id): id is string => id !== null);
-    const valid = properties.length === 1 && ids.length === 1 &&
-      properties[0]!.type === "text" && properties[0]!.jCal.length === 4;
+    const valid = component !== null && properties.length === 1 && ids.length === 1 &&
+      properties[0]?.type === "text" && properties[0].jCal.length === 4;
     for (const tzid of ids) {
       // Preserve every ambiguous identifier, including IANA names, so none of
       // its dependent events can silently fall back to another definition.
@@ -208,6 +210,26 @@ function collectEmbeddedTimezones(
       : createIcsEmbeddedTimezone(component, throughYear, budget));
   }
   return timezones;
+}
+
+function parseEmbeddedTimezone(text: string): InstanceType<typeof ICAL.Component> | null {
+  try {
+    const parsed: unknown = ICAL.parse(prepareIcsTimezoneProperties(text));
+    return isJCalComponent(parsed) && parsed[0] === "vtimezone" ? new ICAL.Component(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+function readEmbeddedTimezoneId(line: string): InstanceType<typeof ICAL.Property> | null {
+  try {
+    return ICAL.Property.fromString(line);
+  } catch {
+    // The source scanner only supplies direct TZID properties. Decode a
+    // recoverable value as TEXT solely to reserve its invalid definition.
+    const raw = getIcsPropertyValue(line);
+    return raw === undefined ? null : ICAL.Property.fromString(`TZID:${raw}`);
+  }
 }
 
 function embeddedTimezoneCoverage(
