@@ -38,6 +38,53 @@ function expectUnsupported(result: IcsParseResult, count = 1): void {
 }
 
 describe("ICS embedded timezone validation", () => {
+  it.each([
+    "RDATE;X-TEST:20270301T000000",
+    "TZNAME;X-TEST:Name",
+  ])("isolates a complete zone that fails property parsing with %s", (badLine) => {
+    const result = parse([
+      ...zone("Asia/Shanghai", [...fixedObservance.slice(0, -1), badLine, "END:STANDARD"]),
+      ...zone("Custom/Valid", fixedObservance),
+    ], [
+      ...event("bad", ";TZID=Asia/Shanghai:20260701T090000"),
+      ...event("valid", ";TZID=Custom/Valid:20260701T090000"),
+    ]);
+    expectUnsupported(result);
+    expect(result.events.map((entry) => entry.id)).toEqual(["valid", "utc-neighbor"]);
+    expect(start(result, "valid")).toBe("2026-07-01T01:00:00.000Z");
+  });
+
+  it.each([false, true])("keeps an unreadable same-name definition ambiguous (first=%s)", (first) => {
+    const bad = zone("Asia/Shanghai", [...fixedObservance.slice(0, -1),
+      "TZNAME;X-TEST:Name", "END:STANDARD"]);
+    const good = zone("Asia/Shanghai", fixedObservance);
+    const result = parse(first ? [...bad, ...good] : [...good, ...bad],
+      event("ambiguous", ";TZID=Asia/Shanghai:20260701T090000"));
+    expectUnsupported(result);
+    expect(result.events.map((entry) => entry.id)).toEqual(["utc-neighbor"]);
+  });
+
+  it("reserves each recoverable top-level identifier after a parse error", () => {
+    const result = parse([
+      "BEGIN:VTIMEZONE", "TZID;X-TEST:Asia/Shanghai", "TZID:UTC",
+      ...fixedObservance.slice(0, -1), "TZID:Asia/Tokyo", "END:STANDARD", "END:VTIMEZONE",
+    ], [
+      ...event("bad-parameter", ";TZID=Asia/Shanghai:20260701T090000"),
+      ...event("second-id", ";TZID=UTC:20260701T090000"),
+      ...event("nested-id", ";TZID=Asia/Tokyo:20260701T090000"),
+    ]);
+    expectUnsupported(result, 2);
+    expect(result.events.map((entry) => entry.id)).toEqual(["nested-id", "utc-neighbor"]);
+    expect(start(result, "nested-id")).toBe("2026-07-01T00:00:00.000Z");
+  });
+
+  it("keeps malformed envelope properties and unbalanced zone boundaries fatal", () => {
+    expect(() => parse(["X-ROOT;X-TEST:Value"], [])).toThrow("Invalid parameters");
+    expect(() => parse(zone("Custom/Unbalanced", [
+      ...fixedObservance.slice(0, -1), "END:DAYLIGHT",
+    ]), [])).toThrow("Mismatched ICS component boundaries");
+  });
+
   it.each([false, true])("isolates an unnamed timezone regardless of order (first=%s)", (first) => {
     const unnamed = ["BEGIN:VTIMEZONE", ...fixedObservance, "END:VTIMEZONE"];
     const valid = zone("Custom/Valid", fixedObservance);

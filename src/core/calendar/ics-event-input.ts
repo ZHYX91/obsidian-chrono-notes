@@ -3,47 +3,74 @@ import ICAL from "ical.js";
 type Component = InstanceType<typeof ICAL.Component>;
 type EventInput = Component | "cancelled" | "recurring" | "invalid";
 
-interface EventProperties {
-  readonly depth: number;
+export interface IcsTimezoneInput {
   readonly lines: string[];
+  readonly tzidLines: string[];
 }
 
-/** Keep component boundaries at source scope and property decoding at event scope. */
-export function separateIcsEvents(unfolded: string): { calendar: string; events: EventInput[] } {
+type ScopedComponent = {
+  readonly depth: number;
+  readonly lines: string[];
+} & ({ readonly kind: "vevent" } | ({ readonly kind: "vtimezone" } & IcsTimezoneInput));
+
+/** Keep component boundaries at source scope and property decoding at component scope. */
+export function separateIcsComponents(unfolded: string): {
+  calendar: string;
+  events: EventInput[];
+  timezones: IcsTimezoneInput[];
+} {
   const stack: string[] = [];
   const calendar: string[] = [];
   const events: EventInput[] = [];
-  let event: EventProperties | null = null;
+  const timezones: IcsTimezoneInput[] = [];
+  let component: ScopedComponent | null = null;
   for (const line of unfolded.split(/\r\n|\n|\r/u)) {
     if (line.length === 0) continue;
     const marker = /^(BEGIN|END):([A-Z0-9-]+)$/iu.exec(line);
     if (marker === null) {
-      if (event === null) calendar.push(line);
-      else if (stack.length === event.depth) event.lines.push(line);
+      if (component === null) calendar.push(line);
+      else if (component.kind === "vtimezone") {
+        component.lines.push(line);
+        if (stack.length === component.depth && /^TZID[;:]/iu.test(line)) component.tzidLines.push(line);
+      } else if (stack.length === component.depth) component.lines.push(line);
       continue;
     }
     const name = marker[2]!.toLowerCase();
     if (marker[1]!.toUpperCase() === "BEGIN") {
-      if (event === null) {
-        calendar.push(line);
-        const atCalendarRoot = stack.length === 0 || (stack.length === 1 && stack[0] === "vcalendar");
-        if (name === "vevent" && atCalendarRoot) {
-          event = { depth: stack.length + 1, lines: [] };
+      if (component?.kind === "vtimezone") component.lines.push(line);
+      else if (component === null) {
+        const insideCalendar = stack.length === 1 && stack[0] === "vcalendar";
+        const depth = stack.length + 1;
+        if (name === "vtimezone" && insideCalendar) {
+          component = { kind: "vtimezone", depth, lines: [line], tzidLines: [] };
+        } else {
+          calendar.push(line);
+          if (name === "vevent" && (stack.length === 0 || insideCalendar)) {
+            component = { kind: "vevent", depth, lines: [] };
+          }
         }
       }
       stack.push(name);
     } else {
       if (stack.at(-1) !== name) throw new Error("Mismatched ICS component boundaries");
-      if (event !== null && event.depth === stack.length) {
-        events.push(parseEventProperties(event.lines));
-        event = null;
+      if (component?.kind === "vtimezone") {
+        component.lines.push(line);
+        if (component.depth === stack.length) {
+          timezones.push(component);
+          component = null;
+        }
+      } else {
+        if (component !== null && component.depth === stack.length) {
+          events.push(parseEventProperties(component.lines));
+          component = null;
+        }
+        if (component === null) calendar.push(line);
       }
-      if (event === null) calendar.push(line);
       stack.pop();
     }
   }
   if (stack.length !== 0) throw new Error("Unclosed ICS component");
-  return { calendar: calendar.join("\r\n"), events };
+  return { calendar: calendar.join("\r\n"), events, timezones };
 }
 
 function parseEventProperties(lines: readonly string[]): EventInput {
