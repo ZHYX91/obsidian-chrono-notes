@@ -1,3 +1,4 @@
+import { calendarLanguageKey } from "./content-locale";
 import type {
   CalendarExtensionId,
   CalendarExtensionResult,
@@ -27,6 +28,8 @@ interface CalendarIdentity {
   readonly month: string;
 }
 
+// The first day of Coptic year 1 AM (1 Thout) in the proleptic Gregorian calendar.
+const COPTIC_EPOCH = Date.UTC(284, 7, 29);
 const FORMATTER_CAPACITY = 64;
 const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 const EMPTY_EVENTS = Object.freeze([]);
@@ -77,11 +80,23 @@ export function getIntlCalendarDay(
 
 function formatFullDate(date: Date, calendar: IntlCalendarId, locale: string): string {
   const formatter = getFormatter(calendar, locale, "full");
-  if ((locale !== "zh-CN" && locale !== "zh-TW") || (calendar !== "coptic" && calendar !== "ethiopic")) {
-    return formatter.format(date);
+  if (calendar !== "coptic" && calendar !== "ethiopic") return formatter.format(date);
+  const language = calendarLanguageKey(locale);
+  if (calendar === "coptic" && date.getTime() < COPTIC_EPOCH) {
+    // Some ICU versions leave the pre-epoch era empty while counting years back from one.
+    const bare = formatter.formatToParts(date).filter(part => part.type !== "era").map(part => part.value).join("").trim();
+    if (language === "zh-CN") return `殉道纪元前${bare}`;
+    if (language === "zh-TW") return `殉道紀元前${bare}`;
+    if (language === "ar") return `${bare} قبل عصر الشهداء`;
+    return `${bare} before the Era of the Martyrs`;
   }
+  if (calendar === "coptic" && language === "ar") {
+    return formatter.formatToParts(date).map(part =>
+      part.type === "era" && part.value === "AM" ? "للشهداء" : part.value).join("");
+  }
+  if (language !== "zh-CN" && language !== "zh-TW") return formatter.format(date);
   // ICU can leave these era names in Latin initials even in a Chinese date.
-  const traditional = locale === "zh-TW";
+  const traditional = language === "zh-TW";
   return formatter.formatToParts(date).map(part => {
     if (part.type !== "era") return part.value;
     if (calendar === "coptic" && part.value === "AM") return traditional ? "殉道紀元" : "殉道纪元";

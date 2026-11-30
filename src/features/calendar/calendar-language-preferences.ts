@@ -40,14 +40,15 @@ function getPreferences(languageTag: string): CalendarPreferences {
   if (locale.language === "zh") {
     const traditional = locale.script === "Hant" ||
       (locale.script !== "Hans" && ["TW", "HK", "MO"].includes(locale.region ?? ""));
-    const regions = traditional ? ["tw", "hk", "mo"] : ["cn", "sg"];
+    // Script orders the alternatives; an explicit territory takes priority in either script.
+    const regions = traditional ? ["tw", "hk", "mo", "cn", "sg"] : ["cn", "sg", "tw", "hk", "mo"];
     return { calendars: CHINESE_CALENDARS, enableFirstCalendar: true, regions: preferRegion(regions, locale.region) };
   }
   if (locale.region === "GT" && (locale.language === "es" || locale.language === "quc")) {
     return { calendars: ["chol-qij"] };
   }
   if (locale.language === "pt") {
-    if (locale.region === "BR") return { regions: ["br"] };
+    if (locale.region === "BR" || locale.region === "MO") return { regions: [locale.region.toLowerCase()] };
     return { regions: locale.region === undefined || locale.region === "PT" ? ["pt"] : [] };
   }
   if (locale.language === "ar" && locale.region === "EG") {
@@ -55,7 +56,9 @@ function getPreferences(languageTag: string): CalendarPreferences {
   }
   const preferences = LANGUAGE_PREFERENCES.get(locale.language) ?? {};
   if (preferences.regions === undefined) return preferences;
-  return { ...preferences, regions: preferRegion(preferences.regions, locale.region) };
+  const regions = locale.language === "en" && (locale.region === "HK" || locale.region === "IN")
+    ? [locale.region.toLowerCase(), ...preferences.regions] : preferRegion(preferences.regions, locale.region);
+  return { ...preferences, regions };
 }
 
 function preferRegion(regions: readonly string[], country: string | undefined): readonly string[] {
