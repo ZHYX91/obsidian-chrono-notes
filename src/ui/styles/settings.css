@@ -205,7 +205,7 @@
   background: var(--background-secondary);
   border: 1px solid var(--text-warning);
   border-radius: var(--radius-s);
-  color: var(--text-warning);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-warning));
   line-height: 1.5;
   margin-block-end: var(--size-4-4);
   overflow-wrap: anywhere;
@@ -218,7 +218,7 @@
 
 .chrono-notes-settings-save-status.is-error {
   border-color: var(--background-modifier-error);
-  color: var(--text-error);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-error));
 }
 
 .chrono-notes-settings-save-message {
@@ -443,7 +443,7 @@ details.chrono-notes-settings-guide[open] > .chrono-notes-settings-guide-body {
 }
 
 .chrono-notes-periodic-path-feedback.is-error {
-  color: var(--text-error);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-error));
 }
 
 .chrono-notes-property-format-feedback {
@@ -453,7 +453,7 @@ details.chrono-notes-settings-guide[open] > .chrono-notes-settings-guide-body {
 }
 
 .chrono-notes-property-format-feedback.is-error {
-  color: var(--text-error);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-error));
 }
 
 .chrono-notes-property-custom-format-setting {
@@ -582,7 +582,7 @@ details.chrono-notes-settings-guide[open] > .chrono-notes-settings-guide-body {
 }
 
 .chrono-notes-ics-source.is-error {
-  color: var(--text-error);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-error));
 }
 
 .chrono-notes-settings-panel textarea {
