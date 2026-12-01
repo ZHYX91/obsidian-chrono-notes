@@ -1832,6 +1832,7 @@ function createApp(): Record<string, unknown> {
   };
 
   const workspace = {
+    containerEl: { ownerDocument: document },
     openLinkText: vi.fn(async () => {}),
     offref: (ref: { off(): void }) => ref.off(),
     onLayoutReady: (callback: () => void) => {

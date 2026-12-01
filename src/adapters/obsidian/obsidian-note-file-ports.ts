@@ -66,11 +66,11 @@ function assertCreatedNoteIdentity(
   reference: CreatedNoteReference,
   candidate: unknown,
 ): asserts candidate is TFile {
-  const abstractFile = candidate as TFile | null;
+  const abstractFile = vault.getAbstractFileByPath(reference.path);
   if (
+    abstractFile !== candidate ||
     !isMarkdownFile(abstractFile) ||
-    abstractFile.path !== reference.path ||
-    vault.getAbstractFileByPath(reference.path) !== abstractFile
+    abstractFile.path !== reference.path
   ) {
     throw new Error(`Created note target changed during template rendering: ${reference.path}`);
   }
