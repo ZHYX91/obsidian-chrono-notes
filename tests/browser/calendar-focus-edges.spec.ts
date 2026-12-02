@@ -125,6 +125,9 @@ for (const locale of ["en", "ar"] as const) {
     await expect(buttons.nth(13)).toBeFocused(); // Q4, October, November, December
     await page.keyboard.press(locale === "en" ? "ArrowRight" : "ArrowLeft");
     await expect(buttons.nth(14)).toBeFocused();
+    await page.keyboard.press("Alt+Enter");
+    await expect(buttons.nth(14)).toBeFocused();
+    await expect(buttons.nth(13)).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("ArrowUp");
     await expect(buttons.nth(10)).toBeFocused();
     await page.keyboard.press("Home");
@@ -206,6 +209,34 @@ test("week picker leaves modified arrows and digits to Obsidian", async ({ page 
   }
   await selected.press("Home");
   await expect(page.locator(".chrono-notes-week-picker-grid").getByRole("button").first()).toBeFocused();
+});
+
+test("modified Enter leaves Week dates available to the host without opening a note", async ({ page }) => {
+  await mountCalendar(page, "en", 520);
+  await page.locator(".chrono-notes-view-mode").getByRole("button", { name: "Week", exact: true }).click();
+  const day = page.locator('.chrono-notes-week-day[aria-pressed="true"]');
+  await day.focus();
+  for (const shortcut of ["Control+Enter", "Meta+Enter", "Alt+Enter"]) {
+    await page.keyboard.press(shortcut);
+    expect(await page.evaluate(() => window.chronoCalendarOpenTargets), shortcut).toEqual([]);
+  }
+
+  await page.keyboard.press("Enter");
+  await day.click({ modifiers: ["Control"] });
+  expect(await page.evaluate(() => window.chronoCalendarOpenTargets)).toEqual(["daily:default", "daily:tab"]);
+});
+
+test("modified Enter leaves the Week picker open without selecting a week", async ({ page }) => {
+  await mountCalendar(page, "en", 520);
+  await page.locator(".chrono-notes-view-mode").getByRole("button", { name: "Week", exact: true }).click();
+  await page.getByRole("button", { name: /^Choose a week:/ }).click();
+  const picker = page.getByRole("dialog");
+  await expect(picker.locator("[data-selected=true]")).toBeFocused();
+
+  await page.keyboard.press("Control+Enter");
+  await expect(picker).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(picker).toHaveCount(0);
 });
 
 test("forced colors distinguish selection from focus after keyboard navigation", async ({ page }) => {

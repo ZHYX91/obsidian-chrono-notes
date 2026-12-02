@@ -13,6 +13,8 @@ for (const [locale, mobile] of [["en", false], ["ar", true]] as const) {
     await page.evaluate(({ locale, mobile }) => window.mountChronoMiniCalendar(locale, mobile), { locale, mobile });
     const day = page.getByRole("gridcell", { name: "2026-10-01", exact: true });
     await expect(day).toBeFocused();
+    await page.keyboard.press(locale === "ar" ? "Alt+ArrowLeft" : "Alt+ArrowRight");
+    await expect(day).toBeFocused();
     const trigger = page.locator(".chrono-notes-mini-calendar-period-trigger");
     await trigger.click();
     const picker = page.locator(".chrono-notes-mini-calendar-period-picker");

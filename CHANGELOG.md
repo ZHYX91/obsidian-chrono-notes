@@ -5,7 +5,10 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 ## Unreleased
 
 - Keep accepted settings changes in order when the plugin is disabled and enabled again. The replacement runtime waits for pending saves, and disposed runtimes cannot start new settings writes.
-- Keep Obsidian shortcuts available while focus is on a day, week number, yearly heatmap, or week picker.
+- Keep Obsidian shortcuts available while focus is on calendar dates, periods, or pickers.
+- Read small local ICS files with less temporary memory while keeping the 5 MiB source limit.
+- Order holiday suggestions by the selected locale's territory, correct the revised mainland China Labour Day schedule for 2003, and distinguish the two Coptic years numbered 1.
+- Improve the contrast of holiday labels and calendar status messages in light and dark themes.
 
 ## 0.10.1
 
