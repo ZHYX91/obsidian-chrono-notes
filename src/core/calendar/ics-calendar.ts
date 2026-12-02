@@ -77,15 +77,23 @@ export interface IcsDateIndexResult {
   readonly truncatedEvents: number;
 }
 
+/** UTF-8 needs at most three bytes per UTF-16 code unit, including lone surrogates. */
+export function checkIcsSourceContent(content: string): string {
+  if (content.length * 3 <= MAX_ICS_SOURCE_BYTES) return content;
+  if (content.length <= MAX_ICS_SOURCE_BYTES) {
+    const bytes = new Uint8Array(MAX_ICS_SOURCE_BYTES);
+    if (new TextEncoder().encodeInto(content, bytes).read === content.length) return content;
+  }
+  throw new RangeError(`ICS source exceeds ${MAX_ICS_SOURCE_BYTES} bytes`);
+}
+
 export function parseIcsCalendar(
   content: string,
   source: string,
   options: IcsParseOptions,
 ): IcsParseResult {
   validateDisplayZone(options.displayZone);
-  if (new TextEncoder().encode(content).byteLength > MAX_ICS_SOURCE_BYTES) {
-    throw new RangeError(`ICS source exceeds ${MAX_ICS_SOURCE_BYTES} bytes`);
-  }
+  checkIcsSourceContent(content);
   let eventCount = 0;
   const eventPattern = /^BEGIN:VEVENT\s*$/gimu;
   const unfolded = content.replace(/\r\n[ \t]|\n[ \t]|\r[ \t]/gu, "");

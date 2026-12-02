@@ -31,7 +31,7 @@ import {
   createPeriodicCalendarPreview,
 } from "./calendar-period-preview";
 import type { CalendarPreviewCell } from "./calendar-preview-tooltip";
-import { moveCalendarSelection } from "./calendar-interaction";
+import { moveCalendarSelection, shouldHandleCalendarKey } from "./calendar-interaction";
 import { isInteractiveCalendarYear } from "../../features/calendar/date-picker";
 import type { LongPressGesture } from "./long-press";
 import { MonthDayCell } from "./month-day-cell";
@@ -202,6 +202,7 @@ export function MonthView({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>, date: LocalDate) => {
+      if (!shouldHandleCalendarKey(event)) return;
       if (event.key === "Escape" && rangeDrag.isActive()) {
         event.preventDefault();
         rangeDrag.cancel();

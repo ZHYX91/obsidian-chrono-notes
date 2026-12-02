@@ -2,6 +2,7 @@ import { isSamePeriod, type LocalDate, type PeriodicNoteType, type WeekStartDay 
 import { canOpenOrCreateIndexedPeriodicNote, type IndexedPeriodicNote } from "../../features/calendar/indexed-periodic-note";
 import type { NoteOpenTarget } from "../../features/periodic/periodic-note-commands";
 import type { Translator } from "../../shared/i18n";
+import { shouldHandleCalendarKey } from "./calendar-interaction";
 import { CalendarNoteIndicator } from "./calendar-note-indicator";
 import { createPeriodicCalendarPreview, type PeriodicCalendarPreviewCell } from "./calendar-period-preview";
 import { getPeriodicSelectionKind } from "./calendar-selection";
@@ -74,7 +75,7 @@ export function CalendarPeriodCell({
         open("tab");
       }}
       onKeyDown={(event) => {
-        if (event.key !== "Enter") return;
+        if (event.key !== "Enter" || !shouldHandleCalendarKey(event)) return;
         event.preventDefault();
         onSelect();
         open("default");

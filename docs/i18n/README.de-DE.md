@@ -35,7 +35,7 @@ Obsidian 1.12.7 oder neuer auf Desktop oder Mobilgeräten. ICS-Dateien innerhalb
 
 ### Über Community-Plugins
 
-In Obsidian **Einstellungen → Community-Plugins → Durchsuchen** öffnen, nach **Chrono Notes** suchen und **Installieren** und **Aktivieren** wählen.
+In Obsidian **Einstellungen → Externe Erweiterungen → Durchsuchen** öffnen, nach **Chrono Notes** suchen und **Installieren** und **Aktivieren** wählen.
 
 ### Manuell
 

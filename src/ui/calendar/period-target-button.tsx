@@ -61,6 +61,7 @@ export function PeriodTargetButton(props: PeriodTargetButtonProps) {
     runAction(action);
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey) return;
     onNavigate?.(event);
     if (event.defaultPrevented) return;
     if (event.key === "Enter" && (onOpen === undefined || (!event.ctrlKey && !event.metaKey && !event.shiftKey))) {

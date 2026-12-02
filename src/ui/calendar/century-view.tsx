@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { getCenturyNumber, getDecadeStart, getPeriodAnchor, isSamePeriod, type LocalDate, type PeriodicNoteType } from "../../core/periodic/periodic-date";
 import type { CenturyCalendarQuery } from "../../features/calendar/century-calendar-query";
 import type { IndexedPeriodicNote } from "../../features/calendar/indexed-periodic-note";
+import { shouldHandleCalendarKey } from "./calendar-interaction";
 import { CalendarPeriodCell, type CalendarPeriodCellProps } from "./calendar-period-cell";
 import { resolvePeriodGridNavigation } from "./calendar-period-picker";
 import { getPeriodicSelectionKind, type CalendarSelectionKind } from "./calendar-selection";
@@ -38,7 +39,7 @@ export function CenturyView({ query, selection, revealRequest, onSelect, ...shar
   // Focus is separate from semantic selection. Tab leaves the entire calendar;
   // arrows inspect periods without opening a file or creating a note.
   const navigate = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!shouldHandleCalendarKey(event)) return;
     const buttons = Array.from(root.current?.querySelectorAll<HTMLButtonElement>(
       ".chrono-notes-period-cell",
     ) ?? []);
