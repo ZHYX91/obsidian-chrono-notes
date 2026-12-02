@@ -765,16 +765,16 @@ body.is-mobile
 }
 
 :is(.chrono-notes-day, .chrono-notes-week-day)[data-regional-marker="work"] .chrono-notes-regional-marker {
-  color: var(--text-warning);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-warning));
 }
 
 :is(.chrono-notes-day, .chrono-notes-week-day)[data-regional-marker="rest"] .chrono-notes-regional-marker,
 :is(.chrono-notes-day, .chrono-notes-week-day)[data-regional-marker="holiday"] .chrono-notes-regional-marker {
-  color: var(--text-success);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-success));
 }
 
 .chrono-notes-holiday-footer {
-  color: var(--text-success);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-success));
   display: flex;
   flex-direction: column;
   font-size: 9px;

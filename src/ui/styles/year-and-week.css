@@ -519,7 +519,7 @@
 }
 
 .chrono-notes-calendar-preview-error {
-  color: var(--text-error);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-error));
 }
 
 .chrono-notes-calendar-preview-body {
@@ -846,11 +846,11 @@
 }
 
 .chrono-notes-week-task-feedback[data-level="error"] {
-  color: var(--text-error);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-error));
 }
 
 .chrono-notes-week-task-feedback[data-level="warning"] {
-  color: var(--text-warning);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-warning));
 }
 
 

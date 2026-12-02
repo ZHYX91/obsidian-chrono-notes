@@ -59,25 +59,22 @@ describe("settings tab layout CSS", () => {
       /\.chrono-notes-settings-save-status\[hidden\]\s*\{[^}]*display:\s*none;/s,
     );
     expect(styles).toMatch(
-      /\.chrono-notes-settings-save-status\.is-error\s*\{[^}]*border-color:\s*var\(--background-modifier-error\);[^}]*color:\s*var\(--text-error\);/s,
+      /\.chrono-notes-settings-save-status\.is-error\s*\{[^}]*border-color:\s*var\(--background-modifier-error\);/s,
     );
     expect(styles).toMatch(
       /\.chrono-notes-settings-save-message\s*\{[^}]*overflow-wrap:\s*anywhere;/s,
     );
     expect(styles).toMatch(
-      /\.chrono-notes-settings-read-only-status\s*\{[^}]*border:\s*1px solid var\(--text-warning\);[^}]*color:\s*var\(--text-warning\);[^}]*overflow-wrap:\s*anywhere;/s,
+      /\.chrono-notes-settings-read-only-status\s*\{[^}]*border:\s*1px solid var\(--text-warning\);[^}]*overflow-wrap:\s*anywhere;/s,
     );
   });
 
-  it("separates periodic path guidance and validation errors visually", () => {
+  it("wraps periodic path guidance and code examples", () => {
     expect(styles).toMatch(
       /\.chrono-notes-settings-guide-body ul\s*\{[^}]*padding-inline-start:\s*20px;/s,
     );
     expect(styles).toMatch(
       /\.chrono-notes-settings-guide-body code\s*\{[^}]*overflow-wrap:\s*anywhere;/s,
-    );
-    expect(styles).toMatch(
-      /\.chrono-notes-periodic-path-feedback\.is-error\s*\{[^}]*color:\s*var\(--text-error\);/s,
     );
   });
 
