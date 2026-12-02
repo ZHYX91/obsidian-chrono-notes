@@ -1696,6 +1696,54 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     plugin.unload();
   });
 
+  it("loads a replacement runtime after every previously accepted settings save settles", async () => {
+    let stored = { ...createDefaultSettings(), firstUseGuideSeen: true };
+    mocks.state.loadData.mockImplementation(async () => stored);
+    const app = createApp() as unknown as App;
+    const manifest = { id: "chrono-notes", name: "Chrono Notes" } as PluginManifest;
+    const previous = new ChronoNotesPlugin(app, manifest);
+    await previous.onload();
+    const pendingWrite = mocks.createDeferred<void>();
+    mocks.state.saveData.mockImplementationOnce(async (data: unknown) => {
+      await pendingWrite.promise;
+      stored = data as typeof stored;
+    }).mockImplementation(async (data: unknown) => { stored = data as typeof stored; });
+
+    previous.settings.showTaskProgress = false;
+    const first = previous.saveSettings();
+    await vi.waitFor(() => expect(mocks.state.saveData).toHaveBeenCalledOnce());
+    previous.settings.showNoteNavbar = false;
+    const second = previous.saveSettings();
+    previous.unload();
+
+    vi.resetModules();
+    const { default: ReloadedPlugin } = await import("../../src/app/plugin");
+    const replacement = new ReloadedPlugin(app, manifest);
+    const loading = replacement.onload();
+    await Promise.resolve();
+    await Promise.resolve();
+    const readsBeforeCompletion = mocks.state.loadData.mock.calls.length;
+    pendingWrite.resolve(undefined);
+    await Promise.all([first, second, loading]);
+    try {
+      expect(readsBeforeCompletion).toBe(1);
+      expect(replacement.settings.showTaskProgress).toBe(false);
+      expect(replacement.settings.showNoteNavbar).toBe(false);
+      expect(replacement.settings).toEqual(stored);
+    } finally {
+      replacement.unload();
+    }
+  });
+
+  it("rejects a settings save requested after runtime disposal", async () => {
+    const plugin = createPlugin();
+    await plugin.onload();
+    plugin.unload();
+    plugin.settings.showTaskProgress = false;
+    await expect(plugin.saveSettings()).rejects.toThrow("after plugin unload");
+    expect(mocks.state.saveData).not.toHaveBeenCalled();
+  });
+
   it("marks the first-use guide seen only after the modal is shown", async () => {
     let show!: () => void;
     vi.stubGlobal("window", {

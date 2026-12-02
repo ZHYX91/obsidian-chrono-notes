@@ -160,6 +160,8 @@ React 日历视图复用已测试的数据模型；纯交互测试固定方向�
 
 已知模板与本地 ICS 读取错误的呈现契约验证结构化原因、可执行建议、每种语言的插值，以及原始错误和 cause 的保留；Templater 未启用与已启用但不可调用必须分开。笔记索引重建和缓存检查失败须保留原始技术详情，重建失败后可重试。周导航标签必须使用共享翻译，不得在 feature 查询中硬编码英文或繁中简体字。
 
+设置重载回归将已接受的保存保持为未完成状态，再排入另一项编辑，卸载插件并在同一应用中重新加载模块。替代运行时不得提前读取，且必须获得最终持久化的设置。另一个回归拒绝已释放运行时发起的新保存。现有的保存失败、确认取消及卸载时提交检查仍须保留。
+
 ## 自动化与发布门禁
 
 - `npm run lint` 在类型感知模式下执行官方 `eslint-plugin-obsidianmd` 推荐规则及项目 TypeScript 规则，覆盖 `main.ts`、`src/`、`tests/`、`benchmarks/` 与 `scripts/`。tests/benchmarks/scripts 使用独立类型感知规则集：关闭 unsafe-typing/binding 检查与插件源码专用 DOM/样式规则，Node scripts 单独使用 Node globals；少量关闭项必须在配置中以当前宿主/API 边界逐项解释，不能用目录级静默豁免。`npm run format:check` 固定 `src/`、`tests/`、`benchmarks/` 与 `scripts/` 的 BOM、尾换行、行尾空白和 tab 边界；`npm run check` 依次执行 lint、格式、README 与稳定文档 i18n 结构门禁、严格类型检查、完整 Vitest、生产 bundle 与产物契约。测试数量持续增长，证据中的最终数量以当次 `npm run check` 输出为准，不在稳定文档硬编码。

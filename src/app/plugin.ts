@@ -68,6 +68,7 @@ import {
   getTaskCommandNotice,
   type PluginCommandMessages,
 } from "./plugin-presentation";
+import { runSettingsStorageTask } from "./settings-storage-queue";
 
 export default class ChronoNotesPlugin extends Plugin {
   settings: ChronoNotesSettings = createDefaultSettings();
@@ -79,7 +80,6 @@ export default class ChronoNotesPlugin extends Plugin {
   private readonly noteIndexStatusListeners = new Set<() => void>();
   private readonly settingsListeners = new Set<() => void>();
   private readonly firstUseGuideGate = new FirstUseGuideGate();
-  private settingsSaveTail: Promise<void> = Promise.resolve();
   private persistedSettings: ChronoNotesSettings = createDefaultSettings();
   private settingsReadOnly = false;
   private intervalSettingsRevision = 0;
@@ -155,7 +155,12 @@ export default class ChronoNotesPlugin extends Plugin {
     this.endRuntime();
   }
 
-  private async loadSettings(runtimeRevision: number): Promise<void> {
+  private loadSettings(runtimeRevision: number): Promise<void> {
+    return runSettingsStorageTask(this.app, () => this.loadSettingsFromStorage(runtimeRevision));
+  }
+
+  private async loadSettingsFromStorage(runtimeRevision: number): Promise<void> {
+    if (!this.isRuntimeCurrent(runtimeRevision)) return;
     const loaded: unknown = await this.loadData();
     if (!this.isRuntimeCurrent(runtimeRevision)) return;
     this.settingsReadOnly = isFutureSettingsSchema(loaded);
@@ -175,6 +180,9 @@ export default class ChronoNotesPlugin extends Plugin {
 
   async saveSettings(signal?: AbortSignal): Promise<void> {
     assertNoteCreationActive(signal);
+    if (!this.runtimeActive) {
+      throw new Error("Chrono Notes settings cannot be saved after plugin unload.");
+    }
     if (this.settingsReadOnly) {
       throw new Error(
         "Chrono Notes settings were created by a newer plugin version and are read-only.",
@@ -182,7 +190,7 @@ export default class ChronoNotesPlugin extends Plugin {
     }
     const runtimeRevision = this.runtimeRevision;
     const snapshot = normalizeSettings(this.settings);
-    const save = this.settingsSaveTail.then(async () => {
+    await runSettingsStorageTask(this.app, async () => {
       assertNoteCreationActive(signal);
       await this.saveData(snapshot);
       const previousLocale = this.persistedSettings.locale;
@@ -219,8 +227,6 @@ export default class ChronoNotesPlugin extends Plugin {
       if (impact.navbar) notifyListeners([() => this.runtime?.noteNavbar.update()]);
       if (impact.ics) void this.refreshIcs(false, snapshot);
     });
-    this.settingsSaveTail = save.catch(() => undefined);
-    await save;
   }
 
   private registerWorkspaceNoteSync(runtimeRevision: number): void {
