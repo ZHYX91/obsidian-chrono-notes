@@ -44,6 +44,13 @@ describe("bounded local ICS reads", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it("sizes a stable small-file read to its contents plus an EOF probe", async () => {
+    const content = new TextEncoder().encode("BEGIN:VCALENDAR\r\nSUMMARY:日程📅\r\nEND:VCALENDAR");
+    const { reader, read } = setup(content, { size: content.length });
+    await expect(reader.read("/fixture/small.ics")).resolves.toBe(new TextDecoder().decode(content));
+    expect(read.mock.calls[0]![0].byteLength).toBeLessThanOrEqual(content.length + 1);
+  });
+
   it("accepts short reads and preserves multibyte characters across chunks", async () => {
     const content = "中📅".repeat(3000);
     const { reader, read, close } = setup(new TextEncoder().encode(content));
