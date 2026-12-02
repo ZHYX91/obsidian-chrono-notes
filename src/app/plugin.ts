@@ -720,8 +720,9 @@ export default class ChronoNotesPlugin extends Plugin {
   }
 
   private registerIcsDisplayZoneRefresh(runtimeRevision: number): void {
-    this.registerDomEvent(document, "visibilitychange", () => {
-      if (document.visibilityState !== "visible" || !this.isRuntimeCurrent(runtimeRevision)) {
+    const ownerDocument = this.app.workspace.containerEl.ownerDocument;
+    this.registerDomEvent(ownerDocument, "visibilitychange", () => {
+      if (ownerDocument.visibilityState !== "visible" || !this.isRuntimeCurrent(runtimeRevision)) {
         return;
       }
       const displayZone = getLocalTimeZone();
