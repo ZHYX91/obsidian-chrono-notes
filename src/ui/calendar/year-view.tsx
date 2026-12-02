@@ -35,6 +35,7 @@ import type { QuarterNameMode } from "../../shared/settings";
 import { formatShortMonthLabels } from "../date-presentation";
 import { useHostEnvironment } from "../host-environment";
 import { bindLongPress, type LongPressGesture } from "./long-press";
+import { shouldHandleCalendarKey } from "./calendar-interaction";
 import { CalendarPreviewTooltip } from "./calendar-preview-tooltip";
 import {
   createDailyCalendarPreview,
@@ -688,6 +689,7 @@ function HeatmapDayButton({
         if (event.button === 1) void open("tab");
       }}
       onKeyDown={(event) => {
+        if (!shouldHandleCalendarKey(event)) return;
         if (event.key === "Enter") {
           event.preventDefault();
           void open("default");

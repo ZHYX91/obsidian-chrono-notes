@@ -35,7 +35,7 @@ Yêu cầu Obsidian 1.12.7 trở lên trên máy tính hoặc thiết bị di đ
 
 ### Plugin cộng đồng
 
-Mở **Cài đặt → Plugin cộng đồng → Duyệt**, tìm **Chrono Notes**, chọn **Cài đặt** rồi **Bật**.
+Mở **Cài đặt → Phần mở rộng của bên thứ ba → Duyệt**, tìm **Chrono Notes**, chọn **Cài đặt** rồi **Kích hoạt**.
 
 ### Cài thủ công
 

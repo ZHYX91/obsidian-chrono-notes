@@ -2,6 +2,14 @@
 
 Notable changes to Chrono Notes are documented in this file. The repository's numeric Git tags are the evidence for released versions; an entry without a corresponding local tag remains unreleased even if the manifests already contain that version.
 
+## Unreleased
+
+- Keep accepted settings changes in order when the plugin is disabled and enabled again. The replacement runtime waits for pending saves, and disposed runtimes cannot start new settings writes.
+- Keep Obsidian shortcuts available while focus is on calendar dates, periods, or pickers.
+- Read small local ICS files with less temporary memory while keeping the 5 MiB source limit.
+- Order holiday suggestions by the selected locale's territory, correct the revised mainland China Labour Day schedule for 2003, and distinguish the two Coptic years numbered 1.
+- Improve the contrast of holiday labels and calendar status messages in light and dark themes.
+
 ## 0.10.1
 
 - Reach the first and last supported weeks without losing the underlying weekly note path. Use valid dates when creating a range at the end of year 9999.

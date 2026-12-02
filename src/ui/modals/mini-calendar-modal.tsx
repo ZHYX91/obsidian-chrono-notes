@@ -30,7 +30,7 @@ import {
 } from "../../features/calendar/date-picker";
 import type { Translator } from "../../shared/i18n";
 import { resolvePeriodGridNavigation } from "../calendar/calendar-period-picker";
-import { moveCalendarSelection } from "../calendar/calendar-interaction";
+import { moveCalendarSelection, shouldHandleCalendarKey } from "../calendar/calendar-interaction";
 import {
   CalendarPickerLayer,
   type CalendarPickerModalHost,
@@ -200,7 +200,7 @@ function MiniCalendar({
       className="chrono-notes-mini-calendar"
       dir={translator.direction}
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || !periodPickerOpen) return;
+        if (event.key !== "Escape" || !periodPickerOpen || !shouldHandleCalendarKey(event)) return;
         event.preventDefault();
         event.stopPropagation();
         closePeriodPicker();
@@ -355,7 +355,7 @@ function MiniCalendar({
                   tabIndex={isSameLocalDate(day.date, focusedDate) ? 0 : -1}
                   onClick={() => void selectDate(day.date)}
                   onKeyDown={(event) => {
-                    if (!moveFocus(day.date, event.key)) return;
+                    if (!shouldHandleCalendarKey(event) || !moveFocus(day.date, event.key)) return;
                     event.preventDefault();
                   }}
                 >
@@ -393,7 +393,7 @@ function MiniCalendarMonthGrid({ displayMonth, labels, translator, onSelect }: R
             onFocus={() => setFocusedMonth(month)}
             onClick={() => onSelect(month)}
             onKeyDown={(event) => {
-              if (event.ctrlKey || event.metaKey || event.altKey || grid.current === null) return;
+              if (!shouldHandleCalendarKey(event) || grid.current === null) return;
               const columns = grid.current.ownerDocument.defaultView?.getComputedStyle(grid.current)
                 .gridTemplateColumns.split(" ").length ?? 4;
               const target = resolvePeriodGridNavigation(event.key, index, labels.length, columns,

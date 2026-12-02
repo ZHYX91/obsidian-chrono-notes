@@ -37,7 +37,7 @@ Names follow the effective Chrono Notes interface language. Chinese interfaces d
 | Portugal | 2026–2028 | Nationwide mandatory holidays. Good Friday may be observed on another locally significant day at Easter. | [Labour Code, article 234](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475-46746675) |
 | Russia | 2026–2027 | Federal nonworking holidays and government-ordered transfers for the five-day working week. | [2026 transfer order](https://publication.pravo.gov.ru/document/0001202509240023) · [2027 transfer order](https://publication.pravo.gov.ru/document/0001202609180037) |
 
-¹ The Mainland China historical records also include 29 and 30 December 2001, both adjusted working days for New Year 2002. The rest of 2001 has no records.
+¹ The Mainland China historical records also include 29 and 30 December 2001, both adjusted working days for New Year 2002. The rest of 2001 has no records. The 2003 Labour Day break follows the revised 1–5 May dates in the [State Council notice of 21 April](https://news.sina.com.cn/c/2003-04-21/16181008556.shtml).
 
 The Japanese schedule adapts the Cabinet Office’s [National Holidays dataset (CC BY)](https://data.e-gov.go.jp/data/dataset/cao_20190522_0002/resource/d9ad35a5-6c9c-4127-bdbe-aa138fdffe42). Dates are grouped by holiday and the displayed names include translations.
 

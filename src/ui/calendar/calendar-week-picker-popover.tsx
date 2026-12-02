@@ -27,6 +27,7 @@ import {
   resolveWeekPickerTypeahead,
   type WeekPickerColumnCount,
 } from "./calendar-week-picker";
+import { shouldHandleCalendarKey } from "./calendar-interaction";
 import { createWeekPickerLabelFormatter } from "./week-view-presentation";
 import { CalendarPeriodGrid } from "./calendar-period-grid";
 import { useCalendarPickerDialog } from "./use-calendar-picker-dialog";
@@ -140,13 +141,12 @@ export function CalendarWeekPickerPopover(
     event: KeyboardEvent<HTMLButtonElement>,
     currentIndex: number,
   ) => {
-    const typeahead = !event.ctrlKey && !event.metaKey
-      ? resolveWeekPickerTypeahead(
-          typeaheadRef.current,
-          event.key,
-          weekItems.length,
-        )
-      : null;
+    if (!shouldHandleCalendarKey(event)) return;
+    const typeahead = resolveWeekPickerTypeahead(
+      typeaheadRef.current,
+      event.key,
+      weekItems.length,
+    );
     if (typeahead !== null) {
       event.preventDefault();
       typeaheadRef.current = typeahead.buffer;

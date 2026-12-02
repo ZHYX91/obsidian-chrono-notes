@@ -41,12 +41,12 @@ export function useHostEnvironment(): HostEnvironment {
 }
 
 function getDefaultHostEnvironment(): HostEnvironment {
-  if (typeof document === "undefined") {
+  if (typeof activeDocument === "undefined") {
     throw new Error("Chrono Notes: host document is unavailable");
   }
   return Object.freeze({
-    document,
-    window: getDocumentWindow(document),
+    document: activeDocument,
+    window: getDocumentWindow(activeDocument),
   });
 }
 

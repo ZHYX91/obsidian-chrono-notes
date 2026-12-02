@@ -262,6 +262,7 @@ interface ClickEvent {
 
 interface KeyEvent {
   readonly key: string;
+  readonly nativeEvent: Pick<KeyboardEvent, "isComposing">;
   prevented: boolean;
   preventDefault(): void;
 }
@@ -284,6 +285,7 @@ function clickEvent(modifiers: Partial<Pick<ClickEvent, "ctrlKey" | "metaKey">> 
 function keyEvent(key: string): KeyEvent {
   return {
     key,
+    nativeEvent: { isComposing: false },
     prevented: false,
     preventDefault() {
       this.prevented = true;

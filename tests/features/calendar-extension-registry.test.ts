@@ -100,6 +100,32 @@ describe("calendar extension registry", () => {
     }
   });
 
+  it.each([
+    ["en", /before/iu, /Tout 1, 1/u],
+    ["fr-FR", /before/iu, /Tout 1, 1/u],
+    ["zh-Hans", /纪元前/u, /1年1月1日/u],
+    ["zh-MO", /紀元前/u, /1年1月1日/u],
+    ["ar-EG", /قبل/u, /[1١] توت [1١]/u],
+  ] as const)("identifies year one on each side of the Coptic epoch in %s", (locale, beforeEra, numericDate) => {
+    // Gregorian 0283-08-30 and 0284-08-29 both map to 1 Thout, year 1.
+    const coptic = (year: number, day: number) =>
+      selectCalendarExtensionDay({ year, month: 8, day }, locale, "coptic");
+    const before = coptic(283, 30);
+    const after = coptic(284, 29);
+    for (const result of [before, after]) {
+      expect(result?.transition).toBe("year-month");
+      expect(result?.dateText).toBe(result?.accessibilityText);
+      expect(result?.accessibilityText).toMatch(numericDate);
+    }
+    expect(before?.accessibilityText).toMatch(beforeEra);
+    expect(after?.accessibilityText).not.toMatch(beforeEra);
+    const following = coptic(283, 31);
+    expect(following?.transition).toBeNull();
+    expect(following?.accessibilityText).toMatch(beforeEra);
+    expect(following?.dateText).not.toMatch(beforeEra);
+    if (locale === "ar-EG") expect(after?.accessibilityText).toContain("شهداء");
+  });
+
   it("returns recursively frozen results in selected slot order", () => {
     const result = selectCalendarExtensionDays(
       { year: 2026, month: 2, day: 17 },

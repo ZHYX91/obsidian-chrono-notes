@@ -64,8 +64,8 @@ describe("century keyboard navigation", () => {
     return result;
   };
 
-  const press = async (key: string) => {
-    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+  const press = async (key: string, options: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options });
     await act(async () => document.activeElement?.dispatchEvent(event));
     return event;
   };
@@ -96,6 +96,19 @@ describe("century keyboard navigation", () => {
     expect(onOpen).toHaveBeenCalledWith({ year: 2000, month: 1, day: 1 }, "decadal", "default");
     await press("End");
     expect(document.activeElement).toBe(cell("year", 2100));
+  });
+
+  it("leaves modified and composing keys to the host without opening a period", async () => {
+    await render();
+    const year = cell("year", 2026);
+    await act(async () => year.focus());
+    for (const options of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { isComposing: true }]) {
+      expect((await press("Enter", options)).defaultPrevented).toBe(false);
+      expect((await press("ArrowRight", options)).defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(year);
+    }
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("moves by the rendered two-column row in narrow layouts", async () => {

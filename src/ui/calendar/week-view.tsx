@@ -33,6 +33,7 @@ import {
   CalendarDayStatusRow,
 } from "./calendar-day-content";
 import { formatCalendarDayLabel } from "./calendar-day-presentation";
+import { shouldHandleCalendarKey } from "./calendar-interaction";
 import { CalendarNoteIndicator } from "./calendar-note-indicator";
 import { IntervalGantt } from "./interval-gantt";
 import { bindLongPress, type LongPressGesture } from "./long-press";
@@ -610,7 +611,7 @@ function handleDayKeyDown(
   date: LocalDate,
   onOpenPeriodic: WeekViewProps["onOpenPeriodic"],
 ): void {
-  if (event.key !== "Enter") return;
+  if (event.key !== "Enter" || !shouldHandleCalendarKey(event)) return;
   event.preventDefault();
   void onOpenPeriodic(date, "daily", "default");
 }

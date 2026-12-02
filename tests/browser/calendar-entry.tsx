@@ -46,6 +46,7 @@ declare global {
   interface Window {
     runChronoBrowserBenchmark: (count: number) => Promise<BrowserMetrics>;
     mountChronoCalendar: (locale: PluginLocale, width: number, options?: CalendarFixtureOptions) => Promise<void>;
+    chronoCalendarOpenTargets: string[];
     mountChronoTaskLayout: (width: number, locale: PluginLocale) => Promise<void>;
     chronoTaskActions: string[];
     mountChronoIntervalList: (locale: PluginLocale, count?: number) => Promise<void>;
@@ -216,6 +217,7 @@ window.runChronoBrowserBenchmark = async (count) => {
 
 window.mountChronoCalendar = async (locale, width, options = {}) => {
   const { eventTitles, eventCount, ownerDocument = document, configure } = options;
+  window.chronoCalendarOpenTargets = [];
   rootContainer(width, ownerDocument).classList.add("chrono-notes-view");
   const fixture = sourceFixture(4);
   fixture.add("Daily/2026-10-20.md", "# Daily note\n- [x] Review notes\n- [ ] Prepare weekly plan 📅 2026-10-20");
@@ -246,7 +248,8 @@ window.mountChronoCalendar = async (locale, width, options = {}) => {
   flushSync(() => root!.render(<HostEnvironmentProvider document={ownerDocument}><CalendarApp noteIndex={index} icsEventIndex={ics}
     getSettings={() => settings} getTranslator={() => createTranslator(locale, "en-US")}
     bindPickerEscape={() => () => undefined}
-    onOpenPeriodic={noAction} onSetYearHeatmap={noAction} onSetStatisticDimension={noAction}
+    onOpenPeriodic={async (_date, noteType, target) => { window.chronoCalendarOpenTargets.push(`${noteType}:${target}`); }}
+    onSetYearHeatmap={noAction} onSetStatisticDimension={noAction}
     onOpenPath={noAction} onCreateRange={() => undefined} onToggleTask={noAction}
     onRescheduleTask={noAction} onOpenTaskSource={noAction} onOpenDateContextMenu={() => undefined}
     navigationRequest={{ revision: 1, date: options.navigationDate ?? date, noteType: "daily", mode: "jump" }}

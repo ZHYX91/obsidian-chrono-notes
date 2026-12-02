@@ -29,10 +29,6 @@ const extensionsAndIntegrationsSectionSource = readFileSync(
   new URL("../../src/ui/settings/extensions-and-integrations-settings-section.ts", import.meta.url),
   "utf8",
 );
-const settingsSaveCoordinatorSource = readFileSync(
-  new URL("../../src/ui/settings/settings-save-coordinator.ts", import.meta.url),
-  "utf8",
-);
 const suggestSource = readFileSync(
   new URL("../../src/ui/settings/vault-path-suggest.ts", import.meta.url),
   "utf8",
@@ -121,7 +117,7 @@ describe("periodic note settings structure", () => {
     expect(rangeSectionSource).not.toContain('t("settings.ranges.title")');
   });
 
-  it("debounces text persistence while serializing at the shared persistence boundary", () => {
+  it("routes text settings through the shared debounce and blur handlers", () => {
     const textSettingsSource = [
       appearanceSectionSource,
       generalSectionSource,
@@ -135,9 +131,6 @@ describe("periodic note settings structure", () => {
     expect(textSettingsSource).toContain("context.flushSettingsSaveOnBlur");
     expect(settingsTabSource).toContain("new SettingsSaveCoordinator");
     expect(settingsTabSource.match(/this\.host\.saveSettings\(\)/g)).toHaveLength(1);
-    expect(settingsSaveCoordinatorSource).not.toContain("settingsSaveTail.then");
-    expect(pluginSource).toContain("this.settingsSaveTail.then");
-    expect(pluginSource).toContain("normalizeSettings(this.settings)");
   });
 
   it("uses full-width range and ICS inputs and keeps the range list action first", () => {

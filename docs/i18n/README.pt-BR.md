@@ -35,7 +35,7 @@ Requer Obsidian 1.12.7 ou posterior, no computador ou celular. Arquivos ICS dent
 
 ### Plugins da comunidade
 
-Abra **Configurações → Plugins da comunidade → Explorar**, procure **Chrono Notes**, clique em **Instalar** e depois em **Ativar**.
+Abra **Configurações → Plugins não oficiais → Procurar**, procure **Chrono Notes**, clique em **Instalar** e depois em **Ativar**.
 
 ### Manual
 

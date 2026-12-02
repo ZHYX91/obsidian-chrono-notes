@@ -82,6 +82,23 @@ describe("YearView interactions", () => {
     )).toHaveLength(1);
   });
 
+  it("does not take over a host shortcut when a heatmap day has focus", async () => {
+    const onSelect = vi.fn();
+    await renderYear(getQuery(2026), { onSelect });
+    const day = getDay("2026-01-01");
+    day.focus();
+    const shortcut = new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    await dispatch(day, shortcut);
+    expect(shortcut.defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(day);
+  });
+
   it("uses referenced accessible text without a second host tooltip", async () => {
     await renderYear(getQuery(2026));
     const day = getDay("2026-01-01");

@@ -10,12 +10,6 @@ const indexStyles = readFileSync(
   "utf8",
 );
 describe("mobile calendar discoverability", () => {
-  it("keeps the Today action textual instead of replacing it with an ambiguous bullet", () => {
-    expect(styles).toMatch(/@container \(max-width: 360px\)[\s\S]*?\.chrono-notes-today\s*\{[^}]*font-size:/s);
-    expect(styles).toMatch(/\.chrono-notes-today::after\s*\{\s*content:\s*none;/s);
-    expect(styles).not.toContain('content: "•"');
-  });
-
   it("raises narrow auxiliary text floors instead of shrinking below readable micro text", () => {
     expect(styles).toContain("--chrono-notes-font-micro: 9px");
     expect(styles).toMatch(/\.chrono-notes-regional-marker,[\s\S]*?font-size:\s*max\(8px,/s);

@@ -33,6 +33,23 @@ describe("getChinaHolidayDay", () => {
     });
   });
 
+  it.each([[4, 26], [4, 27], [5, 6], [5, 7]])(
+    "removes the canceled 2003 Labour Day swap on %i/%i",
+    (month, day) => {
+      expect(getChinaHolidayDay({ year: 2003, month, day }, "zh-CN")).toEqual({
+        coverage: "available", holidays: [], workday: null,
+      });
+    },
+  );
+
+  it.each([1, 2, 3, 4, 5])("keeps May %i in the shortened 2003 Labour Day break", (day) => {
+    expect(getChinaHolidayDay({ year: 2003, month: 5, day }, "zh-CN")).toEqual({
+      coverage: "available",
+      holidays: [{ region: "cn", name: "劳动节" }],
+      workday: { region: "cn", name: "劳动节", isWorkday: false },
+    });
+  });
+
   it("exposes annual coverage independently from an individual holiday", () => {
     expect(getChinaHolidayYearCoverage(2001)).toBe("unavailable");
     expect(getChinaHolidayDay({ year: 2001, month: 12, day: 29 }, "zh-CN").workday?.isWorkday).toBe(true);
