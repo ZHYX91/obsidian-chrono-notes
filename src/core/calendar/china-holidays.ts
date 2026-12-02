@@ -15,6 +15,9 @@ export interface ChinaHolidayDay {
 }
 
 const EMPTY_HOLIDAYS: readonly RegionalHoliday[] = Object.freeze([]);
+// The revised 21 April notice cancelled the original two working-weekend exchanges.
+// https://news.sina.com.cn/c/2003-04-21/16181008556.shtml (State Council notice in full)
+const CANCELLED_2003_LABOUR_DAY_SWAPS = new Set(["2003-04-26", "2003-04-27", "2003-05-06", "2003-05-07"]);
 const yearCoverage = new Map<number, HolidayDataCoverage>();
 
 // State Council General Office notice, 5 November 2026 (国办发明电〔2026〕10号).
@@ -106,6 +109,7 @@ function getChinaHoliday(date: LocalDate): { name: string; isWorkday: boolean } 
     return holiday === undefined ? null : { name: holiday[2], isWorkday: false };
   }
 
+  if (date.year === 2003 && CANCELLED_2003_LABOUR_DAY_SWAPS.has(formatLocalDateKey(date))) return null;
   const holiday = HolidayUtil.getHoliday(date.year, date.month, date.day);
   return holiday === null ? null : { name: holiday.getName(), isWorkday: holiday.isWork() };
 }
