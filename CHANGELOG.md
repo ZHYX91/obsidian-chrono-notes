@@ -2,6 +2,10 @@
 
 Notable changes to Chrono Notes are documented in this file. The repository's numeric Git tags are the evidence for released versions; an entry without a corresponding local tag remains unreleased even if the manifests already contain that version.
 
+## Unreleased
+
+- Keep Obsidian shortcuts available while focus is on a day, week number, yearly heatmap, or week picker.
+
 ## 0.10.1
 
 - Reach the first and last supported weeks without losing the underlying weekly note path. Use valid dates when creating a range at the end of year 9999.

@@ -262,6 +262,7 @@ interface ClickEvent {
 
 interface KeyEvent {
   readonly key: string;
+  readonly nativeEvent: KeyboardEvent;
   prevented: boolean;
   preventDefault(): void;
 }
@@ -284,6 +285,7 @@ function clickEvent(modifiers: Partial<Pick<ClickEvent, "ctrlKey" | "metaKey">> 
 function keyEvent(key: string): KeyEvent {
   return {
     key,
+    nativeEvent: new KeyboardEvent("keydown", { key }),
     prevented: false,
     preventDefault() {
       this.prevented = true;
