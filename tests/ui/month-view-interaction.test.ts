@@ -96,15 +96,17 @@ describe("MonthView interactions", () => {
 
     for (const target of [getDayButton("1"), week]) {
       target.focus();
-      const shortcut = new KeyboardEvent("keydown", {
-        key: "ArrowRight",
-        altKey: true,
-        bubbles: true,
-        cancelable: true,
-      });
-      await dispatch(target, shortcut);
-      expect(shortcut.defaultPrevented).toBe(false);
-      expect(document.activeElement).toBe(target);
+      for (const state of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { isComposing: true }]) {
+        const shortcut = new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+          bubbles: true,
+          cancelable: true,
+          ...state,
+        });
+        await dispatch(target, shortcut);
+        expect(shortcut.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(target);
+      }
     }
     expect(onMoveSelection).not.toHaveBeenCalled();
   });
