@@ -147,7 +147,7 @@ export function createChronoRuntime(host: ChronoRuntimeHost): ChronoRuntime {
       propertiesDateInterceptor,
     );
     registerDisposer(() => propertiesDateDocuments.dispose());
-    propertiesDateDocuments.addDocument(document);
+    propertiesDateDocuments.addDocument(host.workspace.containerEl.ownerDocument);
     host.workspace.iterateAllLeaves((leaf) => {
       propertiesDateDocuments.addDocument(leaf.view.containerEl.ownerDocument);
     });

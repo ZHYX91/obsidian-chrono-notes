@@ -64,6 +64,38 @@ describe("calendar language preferences", () => {
   });
 
   it.each([
+    ["zh-Hans-MO", "mo", "农历正月初一"],
+    ["zh-Hans-HK", "hk", "农历年初一"],
+    ["zh-Hans-TW", "tw", "春节"],
+    ["zh-Hant-CN", "cn", "春節"],
+    ["zh-Hant-SG", "sg", "農曆新年"],
+    ["pt-MO", "mo", "1.º dia do Novo Ano Lunar"],
+    ["en-HK", "hk", "Lunar New Year's Day"],
+  ] as const)("ranks the region of %s and uses the interface language for its holiday", (tag, region, name) => {
+    const { languageTag, locale } = createTranslator("auto", tag);
+    const [first] = getCalendarOptionsForLanguage(languageTag).regions;
+    expect(first?.id).toBe(region);
+    expect(first?.getDay({ year: 2026, month: 2, day: 17 }, locale).holidays).toContainEqual({ region, name });
+    expect(createFirstInstallSettings(languageTag)).toMatchObject({
+      calendarExtensions: tag.startsWith("zh-") ? ["chinese-lunar"] : [],
+      holidayRegions: [],
+    });
+  });
+
+  it("suggests the Indian schedule for English in India while keeping other first-use choices independent", () => {
+    const [india] = getCalendarOptionsForLanguage("en-IN").regions;
+    expect(india?.id).toBe("in");
+    expect(india?.getDay({ year: 2026, month: 1, day: 26 }, "en").holidays)
+      .toContainEqual({ region: "in", name: "Republic Day" });
+    expect(createFirstInstallSettings("en-IN").holidayRegions).toEqual([]);
+    const english = getCalendarOptionsForLanguage("en").regions;
+    expect(getCalendarOptionsForLanguage("en-CA").regions).toEqual(english);
+    expect(createFirstInstallSettings("ja-US")).toMatchObject({
+      calendarExtensions: ["japanese-lunisolar"], holidayRegions: ["jp"],
+    });
+  });
+
+  it.each([
     ["de", ["de", "at"]], ["de-AT", ["at", "de"]],
     ["fr", ["fr", "ca-qc"]], ["fr-CA", ["ca-qc", "fr"]],
     ["es", ["es", "mx"]], ["es-MX", ["mx", "es"]],

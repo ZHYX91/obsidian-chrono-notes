@@ -35,7 +35,7 @@ Requiere Obsidian 1.12.7 o posterior en escritorio o móvil. Los archivos ICS gu
 
 ### Plugins de la comunidad
 
-Abre **Ajustes → Plugins de la comunidad → Explorar**, busca **Chrono Notes**, pulsa **Instalar** y después **Activar**.
+Abre **Ajustes → Complementos comunitarios → Buscar**, busca **Chrono Notes**, pulsa **Instalar** y después **Activar**.
 
 ### Manual
 

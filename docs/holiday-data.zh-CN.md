@@ -36,7 +36,7 @@ translation_status: source
 | 葡萄牙 | 2026–2028 | 全国法定假日。依当地传统，耶稣受难日可改在复活节期间的另一天休假。 | [《劳动法典》第 234 条](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475-46746675) |
 | 俄罗斯 | 2026–2027 | 联邦法定假日及政府对五天工作制安排的休息日调换和周末补班。 | [2026 年调休令](https://publication.pravo.gov.ru/document/0001202509240023) · [2027 年调休令](https://publication.pravo.gov.ru/document/0001202609180037) |
 
-¹ 中国大陆的历史记录还包括 2001 年 12 月 29 日和 30 日，两天都是 2002 年元旦假期的补班日。2001 年其他日期没有记录。
+¹ 中国大陆的历史记录还包括 2001 年 12 月 29 日和 30 日，两天都是 2002 年元旦假期的补班日。2001 年其他日期没有记录。 2003 年劳动节按 4 月 21 日的修订安排于 5 月 1 日至 5 日放假。[国务院办公厅通知全文](https://news.sina.com.cn/c/2003-04-21/16181008556.shtml)
 
 日本假期表取自内阁府[国民祝日数据集（CC BY）](https://data.e-gov.go.jp/data/dataset/cao_20190522_0002/resource/d9ad35a5-6c9c-4127-bdbe-aa138fdffe42)，按节名整理日期并提供译名。
 

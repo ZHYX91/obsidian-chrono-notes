@@ -4,6 +4,12 @@ interface ObsidianElementOptions {
   readonly text?: string;
 }
 
+// Obsidian exposes the focused document independently from the main window.
+Object.defineProperty(globalThis, "activeDocument", {
+  configurable: true,
+  get: () => globalThis.document,
+});
+
 export function installObsidianDomFactories(targetDocument: Document): void {
   const divPrototype = Object.getPrototypeOf(targetDocument.createElement("div")) as object;
   const nodePrototype = Object.getPrototypeOf(divPrototype) as object;

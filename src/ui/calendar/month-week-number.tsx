@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 
 import type { MonthCalendarWeek } from "../../features/calendar/month-calendar-query";
 import type { NoteOpenTarget } from "../../features/periodic/periodic-note-commands";
+import { shouldHandleCalendarKey } from "./calendar-interaction";
 import { CalendarNoteIndicator } from "./calendar-note-indicator";
 import { bindLongPress, type LongPressGesture } from "./long-press";
 
@@ -95,6 +96,7 @@ function handleKeyDown(
   onOpen: (target: NoteOpenTarget) => void,
   onMoveToDay: () => void,
 ): void {
+  if (!shouldHandleCalendarKey(event)) return;
   if (event.key === (direction === "rtl" ? "ArrowLeft" : "ArrowRight")) {
     event.preventDefault();
     onMoveToDay();
