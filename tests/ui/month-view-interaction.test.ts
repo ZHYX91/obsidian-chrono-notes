@@ -85,6 +85,32 @@ describe("MonthView interactions", () => {
     expect(document.activeElement).toBe(getDayButton("1"));
   });
 
+  it("leaves host shortcuts available on dates and week numbers", async () => {
+    const onMoveSelection = vi.fn<(date: LocalDate) => void>();
+    await renderView(monthQuery(2026, 8, [
+      monthDay(AUGUST_1, true),
+      monthDay(AUGUST_2, true),
+    ]), AUGUST_1, { onMoveSelection });
+    const week = container.querySelector<HTMLButtonElement>(".chrono-notes-week-number-button");
+    if (week === null) throw new Error("Expected week number button");
+
+    for (const target of [getDayButton("1"), week]) {
+      target.focus();
+      for (const state of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { isComposing: true }]) {
+        const shortcut = new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+          bubbles: true,
+          cancelable: true,
+          ...state,
+        });
+        await dispatch(target, shortcut);
+        expect(shortcut.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(target);
+      }
+    }
+    expect(onMoveSelection).not.toHaveBeenCalled();
+  });
+
   it("keeps one visible date tab stop for period and cross-query selections", async () => {
     const query = monthQuery(2026, 8, [
       monthDay(JULY_31, false),

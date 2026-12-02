@@ -5,6 +5,7 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 ## Unreleased
 
 - Keep accepted settings changes in order when the plugin is disabled and enabled again. The replacement runtime waits for pending saves, and disposed runtimes cannot start new settings writes.
+- Keep Obsidian shortcuts available while focus is on a day, week number, yearly heatmap, or week picker.
 
 ## 0.10.1
 

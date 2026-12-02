@@ -189,6 +189,25 @@ test("week picker scrolls the full keyboard frame into view at both ends", async
   await expect(trigger).toBeFocused();
 });
 
+test("week picker leaves modified arrows and digits to Obsidian", async ({ page }) => {
+  await mountCalendar(page, "en", 520);
+  await page.locator(".chrono-notes-view-mode").getByRole("button", { name: "Week", exact: true }).click();
+  await page.getByRole("button", { name: /^Choose a week:/ }).click();
+  const selected = page.locator(".chrono-notes-week-picker-grid [data-selected=true]");
+  await expect(selected).toBeFocused();
+  for (const key of ["ArrowRight", "2"]) {
+    expect(await selected.evaluate((button, key) => button.dispatchEvent(new KeyboardEvent("keydown", {
+      key,
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    })), key)).toBe(true);
+    await expect(selected).toBeFocused();
+  }
+  await selected.press("Home");
+  await expect(page.locator(".chrono-notes-week-picker-grid").getByRole("button").first()).toBeFocused();
+});
+
 test("forced colors distinguish selection from focus after keyboard navigation", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await mountCalendar(page, "en", 520);
