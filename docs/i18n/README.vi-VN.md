@@ -47,7 +47,7 @@ Sao lưu và giữ lại `data.json`; chỉ thay các tệp của plugin. Chỉ 
 
 ## Cách sử dụng
 
-Khi kho chưa lưu cài đặt Chrono Notes, ngôn ngữ giao diện Obsidian quyết định lựa chọn ban đầu. Tiếng Việt bật âm lịch Việt Nam; tiếng Trung và tiếng Hàn bật âm lịch tương ứng. Tiếng Nhật bật lịch âm dương truyền thống và ngày lễ của Nhật Bản. Với tiếng Anh, các vùng được gợi ý xuất hiện đầu danh sách để bạn tự bật. Đổi ngôn ngữ sau đó vẫn giữ các lựa chọn, kể cả những mục bạn đã tắt.
+Khi kho chưa lưu cài đặt Chrono Notes, ngôn ngữ giao diện Obsidian quyết định lựa chọn ban đầu. Tiếng Việt bật âm lịch Việt Nam, còn tiếng Trung và tiếng Hàn bật âm lịch tương ứng. Tiếng Nhật bật âm dương lịch truyền thống và lịch ngày lễ của Nhật Bản. Nếu môi trường chạy của Obsidian hỗ trợ, tiếng Ba Tư, tiếng Do Thái và tiếng Amhara lần lượt bật lịch Ba Tư (Hijri mặt trời), lịch Do Thái và lịch Ethiopia. Với tiếng Anh, các vùng được gợi ý xuất hiện đầu danh sách cài đặt để bạn tự bật. Bạn cũng có thể tự bật các mục khác được gợi ý theo ngôn ngữ. Đổi ngôn ngữ sau đó vẫn giữ các lựa chọn, kể cả những mục bạn đã tắt.
 
 Lịch chính, bộ chọn tháng và hộp thoại ngày luôn dùng lịch Gregory. Đổi ngôn ngữ sẽ đổi tên tháng và cách hiển thị chữ số, không đổi hệ lịch. Hãy chọn tiện ích lịch riêng nếu cần hiển thị thêm thông tin từ lịch khác.
 

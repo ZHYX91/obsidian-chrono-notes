@@ -47,7 +47,7 @@ Conservez et sauvegardez `data.json` ; remplacez uniquement les fichiers du modu
 
 ## Utilisation
 
-Dans un coffre sans réglages Chrono Notes enregistrés, la langue d’Obsidian détermine les choix initiaux. En français, le calendrier républicain et les régions suggérées apparaissent en tête des listes et vous pouvez les activer. En japonais, le calendrier luni-solaire traditionnel et les jours fériés du Japon sont déjà activés. Changer de langue conserve vos choix, y compris les options désactivées.
+Dans un coffre sans réglages Chrono Notes enregistrés, la langue de l’interface d’Obsidian détermine les choix initiaux. En japonais, le calendrier luni-solaire traditionnel japonais et les jours fériés du Japon sont activés. En chinois, en coréen et en vietnamien, le calendrier lunaire correspondant est activé. En persan, en hébreu et en amharique, le calendrier persan, hébraïque ou éthiopien correspondant s’active si l’environnement d’exécution d’Obsidian le prend en charge. En anglais, les régions suggérées pour les jours fériés figurent en tête de liste et restent désactivées. Vous pouvez activer manuellement les autres suggestions propres à la langue, par exemple le calendrier républicain et les régions suggérées en français. Si vous changez de langue par la suite, vos choix sont conservés, y compris les options que vous avez désactivées.
 
 Le calendrier principal, les sélecteurs de mois et les boîtes de dialogue de date utilisent toujours le calendrier grégorien. La langue change les noms des mois et les chiffres, pas le calendrier. Les extensions ajoutent séparément les informations d’autres calendriers.
 

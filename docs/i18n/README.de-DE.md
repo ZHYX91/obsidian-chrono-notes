@@ -47,7 +47,7 @@ Eine vorhandene `data.json` sichern und behalten; nur die drei Programmdateien e
 
 ## Verwendung
 
-In einem Vault ohne gespeicherte Chrono-Notes-Einstellungen bestimmt die Obsidian-Sprache die Vorauswahl. Auf Deutsch stehen Deutschland und Österreich in der Regionsliste vorn und lassen sich einzeln aktivieren. Auf Japanisch sind der traditionelle japanische Kalender und die japanischen Feiertage bereits aktiviert. Ein späterer Sprachwechsel behält auch ausdrücklich deaktivierte Optionen bei.
+In einem Vault ohne gespeicherte Chrono-Notes-Einstellungen bestimmt die Oberflächensprache von Obsidian die Vorauswahl. Auf Japanisch werden der traditionelle japanische Lunisolarkalender und die Feiertage Japans aktiviert. Auf Chinesisch, Koreanisch und Vietnamesisch wird der jeweilige Mondkalender aktiviert. Auf Persisch, Hebräisch und Amharisch wird der persische, hebräische beziehungsweise äthiopische Kalender aktiviert, sofern die Laufzeitumgebung von Obsidian ihn unterstützt. Auf Englisch stehen die vorgeschlagenen Feiertagsregionen oben in der Liste und bleiben deaktiviert. Andere sprachabhängige Vorschläge lassen sich manuell aktivieren. Auf Deutsch stehen beispielsweise Deutschland und Österreich oben in der Regionsliste. Bei einem späteren Sprachwechsel bleiben Ihre Einstellungen erhalten, einschließlich der deaktivierten Optionen.
 
 Hauptkalender, Monatsauswahl und Datumsdialoge verwenden immer den gregorianischen Kalender. Die Oberflächensprache ändert Monatsnamen und Ziffern, nicht das Kalendersystem. Zusätzliche Datumsinformationen wählen Sie über Kalendererweiterungen.
 
