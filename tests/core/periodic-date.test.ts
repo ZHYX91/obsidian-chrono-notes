@@ -104,6 +104,57 @@ describe("periodic date rules", () => {
     ).toBe(true);
   });
 
+  it("compares decadal and century periods across inclusive year boundaries", () => {
+    expect(
+      isSamePeriod(
+        { year: 2000, month: 1, day: 1 },
+        { year: 2009, month: 12, day: 31 },
+        "decadal",
+        "monday",
+      ),
+    ).toBe(true);
+    expect(
+      isSamePeriod(
+        { year: 2009, month: 12, day: 31 },
+        { year: 2010, month: 1, day: 1 },
+        "decadal",
+        "monday",
+      ),
+    ).toBe(false);
+    expect(
+      isSamePeriod(
+        { year: 1901, month: 1, day: 1 },
+        { year: 2000, month: 12, day: 31 },
+        "century",
+        "monday",
+      ),
+    ).toBe(true);
+    expect(
+      isSamePeriod(
+        { year: 2000, month: 12, day: 31 },
+        { year: 2001, month: 1, day: 1 },
+        "century",
+        "monday",
+      ),
+    ).toBe(false);
+    expect(
+      isSamePeriod(
+        { year: 2001, month: 1, day: 1 },
+        { year: 2100, month: 12, day: 31 },
+        "century",
+        "monday",
+      ),
+    ).toBe(true);
+    expect(
+      isSamePeriod(
+        { year: 2100, month: 12, day: 31 },
+        { year: 2101, month: 1, day: 1 },
+        "century",
+        "monday",
+      ),
+    ).toBe(false);
+  });
+
   it("moves between canonical periods without month-end drift", () => {
     expect(shiftPeriod({ year: 2024, month: 2, day: 29 }, "daily", 1, "monday")).toEqual({
       year: 2024,
