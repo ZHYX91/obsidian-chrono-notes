@@ -68,6 +68,7 @@ The grid, festival row and full date use the effective plugin interface language
 
 | Calendar | Gregorian dates covered | Meaning of the displayed day |
 | --- | --- | --- |
+| Umm al-Qura Islamic | 12 November 1882 – 25 November 2174 (AH 1300–1600) | Uses ICU’s published month-length table. ICU falls back to the tabular Islamic calendar outside this range; Chrono Notes omits Umm al-Qura there rather than presenting fallback dates as official Umm al-Qura dates. |
 | Vietnamese lunar | 1976–2050 | Modern nationwide convention, with new moons and principal solar terms evaluated in UTC+7. Tết, the Hùng Kings’ commemoration and Mid-Autumn use regular lunar months. |
 | Korean lunar | 1962–2050 | Modern Korean time, UTC+9. Seollal is 1/1 and Chuseok is 8/15 in regular lunar months. The supported period covers complete years under modern time through the final year of the [KASI converter](https://astro.kasi.re.kr/life/pageView/8). |
 | Japanese Kyūreki | 1900–2099 | Modern reconstruction in UTC+9. For the ambiguous 2033–34 span the adopted convention places leap month 11 on 22 December 2033. Moon viewing follows the regular eighth month’s fifteenth day. [NAOJ](https://www.nao.ac.jp/news/blog/2023/20230829-koyomi.html) |
