@@ -210,8 +210,8 @@ export const EAST_ASIA = {
         dates: ["2026-12-26", "2027-12-27"],
         en: "The first weekday after Christmas Day",
         names: {
-          "zh-CN": "圣诞节后第一个周日",
-          "zh-TW": "聖誕節後第一個周日",
+          "zh-CN": "圣诞节后首个非星期日",
+          "zh-TW": "聖誕節後首個非星期日",
         },
       },
       {
