@@ -157,7 +157,7 @@ export const FA_MESSAGES = Object.freeze({
   "calendar.itemSeparator": ", ",
   "calendar.calendarEventSources": "{event}؛ منابع: {sources}",
   "calendar.calendarEventSourceTransition": "{source} (گذار {time})",
-  "calendarPreview.publicHoliday": "تعطیلات عمومی: {names}",
+  "calendarPreview.holiday": "تعطیلی: {names}",
   "calendarPreview.adjustedWorkday": "روز کاری تنظیم شده: {name}",
   "calendarPreview.nameSeparator": ", ",
   "calendarPreview.taskProgress": Object.freeze({
@@ -186,7 +186,7 @@ export const FA_MESSAGES = Object.freeze({
   "calendarPreview.periodNotConfigured": "{period} فعال نیست",
   "calendarPreview.periodMissing": "{period} ایجاد نشده است",
   "calendarPreview.periodNoBody": "{period} متن ندارد",
-  "monthView.publicHoliday": "تعطیلات عمومی: {names}",
+  "monthView.holiday": "تعطیلی: {names}",
   "monthView.adjustedWorkday": "روز کاری تنظیم شده: {name}",
   "monthView.nameSeparator": ", ",
   "monthView.regionalMarker.work": "کار کنید",

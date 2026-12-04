@@ -165,7 +165,7 @@ export const AR_MESSAGES = Object.freeze({
   "calendar.itemSeparator": ", ",
   "calendar.calendarEventSources": "{event}؛ المصادر: {sources}",
   "calendar.calendarEventSourceTransition": "{source} (الانتقال {time})",
-  "calendarPreview.publicHoliday": "عطلة رسمية: {names}",
+  "calendarPreview.holiday": "عطلة: {names}",
   "calendarPreview.adjustedWorkday": "يوم العمل المعدل: {name}",
   "calendarPreview.nameSeparator": ", ",
   "calendarPreview.taskProgress": Object.freeze({
@@ -198,7 +198,7 @@ export const AR_MESSAGES = Object.freeze({
   "calendarPreview.periodNotConfigured": "{period} غير مفعّلة",
   "calendarPreview.periodMissing": "لم يتم إنشاء {period}",
   "calendarPreview.periodNoBody": "{period} بلا محتوى",
-  "monthView.publicHoliday": "عطلة رسمية: {names}",
+  "monthView.holiday": "عطلة: {names}",
   "monthView.adjustedWorkday": "يوم العمل المعدل: {name}",
   "monthView.nameSeparator": ", ",
   "monthView.regionalMarker.work": "العمل",

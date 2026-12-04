@@ -159,7 +159,7 @@ export const EN_MESSAGES = {
   "calendar.itemSeparator": ", ",
   "calendar.calendarEventSources": "{event}; sources: {sources}",
   "calendar.calendarEventSourceTransition": "{source} (transition {time})",
-  "calendarPreview.publicHoliday": "Public holiday: {names}",
+  "calendarPreview.holiday": "Holiday: {names}",
   "calendarPreview.adjustedWorkday": "Adjusted workday: {name}",
   "calendarPreview.nameSeparator": ", ",
   "calendarPreview.taskProgress": Object.freeze({
@@ -188,7 +188,7 @@ export const EN_MESSAGES = {
   "calendarPreview.periodNotConfigured": "{period} is not enabled",
   "calendarPreview.periodMissing": "{period} has not been created",
   "calendarPreview.periodNoBody": "{period} has no body",
-  "monthView.publicHoliday": "public holiday: {names}",
+  "monthView.holiday": "holiday: {names}",
   "monthView.adjustedWorkday": "adjusted workday: {name}",
   "monthView.nameSeparator": ", ",
   "monthView.regionalMarker.work": "Work",

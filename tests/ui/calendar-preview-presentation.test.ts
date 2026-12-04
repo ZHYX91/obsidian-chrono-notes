@@ -34,7 +34,7 @@ describe("calendar preview presentation", () => {
         region: "sg",
         name: "National Day",
       }],
-    }, t)).toBe("公共假日：National Day");
+    }, t)).toBe("假日：National Day");
   });
 
   it("translates note states and preserves indexed errors", () => {

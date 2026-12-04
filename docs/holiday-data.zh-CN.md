@@ -14,10 +14,10 @@ translation_status: source
 | 日历 | 覆盖年份 | 显示内容 | 官方来源 |
 | --- | --- | --- | --- |
 | 中国大陆 | 2002–2027¹ | 国务院办公厅公布的放假区间及调休补班。早期日期来自插件内置的历史记录。 | [2026](https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202511/t20251104_4258838.html) · [2027](https://www.forestry.gov.cn/lyj/1/szxx/20261105/695102.html) |
+| 中国香港 | 2026–2027 | 政府公布的具名公众假期及补假。普通星期日不另加假期标签。 | [1823 公众假期数据](https://www.1823.gov.hk/en/hong-kong-public-holidays-ical) |
+| 中国澳门 | 2026–2027 | 采用政府年表中的“公众假期”。公共行政当局工作人员专享的豁免上班日、半日假及补假不计入。 | [2026](https://www.gov.mo/en/public-holidays/year-2026/) · [2027](https://www.gov.mo/en/public-holidays/year-2027/) |
+| 中国台湾 | 2026–2027 | 政府行政机关办公日历，包括补假。民间企业按适用规定安排。 | [人事行政总处开放数据](https://data.gov.tw/dataset/14718) |
 | 新加坡 | 2026–2027 | 人力部公布的公共假日和补假。 | [2026](https://www.mom.gov.sg/newsroom/press-releases/2025/0616-public-holidays-for-2026) · [2027](https://www.mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027) |
-| 台湾 | 2026–2027 | 政府行政机关办公日历，包括补假。民间企业按适用规定安排。 | [人事行政总处开放数据](https://data.gov.tw/dataset/14718) |
-| 香港 | 2026–2027 | 政府公布的具名公众假期及补假。普通星期日不另加假期标签。 | [1823 公众假期数据](https://www.1823.gov.hk/en/hong-kong-public-holidays-ical) |
-| 澳门 | 2026–2027 | 采用政府年表中的“公众假期”。公共行政当局工作人员专享的豁免上班日、半日假及补假不计入。 | [2026](https://www.gov.mo/en/public-holidays/year-2026/) · [2027](https://www.gov.mo/en/public-holidays/year-2027/) |
 | 日本 | 1955–2027 | 按内阁府历史表收录国民祝日、法定补假、两个祝日之间的假日和皇室典礼临时假日，保留历史名称及 2020、2021 年奥运期间调整的日期。 | [内阁府 CSV](https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv) · [祝日法](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html) · [皇室典礼](https://www8.cao.go.jp/chosei/shukujitsu/sokuigaiyou.pdf) |
 | 韩国 | 2026–2027 | 公众假日及替代公休日，含劳动节、制宪节。 | [韩国天文研究院年历](https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027) · [2026 年修订](https://www.korea.net/Government/Briefing-Room/Press-Releases/view?articleId=2016796&insttCode=A260225&type=N) |
 | 越南 | 2026–2027 | 按实行五天工作制的公共部门日程，包括调休补班。企业可另行安排春节和国庆假期。 | [2026](https://en.baochinhphu.vn/ministry-of-home-affairs-announces-2026-holiday-schedule-111251017163421877.htm) · [2027](https://en.baochinhphu.vn/viet-nam-announces-2027-public-holiday-schedule-111261012155048477.htm) |

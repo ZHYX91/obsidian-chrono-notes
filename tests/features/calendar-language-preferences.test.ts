@@ -59,8 +59,22 @@ describe("calendar language preferences", () => {
     expect(explicit.languageTag).toBe("es-ES");
     const unknown = createTranslator("auto", "it");
     expect(unknown.locale).toBe("en");
-    expect(getCalendarOptionsForLanguage(unknown.languageTag).regions)
-      .toEqual(HOLIDAY_REGION_DEFINITIONS);
+    const reordered = ["cn", "hk", "mo", "tw", "sg"];
+    expect(getCalendarOptionsForLanguage(unknown.languageTag).regions.map(({ id }) => id)).toEqual([
+      ...reordered,
+      ...HOLIDAY_REGION_DEFINITIONS.filter(({ id }) => !reordered.includes(id)).map(({ id }) => id),
+    ]);
+  });
+
+  it.each([
+    ["zh-CN", ["cn", "hk", "mo", "tw", "sg"]],
+    ["zh-Hant", ["tw", "hk", "mo", "cn", "sg"]],
+    ["zh-Hans-HK", ["hk", "cn", "mo", "tw", "sg"]],
+    ["zh-Hans-SG", ["sg", "cn", "hk", "mo", "tw"]],
+    ["en-HK", ["hk", "cn", "mo", "tw", "us"]],
+  ] as const)("keeps the mainland, Hong Kong, Macao and Taiwan together for %s", (locale, expected) => {
+    const options = getCalendarOptionsForLanguage(locale);
+    expect(options.regions.slice(0, expected.length).map(({ id }) => id)).toEqual(expected);
   });
 
   it.each([

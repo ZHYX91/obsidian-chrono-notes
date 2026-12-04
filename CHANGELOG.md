@@ -4,11 +4,17 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 
 ## Unreleased
 
+## 0.10.2
+
 - Keep accepted settings changes in order when the plugin is disabled and enabled again. The replacement runtime waits for pending saves, and disposed runtimes cannot start new settings writes.
 - Keep Obsidian shortcuts available while focus is on calendar dates, periods, or pickers.
 - Read small local ICS files with less temporary memory while keeping the 5 MiB source limit.
 - Order holiday suggestions by the selected locale's territory, correct the revised mainland China Labour Day schedule for 2003, and distinguish the two Coptic years numbered 1.
+- Keep mainland China, Hong Kong, Macao, and Taiwan together in the holiday dropdowns.
+- Use consistent Chinese region names and label days off from all schedules as holidays in date details.
 - Improve the contrast of holiday labels and calendar status messages in light and dark themes.
+- Clarify Hong Kong’s Christmas holiday label in Chinese and document the separate notice for India’s 2026 Ambedkar holiday.
+- Show Umm al-Qura dates within ICU’s supported table and document all first-install calendar defaults.
 
 ## 0.10.1
 

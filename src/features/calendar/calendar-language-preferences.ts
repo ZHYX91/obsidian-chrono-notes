@@ -11,6 +11,8 @@ interface CalendarPreferences {
 
 const UK_REGIONS = ["gb-eng-wls", "gb-sct", "gb-nir"];
 const CHINESE_CALENDARS = ["chinese-lunar", "ganzhi"];
+const DEFAULT_HOLIDAY_REGION_ORDER = ["cn", "hk", "mo", "tw", "sg"];
+const DEFAULT_HOLIDAY_REGION_OPTIONS = orderDefinitions(HOLIDAY_REGION_DEFINITIONS, DEFAULT_HOLIDAY_REGION_ORDER);
 const LANGUAGE_PREFERENCES = new Map<string, CalendarPreferences>([
   ["en", { regions: ["us", ...UK_REGIONS, "sg"] }],
   ["ja", { calendars: ["japanese-lunisolar", "japanese-era"], regions: ["jp"], enableFirstCalendar: true, enableFirstRegion: true }],
@@ -41,7 +43,7 @@ function getPreferences(languageTag: string): CalendarPreferences {
     const traditional = locale.script === "Hant" ||
       (locale.script !== "Hans" && ["TW", "HK", "MO"].includes(locale.region ?? ""));
     // Script orders the alternatives; an explicit territory takes priority in either script.
-    const regions = traditional ? ["tw", "hk", "mo", "cn", "sg"] : ["cn", "sg", "tw", "hk", "mo"];
+    const regions = traditional ? ["tw", "hk", "mo", "cn", "sg"] : DEFAULT_HOLIDAY_REGION_ORDER;
     return { calendars: CHINESE_CALENDARS, enableFirstCalendar: true, regions: preferRegion(regions, locale.region) };
   }
   if (locale.region === "GT" && (locale.language === "es" || locale.language === "quc")) {
@@ -56,8 +58,11 @@ function getPreferences(languageTag: string): CalendarPreferences {
   }
   const preferences = LANGUAGE_PREFERENCES.get(locale.language) ?? {};
   if (preferences.regions === undefined) return preferences;
-  const regions = locale.language === "en" && (locale.region === "HK" || locale.region === "IN")
-    ? [locale.region.toLowerCase(), ...preferences.regions] : preferRegion(preferences.regions, locale.region);
+  if (locale.language === "en" && locale.region === "HK") {
+    return { ...preferences, regions: ["hk", "cn", "mo", "tw", ...preferences.regions] };
+  }
+  const regions = locale.language === "en" && locale.region === "IN"
+    ? ["in", ...preferences.regions] : preferRegion(preferences.regions, locale.region);
   return { ...preferences, regions };
 }
 
@@ -81,7 +86,7 @@ export function getCalendarOptionsForLanguage(languageTag: string) {
   const preferences = getPreferences(languageTag);
   return {
     calendars: orderDefinitions(CALENDAR_EXTENSION_DEFINITIONS, preferences.calendars),
-    regions: orderDefinitions(HOLIDAY_REGION_DEFINITIONS, preferences.regions),
+    regions: orderDefinitions(DEFAULT_HOLIDAY_REGION_OPTIONS, preferences.regions),
   };
 }
 

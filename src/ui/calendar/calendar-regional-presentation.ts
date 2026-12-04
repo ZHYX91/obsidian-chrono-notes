@@ -47,7 +47,7 @@ function describeRegionDay(
   }
   const labels: string[] = [];
   const separator = t(`${context}.nameSeparator`);
-  if (confirmed.length > 0) labels.push(t(`${context}.publicHoliday`, { names: confirmed.join(separator) }));
+  if (confirmed.length > 0) labels.push(t(`${context}.holiday`, { names: confirmed.join(separator) }));
   if (conditional.length > 0) labels.push(t("holiday.conditional", { names: conditional.join(separator) }));
   if (workday?.isWorkday) labels.push(t(`${context}.adjustedWorkday`, { name: workday.name }));
   return labels.join(t("calendar.itemSeparator")) || null;

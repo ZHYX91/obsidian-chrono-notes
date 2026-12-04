@@ -157,7 +157,7 @@ export const AM_MESSAGES = Object.freeze({
   "calendar.itemSeparator": ", ",
   "calendar.calendarEventSources": "{event}፤ ምንጮች፦ {sources}",
   "calendar.calendarEventSourceTransition": "{source} (ሽግግር {time})",
-  "calendarPreview.publicHoliday": "የህዝብ በዓል፡ {names}",
+  "calendarPreview.holiday": "በዓል፡ {names}",
   "calendarPreview.adjustedWorkday": "የተስተካከለ የስራ ቀን፡ {name}",
   "calendarPreview.nameSeparator": ", ",
   "calendarPreview.taskProgress": Object.freeze({
@@ -186,7 +186,7 @@ export const AM_MESSAGES = Object.freeze({
   "calendarPreview.periodNotConfigured": "{period} አልነቃም",
   "calendarPreview.periodMissing": "{period} ገና አልተፈጠረም",
   "calendarPreview.periodNoBody": "{period} ዋና ይዘት የለውም",
-  "monthView.publicHoliday": "የሕዝብ በዓል፡ {names}",
+  "monthView.holiday": "በዓል፡ {names}",
   "monthView.adjustedWorkday": "የተስተካከለ የስራ ቀን: {name}",
   "monthView.nameSeparator": ", ",
   "monthView.regionalMarker.work": "ስራ",
