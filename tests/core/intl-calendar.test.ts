@@ -4,6 +4,7 @@ import {
   clearIntlCalendarFormatterCache,
   getIntlCalendarDay,
   INTL_CALENDAR_IDS,
+  isIntlCalendarDateSupported,
   isIntlCalendarSupported,
 } from "../../src/core/calendar/intl-calendar";
 
@@ -14,6 +15,17 @@ describe("Intl calendar extensions", () => {
 
   it.each(INTL_CALENDAR_IDS)("is available in the supported Node runtime: %s", (calendar) => {
     expect(isIntlCalendarSupported(calendar, "en")).toBe(true);
+  });
+
+  it("does not present ICU's tabular fallback as Umm al-Qura", () => {
+    const first = { year: 1882, month: 11, day: 12 };
+    const last = { year: 2174, month: 11, day: 25 };
+    expect(isIntlCalendarDateSupported("islamic-umalqura", { year: 1882, month: 11, day: 11 })).toBe(false);
+    expect(isIntlCalendarDateSupported("islamic-umalqura", first)).toBe(true);
+    expect(isIntlCalendarDateSupported("islamic-umalqura", last)).toBe(true);
+    expect(isIntlCalendarDateSupported("islamic-umalqura", { year: 2174, month: 11, day: 26 })).toBe(false);
+    expect(() => getIntlCalendarDay({ year: 1800, month: 1, day: 1 }, "en", "islamic-umalqura"))
+      .toThrow("Date outside supported range for islamic-umalqura");
   });
 
   it("uses compact day text and a complete accessible date", () => {

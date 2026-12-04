@@ -31,6 +31,7 @@ import { getJulianDay } from "../../core/calendar/julian";
 import type { LocalDate } from "../../core/periodic/periodic-date";
 import {
   getIntlCalendarDay,
+  isIntlCalendarDateSupported,
   isIntlCalendarSupported,
 } from "../../core/calendar/intl-calendar";
 import { createTranslator, type MessageKey } from "../../shared/i18n";
@@ -117,6 +118,7 @@ const definitions: readonly CalendarExtensionDefinition[] =
       descriptionKey,
       usesLunarContext: false,
       isSupported: (locale: string) => isIntlCalendarSupported(id, locale),
+      isDateSupported: (date: LocalDate) => isIntlCalendarDateSupported(id, date),
       getDay: (date: LocalDate, locale: string) => getIntlCalendarDay(date, locale, id),
     })),
     ...([

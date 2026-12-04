@@ -24,7 +24,7 @@ const counts: Record<PublishedHolidayRegion, readonly [number, number]> = {
   tw: [22, 24], hk: [17, 17], mo: [20, 20], jp: [18, 17], kr: [22, 24],
   us: [11, 12], br: [9, 9], "gb-eng-wls": [8, 8], "gb-sct": [10, 9],
   "gb-nir": [10, 10], de: [9, 9], fr: [11, 11], es: [8, 9], ru: [18, 21],
-  in: [17, 17], vn: [17, 16], at: [13, 13], pt: [13, 13], mx: [7, 8], "ca-qc": [9, 9],
+  in: [18, 17], vn: [17, 16], at: [13, 13], pt: [13, 13], mx: [7, 8], "ca-qc": [9, 9],
 };
 
 const verified2028Counts: Partial<Record<PublishedHolidayRegion, number>> = {
@@ -108,12 +108,6 @@ describe("published holiday schedules", () => {
     ]);
     expect(day("mx", "2028-09-16", "zh-TW").holidays[0]?.name).toBe("獨立日");
     expect(getPublishedHolidayYearCoverage("mx", 2028)).toBe("unavailable");
-  });
-
-  it("keeps India’s 2026 gazetted holidays separate from restricted holidays", () => {
-    // Vaisakhi / Vishu / Meshadi on 14 April is in Annexure II (Restricted Holidays),
-    // not the Delhi/New Delhi gazetted list in Annexure I.
-    expect(day("in", "2026-04-14").holidays).toEqual([]);
   });
 
   it("retains observed dates and distinct jurisdictions", () => {
@@ -256,7 +250,11 @@ describe("published holiday schedules", () => {
     expect(day("in", "2026-05-27").holidays).toEqual([]);
     expect(day("in", "2026-05-28").holidays[0]?.name).toBe("Eid al-Adha (Bakrid)");
     expect(day("in", "2027-08-15").holidays.map((h) => h.name)).toEqual(["Independence Day", "Eid-e-Milad"]);
-    expect(day("in", "2026-04-14").holidays).toEqual([]);
+    // The 9 April DoPT notice declares Ambedkar’s birthday a holiday; the
+    // same-date Vaisakhi / Vishu / Meshadi entry remains restricted in Annexure II.
+    expect(day("in", "2026-04-14").holidays).toEqual([
+      { region: "in", name: "Dr. B. R. Ambedkar’s Birthday" },
+    ]);
     expect(day("vn", "2026-11-24", "vi-VN").holidays[0]?.name).toBe("Ngày Văn hóa Việt Nam");
     expect(day("vn", "2026-07-27", "vi-VN").holidays).toEqual([]);
     expect(day("vn", "2027-07-27", "vi-VN").holidays[0]?.name)
@@ -281,6 +279,10 @@ describe("published holiday schedules", () => {
     expect(day("hk", "2027-09-16", "zh-CN").holidays[0]?.name).toBe("中秋节翌日");
     expect(day("hk", "2027-09-16", "zh_MO").holidays[0]?.name).toBe("中秋節翌日");
     expect(day("hk", "2027-09-16", "zh-Hans-MO").holidays[0]?.name).toBe("中秋节翌日");
+    expect(day("hk", "2026-12-26", "zh-CN").holidays[0]?.name).toBe("圣诞节后首个非星期日");
+    expect(day("hk", "2026-12-26", "zh-TW").holidays[0]?.name).toBe("聖誕節後首個非星期日");
+    expect(day("hk", "2027-12-27", "zh-CN").holidays[0]?.name).toBe("圣诞节后首个非星期日");
+    expect(day("hk", "2027-12-27", "zh-TW").holidays[0]?.name).toBe("聖誕節後首個非星期日");
     expect(day("hk", "2027-09-16", "en-x-hant")).toEqual(day("hk", "2027-09-16", "en"));
     expect(day("tw", "2027-09-15", "zh-TW").holidays[0]?.name).toBe("中秋節");
     expect(day("tw", "2027-12-31", "zh-Hant").workday).toEqual({ region: "tw", name: "補假", isWorkday: false });

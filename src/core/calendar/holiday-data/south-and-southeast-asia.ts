@@ -3,13 +3,13 @@ import type { HolidaySchedule } from "./schedule";
 export const SOUTH_AND_SOUTHEAST_ASIA = {
   // Gazetted holidays in the central government’s Delhi/New Delhi administrative offices.
   // The 2026 supplements declared Ambedkar’s birthday and moved Eid al-Adha to May 28.
-  // https://mowr.nic.in/core/Circulars/2026/Admin_09-04-2026_1156.pdf
+  // https://www.csir.res.in/sites/default/files/2026-04/birthday-of_dr-b-r-ambedkar.pdf#page=2
   // https://www.pib.gov.in/PressReleasePage.aspx?PRID=2264022
   "in": {
     sources: {
       2026: {
         status: "published",
-        verifiedOn: "2026-12-04",
+        verifiedOn: "2026-12-05",
         sourceUrl: "https://www.csir.res.in/en/Notification/holidays-be-observed-central-government-offices-during-year-2026-reg",
       },
       2027: {
@@ -45,6 +45,7 @@ export const SOUTH_AND_SOUTHEAST_ASIA = {
       { dates: ["2026-11-08", "2027-10-29"], en: "Diwali", names: { "hi": "दीपावली", "zh-CN": "排灯节", "zh-TW": "排燈節" } },
       { dates: ["2026-11-24", "2027-11-14"], en: "Guru Nanak’s Birthday", names: { "hi": "गुरु नानक जयंती", "zh-CN": "锡克教祖师那纳克诞辰", "zh-TW": "錫克教祖師那納克誕辰" } },
       { dates: ["2026-12-25", "2027-12-25"], en: "Christmas Day", names: { "hi": "क्रिसमस", "zh-CN": "圣诞节", "zh-TW": "聖誕節" } },
+      { dates: ["2026-04-14"], en: "Dr. B. R. Ambedkar’s Birthday", names: { "hi": "डॉ. भीमराव आंबेडकर जयंती", "zh-CN": "安贝德卡尔博士诞辰", "zh-TW": "安貝德卡爾博士誕辰" } },
     ],
   },
   // Vietnamese public employees on a five-day week; omit ordinary weekends from contiguous breaks.
