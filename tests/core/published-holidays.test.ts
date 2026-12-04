@@ -24,7 +24,7 @@ const counts: Record<PublishedHolidayRegion, readonly [number, number]> = {
   tw: [22, 24], hk: [17, 17], mo: [20, 20], jp: [18, 17], kr: [22, 24],
   us: [11, 12], br: [9, 9], "gb-eng-wls": [8, 8], "gb-sct": [10, 9],
   "gb-nir": [10, 10], de: [9, 9], fr: [11, 11], es: [8, 9], ru: [18, 21],
-  in: [18, 17], vn: [17, 16], at: [13, 13], pt: [13, 13], mx: [7, 8], "ca-qc": [9, 9],
+  in: [17, 17], vn: [17, 16], at: [13, 13], pt: [13, 13], mx: [7, 8], "ca-qc": [9, 9],
 };
 
 const verified2028Counts: Partial<Record<PublishedHolidayRegion, number>> = {
@@ -108,6 +108,12 @@ describe("published holiday schedules", () => {
     ]);
     expect(day("mx", "2028-09-16", "zh-TW").holidays[0]?.name).toBe("獨立日");
     expect(getPublishedHolidayYearCoverage("mx", 2028)).toBe("unavailable");
+  });
+
+  it("keeps India’s 2026 gazetted holidays separate from restricted holidays", () => {
+    // Vaisakhi / Vishu / Meshadi on 14 April is in Annexure II (Restricted Holidays),
+    // not the Delhi/New Delhi gazetted list in Annexure I.
+    expect(day("in", "2026-04-14").holidays).toEqual([]);
   });
 
   it("retains observed dates and distinct jurisdictions", () => {
