@@ -367,6 +367,27 @@
       ]
     },
     {
+      "id": "regional-holidays-and-umm-al-qura",
+      "title": "Regional holiday labels and the Umm al-Qura date limit",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "In Chrono Notes settings select 简体中文. Clear the holiday slots, open the first region picker and verify the first five region choices after 不显示 are 中国大陆, 中国香港（公众假期）, 中国澳门（公众假期）, 中国台湾（政府行政机关）, and 新加坡 in that order. Select Hong Kong, Taiwan, and India in the three slots.",
+        "Use 跳转到日期 in Month view and inspect the selected-date details for 2026-10-10 (中国台湾（政府行政机关） with 假日：国庆日), 2026-12-26 and 2027-12-27 (中国香港（公众假期） with 圣诞节后首个非星期日), and 2026-04-14 (印度（德里中央政府机关） with 安贝德卡尔博士诞辰). Record the date and visible text for each observation.",
+        "In the two calendar-extension slots select 伊斯兰历（乌姆库拉） and 伊斯兰历（民用）. Jump to 2174-11-25 and verify that the Month details show both calendars. Jump to 2174-11-26 and verify that the civil calendar still appears and the Umm al-Qura row is absent. If the host reports either calendar unavailable in settings, record that check as unverified."
+      ],
+      "expected": [
+        "The region picker preserves the stated order and scope; the selected-day details label each holiday correctly.",
+        "In a host that supports both calendars, Umm al-Qura is visible on its last supported day and is omitted immediately after it while civil dates remain visible."
+      ]
+    },
+    {
       "id": "periodic-creation-plan",
       "title": "Confirmed periodic targets remain fixed during settings changes",
       "surfaces": [
