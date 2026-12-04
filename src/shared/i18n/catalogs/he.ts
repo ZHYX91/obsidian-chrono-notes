@@ -159,7 +159,7 @@ export const HE_MESSAGES = Object.freeze({
   "calendar.itemSeparator": ", ",
   "calendar.calendarEventSources": "{event}; מקורות: {sources}",
   "calendar.calendarEventSourceTransition": "{source} (מעבר {time})",
-  "calendarPreview.publicHoliday": "חג ציבורי: {names}",
+  "calendarPreview.holiday": "חג: {names}",
   "calendarPreview.adjustedWorkday": "יום עבודה מותאם: {name}",
   "calendarPreview.nameSeparator": ", ",
   "calendarPreview.taskProgress": Object.freeze({
@@ -189,7 +189,7 @@ export const HE_MESSAGES = Object.freeze({
   "calendarPreview.periodNotConfigured": "{period} אינו מופעל",
   "calendarPreview.periodMissing": "{period} טרם נוצר",
   "calendarPreview.periodNoBody": "אין גוף עבור {period}",
-  "monthView.publicHoliday": "חג ציבורי: {names}",
+  "monthView.holiday": "חג: {names}",
   "monthView.adjustedWorkday": "יום עבודה מותאם: {name}",
   "monthView.nameSeparator": ", ",
   "monthView.regionalMarker.work": "עבודה",

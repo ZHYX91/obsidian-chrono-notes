@@ -157,7 +157,7 @@ export const HI_MESSAGES = Object.freeze({
   "calendar.itemSeparator": ", ",
   "calendar.calendarEventSources": "{event}; स्रोत: {sources}",
   "calendar.calendarEventSourceTransition": "{source} (संक्रमण {time})",
-  "calendarPreview.publicHoliday": "सार्वजनिक अवकाश: {names}",
+  "calendarPreview.holiday": "अवकाश: {names}",
   "calendarPreview.adjustedWorkday": "समायोजित कार्यदिवस: {name}",
   "calendarPreview.nameSeparator": ", ",
   "calendarPreview.taskProgress": Object.freeze({
@@ -186,7 +186,7 @@ export const HI_MESSAGES = Object.freeze({
   "calendarPreview.periodNotConfigured": "{period} सक्षम नहीं है",
   "calendarPreview.periodMissing": "{period} बनाया नहीं गया है",
   "calendarPreview.periodNoBody": "{period} में मुख्य सामग्री नहीं है",
-  "monthView.publicHoliday": "सार्वजनिक अवकाश: {names}",
+  "monthView.holiday": "अवकाश: {names}",
   "monthView.adjustedWorkday": "समायोजित कार्यदिवस: {name}",
   "monthView.nameSeparator": ", ",
   "monthView.regionalMarker.work": "काम",

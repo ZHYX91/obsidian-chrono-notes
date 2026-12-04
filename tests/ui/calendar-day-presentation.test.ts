@@ -116,7 +116,7 @@ describe("calendar day presentation", () => {
     expect(label).toContain(
       "First Fu; sources: Chinese lunar calendar, Ganzhi calendar (transition 09:56)",
     );
-    expect(label).toContain("public holiday: National Day");
+    expect(label).toContain("holiday: National Day");
     expect(label).toContain("1/2 tasks complete");
     expect(
       formatCalendarDayLabel(
@@ -157,13 +157,13 @@ describe("calendar day presentation", () => {
       {
         date: { year: 2026, month: 2, day: 28 },
         regions: ["cn", "tw"] as const,
-        expected: ["Mainland China · adjusted workday: Spring Festival", "Taiwan (government offices) · public holiday: Peace Memorial Day"],
+        expected: ["Mainland China · adjusted workday: Spring Festival", "Taiwan (government offices) · holiday: Peace Memorial Day"],
         marker: { region: "cn", kind: "work" },
       },
       {
         date: { year: 2027, month: 3, day: 26 },
         regions: ["ca-qc", "de"] as const,
-        expected: ["Québec · Possible holiday: Good Friday (employer chooses Good Friday or Easter Monday)", "Germany (nationwide) · public holiday: Good Friday"],
+        expected: ["Québec · Possible holiday: Good Friday (employer chooses Good Friday or Easter Monday)", "Germany (nationwide) · holiday: Good Friday"],
         marker: { region: "de", kind: "holiday" },
       },
     ];
@@ -182,6 +182,17 @@ describe("calendar day presentation", () => {
         }
       }
     }
+  });
+
+  it.each([
+    ["zh-CN", "中国台湾（政府行政机关） · 假日：国庆日"],
+    ["zh-TW", "中國臺灣（政府行政機關） · 假日：國慶日"],
+  ] as const)("identifies the scope of Taiwan's government holiday in %s", (locale, expected) => {
+    const date = { year: 2026, month: 10, day: 10 };
+    const day = cell(selectCalendarDecorations(date, locale, [], ["tw"]));
+    const t = createTranslator(locale, locale).t;
+    expect(formatCalendarPreviewRegional(day, t)).toBe(expected);
+    expect(formatCalendarDayLabel("date", day, { includeCalendarExtensions: true }, t)).toContain(expected);
   });
 
   it("names both regions when two working Saturdays share the same description", () => {
@@ -205,7 +216,7 @@ describe("calendar day presentation", () => {
       const date = { year: 2026, month: 9, day: dayOfMonth };
       const day = cell(selectCalendarDecorations(date, "zh-CN", [], ["br", "mx"]));
       const t = createTranslator("zh-CN", "en").t;
-      const detail = `${region} · 公共假日：独立日`;
+      const detail = `${region} · 假日：独立日`;
       expect(formatCalendarPreviewRegional(day, t)).toBe(detail);
       expect(formatCalendarDayLabel("date", day, { includeCalendarExtensions: true }, t)).toContain(detail);
     },

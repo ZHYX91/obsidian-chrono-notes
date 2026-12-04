@@ -95,7 +95,10 @@ describe("extensions and integrations settings runtime", () => {
     mocks.dropdowns.clear();
   });
 
-  it("orders choices without changing saved slots and retains an unavailable selected calendar", () => {
+  it.each([
+    ["zh-CN", ["", "cn", "hk", "mo", "tw", "sg"]],
+    ["zh-SG", ["", "sg", "cn", "hk", "mo", "tw"]],
+  ] as const)("orders %s choices without changing saved slots and retains an unavailable selected calendar", (locale, options) => {
     const settings = createDefaultSettings();
     settings.holidayRegions = ["cn"];
     settings.calendarExtensions = ["persian"];
@@ -105,7 +108,7 @@ describe("extensions and integrations settings runtime", () => {
         settings, isSettingsReadOnly: () => false, getIcsSnapshot: () => null,
         subscribeIcs: () => () => undefined,
       },
-      translator: createTranslator("auto", "zh-SG"),
+      translator: createTranslator("auto", locale),
       persistSettings,
       flushSettingsSaveOnBlur: vi.fn(),
     } as unknown as SettingsSectionContext;
@@ -115,7 +118,7 @@ describe("extensions and integrations settings runtime", () => {
     try {
       renderExtensionsAndIntegrationsSettingsSection(testDocument.createElement("div"), context);
       const firstRegion = mocks.dropdowns.get("holiday-region-0");
-      expect(firstRegion?.options.slice(0, 3)).toEqual(["", "sg", "cn"]);
+      expect(firstRegion?.options.slice(0, options.length)).toEqual(options);
       expect(firstRegion?.value).toBe("cn");
       expect(mocks.dropdowns.get("holiday-region-1")?.options).not.toContain("cn");
       const calendar = mocks.dropdowns.get("calendar-extension-0");
