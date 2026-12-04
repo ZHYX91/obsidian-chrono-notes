@@ -12,6 +12,14 @@ import {
 import { createTranslator, MESSAGE_CATALOGS } from "../../src/shared/i18n";
 
 describe("calendar extension registry", () => {
+  it("omits Umm al-Qura outside ICU's published 1300–1600 AH table", () => {
+    expect(selectCalendarExtensionDay({ year: 1882, month: 11, day: 11 }, "en", "islamic-umalqura")).toBeNull();
+    expect(selectCalendarExtensionDay({ year: 1882, month: 11, day: 12 }, "en", "islamic-umalqura")).not.toBeNull();
+    expect(selectCalendarExtensionDay({ year: 2174, month: 11, day: 25 }, "en", "islamic-umalqura")).not.toBeNull();
+    expect(selectCalendarExtensionDay({ year: 2174, month: 11, day: 26 }, "en", "islamic-umalqura")).toBeNull();
+    expect(selectCalendarExtensionDay({ year: 1800, month: 1, day: 1 }, "en", "islamic-civil")).not.toBeNull();
+  });
+
   it("registers each supported provider once in stable product order", () => {
     expect(CALENDAR_EXTENSION_DEFINITIONS.map(({ id }) => id)).toEqual(CALENDAR_EXTENSION_IDS);
     expect(new Set(CALENDAR_EXTENSION_DEFINITIONS.map(({ id }) => id)).size)

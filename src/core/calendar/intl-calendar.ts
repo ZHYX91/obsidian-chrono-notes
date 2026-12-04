@@ -4,6 +4,7 @@ import type {
   CalendarExtensionResult,
 } from "./calendar-extension";
 import {
+  compareLocalDate,
   toUtcDate,
   type LocalDate,
 } from "../periodic/periodic-date";
@@ -30,6 +31,8 @@ interface CalendarIdentity {
 
 // The first day of Coptic year 1 AM (1 Thout) in the proleptic Gregorian calendar.
 const COPTIC_EPOCH = Date.UTC(284, 7, 29);
+const UMALQURA_FIRST_DATE: LocalDate = Object.freeze({ year: 1882, month: 11, day: 12 });
+const UMALQURA_LAST_DATE: LocalDate = Object.freeze({ year: 2174, month: 11, day: 25 });
 const FORMATTER_CAPACITY = 64;
 const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 const EMPTY_EVENTS = Object.freeze([]);
@@ -45,6 +48,12 @@ export function isIntlCalendarSupported(
   }
 }
 
+export function isIntlCalendarDateSupported(calendar: IntlCalendarId, date: LocalDate): boolean {
+  if (calendar !== "islamic-umalqura") return true;
+  return compareLocalDate(date, UMALQURA_FIRST_DATE) >= 0 &&
+    compareLocalDate(date, UMALQURA_LAST_DATE) <= 0;
+}
+
 export function getIntlCalendarDay(
   date: LocalDate,
   locale: string,
@@ -52,6 +61,9 @@ export function getIntlCalendarDay(
 ): CalendarExtensionResult {
   if (!isIntlCalendarSupported(calendar, locale)) {
     throw new RangeError(`Unsupported Intl calendar: ${calendar}`);
+  }
+  if (!isIntlCalendarDateSupported(calendar, date)) {
+    throw new RangeError(`Date outside supported range for ${calendar}`);
   }
 
   const currentDate = toUtcDate(date);
