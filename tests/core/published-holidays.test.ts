@@ -275,6 +275,10 @@ describe("published holiday schedules", () => {
     expect(day("hk", "2027-09-16", "zh-CN").holidays[0]?.name).toBe("中秋节翌日");
     expect(day("hk", "2027-09-16", "zh_MO").holidays[0]?.name).toBe("中秋節翌日");
     expect(day("hk", "2027-09-16", "zh-Hans-MO").holidays[0]?.name).toBe("中秋节翌日");
+    expect(day("hk", "2026-12-26", "zh-CN").holidays[0]?.name).toBe("圣诞节后首个非星期日");
+    expect(day("hk", "2026-12-26", "zh-TW").holidays[0]?.name).toBe("聖誕節後首個非星期日");
+    expect(day("hk", "2027-12-27", "zh-CN").holidays[0]?.name).toBe("圣诞节后首个非星期日");
+    expect(day("hk", "2027-12-27", "zh-TW").holidays[0]?.name).toBe("聖誕節後首個非星期日");
     expect(day("hk", "2027-09-16", "en-x-hant")).toEqual(day("hk", "2027-09-16", "en"));
     expect(day("tw", "2027-09-15", "zh-TW").holidays[0]?.name).toBe("中秋節");
     expect(day("tw", "2027-12-31", "zh-Hant").workday).toEqual({ region: "tw", name: "補假", isWorkday: false });
