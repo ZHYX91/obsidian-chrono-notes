@@ -250,7 +250,11 @@ describe("published holiday schedules", () => {
     expect(day("in", "2026-05-27").holidays).toEqual([]);
     expect(day("in", "2026-05-28").holidays[0]?.name).toBe("Eid al-Adha (Bakrid)");
     expect(day("in", "2027-08-15").holidays.map((h) => h.name)).toEqual(["Independence Day", "Eid-e-Milad"]);
-    expect(day("in", "2026-04-14").holidays[0]?.name).toContain("Ambedkar");
+    // The 9 April DoPT notice declares Ambedkar’s birthday a holiday; the
+    // same-date Vaisakhi / Vishu / Meshadi entry remains restricted in Annexure II.
+    expect(day("in", "2026-04-14").holidays).toEqual([
+      { region: "in", name: "Dr. B. R. Ambedkar’s Birthday" },
+    ]);
     expect(day("vn", "2026-11-24", "vi-VN").holidays[0]?.name).toBe("Ngày Văn hóa Việt Nam");
     expect(day("vn", "2026-07-27", "vi-VN").holidays).toEqual([]);
     expect(day("vn", "2027-07-27", "vi-VN").holidays[0]?.name)

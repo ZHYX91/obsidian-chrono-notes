@@ -3,14 +3,14 @@ import type { HolidaySchedule } from "./schedule";
 export const SOUTH_AND_SOUTHEAST_ASIA = {
   // Gazetted holidays in the central government’s Delhi/New Delhi administrative offices.
   // The 2026 supplements declared Ambedkar’s birthday and moved Eid al-Adha to May 28.
-  // https://mowr.nic.in/core/Circulars/2026/Admin_09-04-2026_1156.pdf
+  // https://www.csir.res.in/sites/default/files/2026-04/birthday-of_dr-b-r-ambedkar.pdf#page=2
   // https://www.pib.gov.in/PressReleasePage.aspx?PRID=2264022
   "in": {
     sources: {
       2026: {
         status: "published",
-        verifiedOn: "2026-11-25",
-        sourceUrl: "https://dda.gov.in/sites/default/files/employee-corner/holidays_2026.pdf",
+        verifiedOn: "2026-12-05",
+        sourceUrl: "https://www.csir.res.in/en/Notification/holidays-be-observed-central-government-offices-during-year-2026-reg",
       },
       2027: {
         status: "published",
