@@ -15,6 +15,7 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 - Improve the contrast of holiday labels and calendar status messages in light and dark themes.
 - Clarify Hong Kong’s Christmas holiday label in Chinese and document the separate notice for India’s 2026 Ambedkar holiday.
 - Show Umm al-Qura dates within ICU’s supported table and document all first-install calendar defaults.
+- Keep the Chinese Hijri era consistent across Obsidian runtimes.
 
 ## 0.10.1
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   clearIntlCalendarFormatterCache,
@@ -77,6 +77,43 @@ describe("Intl calendar extensions", () => {
 
     expect(civil.accessibilityText).toBe("Safar 7, 1448 AH");
     expect(ummAlQura.accessibilityText).toBe("Safar 9, 1448 AH");
+  });
+
+  it.each([
+    ["islamic-civil", "zh-CN", "公元前", "伊斯兰历"],
+    ["islamic-umalqura", "zh-CN", "公元前", "伊斯兰历"],
+    ["islamic-civil", "zh-TW", "AH", "伊斯蘭曆"],
+    ["islamic-umalqura", "zh-TW", null, "伊斯蘭曆"],
+  ] as const)("uses its Chinese calendar name for %s (%s) when Intl supplies era %s", (calendar, locale, era, name) => {
+    const nativeFormat = Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype, "format");
+    if (nativeFormat === undefined) throw new Error("Intl.DateTimeFormat.format descriptor is unavailable");
+    const nativeFormatToParts = Intl.DateTimeFormat.prototype.formatToParts;
+    const parts = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockImplementation(function (
+      this: Intl.DateTimeFormat,
+      date,
+    ) {
+      return nativeFormatToParts.call(this, date).flatMap(part => {
+        if (part.type !== "era") return [part];
+        return era === null ? [] : [{ ...part, value: era }];
+      });
+    });
+    Object.defineProperty(Intl.DateTimeFormat.prototype, "format", {
+      ...nativeFormat,
+      get(this: Intl.DateTimeFormat): Intl.DateTimeFormat["format"] {
+        return (date) => this.formatToParts(date).map(part => part.value).join("");
+      },
+    });
+    try {
+      const last = getIntlCalendarDay({ year: 2174, month: 11, day: 25 }, locale, calendar);
+      expect(last.accessibilityText).toBe(`${name}1600年12月30日`);
+      const first = getIntlCalendarDay({ year: 1882, month: 11, day: 12 }, locale, calendar);
+      expect(first.transition).toBe("year-month");
+      expect(first.dateText).toBe(`${name}1300年1月1日`);
+      expect(first.accessibilityText).toBe(first.dateText);
+    } finally {
+      Object.defineProperty(Intl.DateTimeFormat.prototype, "format", nativeFormat);
+      parts.mockRestore();
+    }
   });
 
   it.each([
