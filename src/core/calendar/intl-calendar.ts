@@ -92,7 +92,8 @@ export function getIntlCalendarDay(
 
 function formatFullDate(date: Date, calendar: IntlCalendarId, locale: string): string {
   const formatter = getFormatter(calendar, locale, "full");
-  if (calendar !== "coptic" && calendar !== "ethiopic") return formatter.format(date);
+  const islamic = calendar === "islamic-civil" || calendar === "islamic-umalqura";
+  if (calendar !== "coptic" && calendar !== "ethiopic" && !islamic) return formatter.format(date);
   const language = calendarLanguageKey(locale);
   if (calendar === "coptic" && date.getTime() < COPTIC_EPOCH) {
     // Some ICU versions leave the pre-epoch era empty while counting years back from one.
@@ -107,9 +108,16 @@ function formatFullDate(date: Date, calendar: IntlCalendarId, locale: string): s
       part.type === "era" && part.value === "AM" ? "للشهداء" : part.value).join("");
   }
   if (language !== "zh-CN" && language !== "zh-TW") return formatter.format(date);
-  // ICU can leave these era names in Latin initials even in a Chinese date.
   const traditional = language === "zh-TW";
-  return formatter.formatToParts(date).map(part => {
+  const parts = formatter.formatToParts(date);
+  if (islamic) {
+    // Some Android ICU builds label the Islamic era as 公元前.
+    const name = traditional ? "伊斯蘭曆" : "伊斯兰历";
+    const bare = parts.filter(part => part.type !== "era").map(part => part.value).join("").trim();
+    return `${name}${bare}`;
+  }
+  // ICU can leave these era names in Latin initials even in a Chinese date.
+  return parts.map(part => {
     if (part.type !== "era") return part.value;
     if (calendar === "coptic" && part.value === "AM") return traditional ? "殉道紀元" : "殉道纪元";
     if (calendar === "ethiopic" && part.value === "AM") return traditional ? "恩典紀元" : "恩典纪元";

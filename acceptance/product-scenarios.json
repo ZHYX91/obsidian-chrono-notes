@@ -388,6 +388,27 @@
       ]
     },
     {
+      "id": "islamic-era-labels",
+      "title": "Chinese Hijri era labels across the Umm al-Qura date limit",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Set Chrono Notes to 简体中文 and select 伊斯兰历（乌姆库拉） and 伊斯兰历（民用） in the two calendar slots. If a calendar is unavailable, record the host and mark the check unverified.",
+        "In Month view, jump to 2174-11-25 and read the selected-date details. Verify that both calendar rows give 1600 年 12 月 30 日 as a Hijri date. Capture the result.",
+        "Jump to 2174-11-26. Verify that the civil calendar still shows 1601 年 1 月 1 日 as a Hijri date and that the Umm al-Qura row is absent. Capture the result."
+      ],
+      "expected": [
+        "The Simplified Chinese details identify the years as Hijri dates without the 公元前 era.",
+        "The civil calendar remains visible after the last supported Umm al-Qura date."
+      ]
+    },
+    {
       "id": "periodic-creation-plan",
       "title": "Confirmed periodic targets remain fixed during settings changes",
       "surfaces": [
