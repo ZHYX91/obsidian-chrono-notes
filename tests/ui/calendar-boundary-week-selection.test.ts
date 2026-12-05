@@ -46,6 +46,7 @@ describe("CalendarApp boundary week selection", () => {
     Object.assign(settings.periodicNotes.weekly, {
       enabled: true,
       pattern: "[Weeks]/GGGG-[W]WW",
+      weekStartDay,
     });
     const noteSnapshot = createNoteIndexSnapshot({}, 1);
     const open = vi.fn(async () => undefined);
@@ -57,6 +58,7 @@ describe("CalendarApp boundary week selection", () => {
       getTranslator: () => createTranslator("en", "en"),
       bindPickerEscape: () => () => undefined,
       onOpenPeriodic: open,
+      onSetupDaily: vi.fn(),
       onSetYearHeatmap: noop,
       onSetStatisticDimension: noop,
       onOpenPath: noop,

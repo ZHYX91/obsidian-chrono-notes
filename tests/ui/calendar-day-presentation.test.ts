@@ -156,15 +156,21 @@ describe("calendar day presentation", () => {
     const cases = [
       {
         date: { year: 2026, month: 2, day: 28 },
-        regions: ["cn", "tw"] as const,
-        expected: ["Mainland China · adjusted workday: Spring Festival", "Taiwan (government offices) · holiday: Peace Memorial Day"],
-        marker: { region: "cn", kind: "work" },
+        regions: ["tw", "cn"] as const,
+        expected: ["Taiwan (government offices) · holiday: Peace Memorial Day", "Mainland China · adjusted workday: Spring Festival"],
+        marker: { region: "tw", kind: "holiday" },
+      },
+      {
+        date: { year: 2026, month: 2, day: 28 },
+        regions: ["sg", "cn"] as const,
+        expected: ["Mainland China · adjusted workday: Spring Festival"],
+        marker: null,
       },
       {
         date: { year: 2027, month: 3, day: 26 },
         regions: ["ca-qc", "de"] as const,
         expected: ["Québec · Possible holiday: Good Friday (employer chooses Good Friday or Easter Monday)", "Germany (nationwide) · holiday: Good Friday"],
-        marker: { region: "de", kind: "holiday" },
+        marker: null,
       },
     ];
     for (const { date, regions, expected, marker } of cases) {

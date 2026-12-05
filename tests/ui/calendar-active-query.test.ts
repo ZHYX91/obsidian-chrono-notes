@@ -20,6 +20,7 @@ const selectors = vi.hoisted(() => ({
     day: number;
   }>) => ({
     noteSnapshotVersion: 1,
+    noteReadiness: "ready" as const,
     icsSnapshotVersion: 1,
     weekStart: { year: 2026, month: 7, day: 13 },
     weekEnd: { year: 2026, month: 7, day: 19 },
@@ -72,10 +73,12 @@ const preview = vi.hoisted(() => ({
   suppress: vi.fn(),
 }));
 
-vi.mock("../../src/features/calendar/month-calendar-query", () => ({
+vi.mock("../../src/features/calendar/month-calendar-query", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/features/calendar/month-calendar-query")>(),
   selectMonthCalendar: selectors.month,
 }));
-vi.mock("../../src/features/calendar/week-calendar-query", () => ({
+vi.mock("../../src/features/calendar/week-calendar-query", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/features/calendar/week-calendar-query")>(),
   selectWeekCalendar: selectors.week,
 }));
 vi.mock("../../src/features/calendar/year-calendar-query", async (importOriginal) => ({
@@ -211,26 +214,31 @@ describe("CalendarApp active query", () => {
     },
   );
 
-  it("synchronizes a Sunday-first boundary week without activating its year-zero file date", async () => {
-    const container = document.createElement("div");
-    document.body.append(container);
-    const root = createRoot(container);
-    const props = createProps(() => () => undefined, () => () => undefined);
-    props.getSettings().weekStartDay = "sunday";
-    try {
-      await act(async () => root.render(createElement(CalendarApp, {
-        ...props, navigationRequest: {
-          date: { year: 0, month: 12, day: 31 }, noteType: "weekly", mode: "sync", revision: 1,
-        },
-      })));
-      const trigger = container.querySelector<HTMLButtonElement>(".chrono-notes-calendar-picker-trigger");
-      expect(trigger?.textContent).toBe("1");
-      await act(async () => trigger?.click());
-      expect(container.querySelector(".chrono-notes-year-picker-grid")).not.toBeNull();
-    } finally {
-      await act(async () => root.unmount());
-    }
-  });
+  it.each(["sunday", "monday"] as const)(
+    "synchronizes a Sunday-based weekly note across the year-zero boundary in a %s-first display",
+    async (displayStart) => {
+      const container = document.createElement("div");
+      document.body.append(container);
+      const root = createRoot(container);
+      const props = createProps(() => () => undefined, () => () => undefined);
+      const settings = props.getSettings();
+      settings.weekStartDay = displayStart;
+      settings.periodicNotes.weekly.weekStartDay = "sunday";
+      try {
+        await act(async () => root.render(createElement(CalendarApp, {
+          ...props, navigationRequest: {
+            date: { year: 0, month: 12, day: 31 }, noteType: "weekly", mode: "sync", revision: 1,
+          },
+        })));
+        const trigger = container.querySelector<HTMLButtonElement>(".chrono-notes-calendar-picker-trigger");
+        expect(trigger?.textContent).toBe("1");
+        await act(async () => trigger?.click());
+        expect(container.querySelector(".chrono-notes-year-picker-grid")).not.toBeNull();
+      } finally {
+        await act(async () => root.unmount());
+      }
+    },
+  );
 
   it.each([
     [{ year: 1, month: 1, day: 1 }, -1],
@@ -832,6 +840,7 @@ function createProps(
     getTranslator: () => createTranslator(settings.locale, "en"),
     bindPickerEscape: () => () => undefined,
     onOpenPeriodic: async () => undefined,
+    onSetupDaily: () => undefined,
     onSetYearHeatmap: async () => undefined,
     onSetStatisticDimension: async () => undefined,
     onOpenPath: async () => undefined,

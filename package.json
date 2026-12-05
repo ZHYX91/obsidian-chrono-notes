@@ -1,6 +1,6 @@
 {
   "name": "obsidian-chrono-notes",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "A calendar workspace for periodic notes, calendar extensions, regional holidays, tasks, and time ranges.",
   "type": "module",
   "main": "dist/main.js",
@@ -33,7 +33,7 @@
     "clean": "node scripts/clean.mjs",
     "clean:deps": "node scripts/clean.mjs --deps",
     "check": "node scripts/check-runtime.mjs && npm run lint && npm run format:check && npm run check:readme-i18n && npm run check:docs-i18n && npm run typecheck && npm run test:coverage && npm run build:bundle && npm run artifact:check && npm run release:validate",
-    "release:check": "npm run check && npm run test:timezones && npm run bench:quick && npm run bench:single-file:large && npm run holiday:check && npm run release:validate-tag",
+    "release:check": "npm run check && npm run test:timezones && npm run bench:quick && npm run bench:single-file:large && npm run release:validate-tag",
     "test:browser": "playwright test --config tests/browser/playwright.config.ts",
     "postinstall": "node scripts/check-shared-tools.mjs && node scripts/prepare-lint-dependencies.mjs",
     "prelint": "node scripts/check-shared-tools.mjs && node scripts/prepare-lint-dependencies.mjs && node scripts/check-lint-dependencies.mjs",

@@ -8,8 +8,8 @@ Chrono Notes bổ sung cho Obsidian một không gian lịch để quản lý gh
 
 **Mở ghi chú hằng ngày đầu tiên** · [Cài đặt](#cài-đặt)
 
-1. Trong cài đặt Chrono Notes, mở **Ghi chú định kỳ**, bật **Ghi chú hằng ngày** rồi nhập `[Daily]/YYYY-MM-DD` vào ô **Mẫu đường dẫn**. Nếu đã có ghi chú hằng ngày, hãy dùng mẫu khớp với thư mục và tên tệp hiện tại.
-2. Chạy lệnh **Mở ghi chú ngày hiện tại** từ bảng lệnh. Kiểm tra đường dẫn rồi xác nhận tạo ghi chú. Nếu ghi chú hôm nay đã có sẵn, lệnh sẽ mở ngay ghi chú đó.
+1. Mở lịch Chrono Notes, chọn một ngày trong chế độ xem tháng rồi chọn **Thiết lập ghi chú hằng ngày** bên dưới lưới lịch. Dùng đường dẫn đề xuất `[Daily]/YYYY-MM-DD` hoặc mẫu đường dẫn của các ghi chú hằng ngày hiện có. Kiểm tra bản xem trước và chọn **Lưu cài đặt ghi chú hằng ngày**.
+2. Chọn **Tạo ghi chú ngày** rồi kiểm tra đường dẫn đích, hoặc chọn **Mở ghi chú ngày** nếu ghi chú đã có.
 
 ## Tính năng
 
@@ -24,7 +24,7 @@ Lịch khi hiển thị trong khung rộng và khung hẹp.
 - Ghi chú ngày, tuần, tháng, quý, năm, thập kỷ và thế kỷ với mẫu tích hợp hoặc Templater.
 - Điều hướng giữa các ghi chú, theo dõi tiến độ công việc, bản đồ nhiệt và ghi chú cho khoảng ngày đã chọn.
 - Hỗ trợ lịch âm Trung Quốc, can chi, lịch Ba Tư, Ethiopia, Do Thái, Ấn Độ, Hồi giáo.
-- Có thể chọn tối đa ba trong số 22 lịch nghỉ lễ theo khu vực. [Phạm vi từng khu vực](../holiday-data.md) Khi lịch ngày lễ chưa đầy đủ, chế độ xem tháng và tuần cho biết năm và khu vực còn thiếu dữ liệu. Các ngày lễ đã ghi nhận vẫn hiển thị.
+- Bạn có thể chọn tối đa ba hệ lịch hoặc nhóm ngày lễ, đồng thời chọn riêng tối đa ba trong số 22 lịch nghỉ lễ theo khu vực. [Phạm vi từng khu vực](../holiday-data.md) Khi lịch ngày lễ chưa đầy đủ, chế độ xem tháng và tuần cho biết năm và khu vực còn thiếu dữ liệu. Các ngày lễ đã ghi nhận vẫn hiển thị.
 - Đọc tệp ICS trên máy ở chế độ chỉ đọc. Có thể thay đổi cách hiển thị thuộc tính ngày mà không sửa giá trị YAML.
 
 ## Yêu cầu và khả năng tương thích
@@ -53,7 +53,7 @@ Lịch chính, bộ chọn tháng và hộp thoại ngày luôn dùng lịch Gre
 
 Để đến thẳng một ngày, chọn **Chuyển đến ngày** trong bảng lệnh rồi nhập ngày dương lịch, chẳng hạn `2026-07-19`.
 
-**Trước khi thêm ICS:** Chrono Notes chỉ đọc tệp cục bộ, không tải lịch đăng ký từ xa và không mở rộng các sự kiện lặp có `RRULE` hoặc `RDATE`. Số sự kiện bỏ qua được báo lại; vì thế lịch phụ thuộc vào lặp lại có thể hiển thị thiếu. Đường dẫn ngoài Vault chỉ dùng được trên máy tính.
+**Trước khi thêm ICS**, lưu ý Chrono Notes hiển thị các sự kiện diễn ra một lần từ tệp cục bộ. Chuỗi sự kiện lặp (`RRULE`, `RDATE`) và các ngoại lệ (`RECURRENCE-ID`) được bỏ qua và đếm. Vì vậy, lịch có nhiều sự kiện lặp có thể hiển thị thiếu. Đường dẫn ngoài Vault chỉ dùng được trên máy tính.
 
 Trong **Phần mở rộng và tích hợp**, bật **Hiển thị sự kiện ICS**. Ở mục **Nguồn ICS cục bộ**, nhập mỗi đường dẫn tệp trên một dòng (ví dụ: `Calendars/team.ics`), rồi chọn **Làm mới ngay**.
 
@@ -115,13 +115,13 @@ Trong mục **Chung**, bấm **Xem hướng dẫn** ở hàng **Hướng dẫn s
 
 Bạn có thể chọn ngôn ngữ, ngày bắt đầu tuần, kiểu hiển thị ngày, đường dẫn và mẫu. Đổi ngôn ngữ dùng trong tên tệp không đổi tên ghi chú đã có; hãy kiểm tra bản xem trước đường dẫn. Có các mục riêng cho giao diện, công việc, thống kê, ghi chú khoảng thời gian và phần mở rộng.
 
-Trong **Chrono Notes → Ghi chú định kỳ**, bạn có thể tắt **Tạo ghi chú định kỳ còn thiếu khi mở liên kết**. Tùy chọn này mặc định bật. Trong chế độ đọc hoặc xem trước trực tiếp, hãy mở liên kết như bình thường. Sửa văn bản liên kết không tạo ghi chú. Nếu Folder Nodes cũng xử lý liên kết chưa có đích, Chrono Notes được ưu tiên với các ghi chú định kỳ khớp mẫu. Tệp đã có vẫn mở như thường. Nếu tệp chưa tồn tại, ghi chú chỉ được tạo khi tên tệp hoặc các phần liên tiếp ở cuối đường dẫn khớp trọn vẹn với đúng một mẫu đang bật. Bí danh vẫn hiển thị như cũ. Obsidian xử lý như thường các loại đã tắt, đường dẫn chưa đủ hoặc không rõ đích và đường dẫn tương đối được ghi rõ.
+Trong **Chrono Notes → Chung → Thao tác khi nhấp trong Obsidian**, bật **Tạo ghi chú định kỳ còn thiếu từ liên kết ngày**. Tùy chọn này mặc định tắt trong Vault mới. Khi nâng cấp, tùy chọn giữ nguyên thiết lập trước đó. Trong chế độ đọc hoặc xem trước trực tiếp, hãy mở liên kết như bình thường. Sửa văn bản liên kết không tạo ghi chú. Nếu Folder Nodes cũng xử lý liên kết chưa có đích, Chrono Notes được ưu tiên với các ghi chú định kỳ khớp mẫu. Tệp đã có vẫn mở như thường. Nếu tệp chưa tồn tại, ghi chú chỉ được tạo khi tên tệp hoặc các phần liên tiếp ở cuối đường dẫn khớp trọn vẹn với đúng một mẫu đang bật. Bí danh vẫn hiển thị như cũ. Obsidian xử lý như thường các loại đã tắt, đường dẫn chưa đủ hoặc không rõ đích và đường dẫn tương đối được ghi rõ.
 
 Với mẫu ghi chú ngày `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, cả `[[2026-11-19|Hôm nay]]` và `[[2026-11-19/2026-11-19]]` đều có thể tạo ghi chú ngày đó. `[[Meetings/2026-11-19]]` vẫn là liên kết thường. `[[2026-11-19#Plan]]` và `[[2026-11-19#^todo]]` tạo ghi chú phù hợp rồi chuyển phần tham chiếu đến tiêu đề hoặc khối cho Obsidian. `[[#Plan]]` trỏ vào ghi chú hiện tại.
 
 ## Giới hạn
 
-- Nguồn ICS chỉ được đọc trên máy; plugin không tự tải lịch đăng ký từ xa. Mặc định mỗi lần làm mới chỉ đọc tối đa 32 nguồn và thông báo những nguồn bị bỏ qua do vượt giới hạn. Sự kiện lặp có `RRULE` hoặc `RDATE` được bỏ qua và báo số lượng.
+- Nguồn ICS chỉ được đọc trên máy; plugin không tự tải lịch đăng ký từ xa. Mặc định mỗi lần làm mới chỉ đọc tối đa 32 nguồn và thông báo những nguồn bị bỏ qua do vượt giới hạn. Chuỗi sự kiện lặp (`RRULE`, `RDATE`) và các ngoại lệ (`RECURRENCE-ID`) được bỏ qua và đếm.
 - Múi giờ được định nghĩa trong tệp có thể dùng các ngày chuyển giờ ghi rõ và một số quy tắc theo năm (`FREQ=YEARLY`). Nếu định nghĩa không hợp lệ, không được hỗ trợ hoặc quá phức tạp, các sự kiện dùng múi giờ đó sẽ bị bỏ qua và được báo lại. Xem quy tắc và giới hạn trong [tài liệu về ngày và múi giờ](../calendar-boundaries.md) bằng tiếng Anh.
 - Không dự đoán lịch nghỉ chưa được công bố chính thức. Lịch bổ sung chỉ thay đổi cách hiển thị; tên ghi chú, điều hướng ngày và ngày của công việc vẫn dùng lịch Gregory. Phần mở rộng mà môi trường không hỗ trợ sẽ được ẩn.
 

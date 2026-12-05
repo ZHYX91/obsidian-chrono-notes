@@ -1,5 +1,6 @@
 import type { App } from "obsidian";
 
+import type { CalendarSelection } from "../../core/calendar/calendar-extension";
 import type { IcsEventIndexSnapshot } from "../../features/calendar/ics-event-index";
 import type {
   NoteIndexDiagnosticsSnapshot,
@@ -33,6 +34,7 @@ export interface SettingsSectionContext {
   readonly host: SettingsHost;
   readonly translator: Translator;
   readonly vaultPathSuggestionCatalog: VaultPathSuggestionCatalog;
+  readonly calendarSelectionReviewDraft: { choices: CalendarSelection[] | null };
   persistSettings(): Promise<void>;
   scheduleSettingsSave(): void;
   flushSettingsSave(): void;

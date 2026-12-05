@@ -7,6 +7,7 @@ export type OperationErrorCode =
   | "templaterIncompatible"
   | "templaterFailed"
   | "targetMissing"
+  | "periodicPathConflict"
   | "icsVaultFileRequired"
   | "icsEmptySource";
 

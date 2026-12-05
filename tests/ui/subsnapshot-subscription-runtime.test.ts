@@ -105,10 +105,12 @@ describe("React sub-snapshot subscriptions", () => {
       contentEl: content,
     });
     const leaf = { view };
+    const requestNoteIndex = vi.fn();
     const manager = new NoteNavbarManager(
       { workspace: { getLeavesOfType: () => [leaf] } } as never,
       {
         noteIndex: noteIndex as unknown as NoteIndex,
+        requestNoteIndex,
         getSettings: () => settings,
         getTranslator: () => createTranslator(settings.locale, "en"),
         openPeriodic: vi.fn(async () => undefined),
@@ -120,6 +122,7 @@ describe("React sub-snapshot subscriptions", () => {
     );
 
     await act(async () => manager.update());
+    expect(requestNoteIndex).toHaveBeenCalledOnce();
     const initialSelectorCalls = selectorSpies.navbar.mock.calls.length;
     expect(initialSelectorCalls).toBeGreaterThan(0);
     expect(noteIndex.listenerCount).toBe(1);

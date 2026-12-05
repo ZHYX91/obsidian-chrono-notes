@@ -1,7 +1,7 @@
-import type { ObservanceGroup } from "../../core/calendar/observance-groups";
 import type {
   CalendarExtensionDay,
   CalendarExtensionEvent,
+  CalendarSelection,
 } from "../../core/calendar/calendar-extension";
 import type { IcsEventOccurrence } from "../../core/calendar/ics-calendar";
 import type {
@@ -11,14 +11,14 @@ import type {
 import {
   formatLocalDateKey,
   type LocalDate,
-  type WeekStartDay,
 } from "../../core/periodic/periodic-date";
 import {
   getHeatmapMetric,
   type HeatmapMetric,
   type StatisticDisplayDimension,
 } from "../../core/statistics/heatmap";
-import type { CalendarExtension, HolidayRegion } from "../../shared/settings";
+import type { PeriodicNotePathResolution } from "../../core/periodic/periodic-note-path";
+import type { HolidayRegion } from "../../shared/settings";
 import type { NoteIndexSnapshot } from "../notes/note-index";
 import {
   selectCalendarDecorations,
@@ -26,18 +26,17 @@ import {
 } from "./calendar-decoration-cache";
 import type { IcsEventIndexSnapshot } from "./ics-event-index";
 import {
-  selectIndexedPeriodicNote,
+  resolveIndexedPeriodicNoteTarget,
+  selectIndexedPeriodicNoteAtTarget,
   type IndexedPeriodicNote,
   type PeriodicNoteRule,
+  type PeriodicNotePathContext,
 } from "./indexed-periodic-note";
 import type { RegionalHolidayProviderDay, RegionalMarker } from "./holiday-region-registry";
 
-export interface CalendarDayQueryOptions {
-  readonly locale: string;
-  readonly weekStartDay: WeekStartDay;
-  readonly calendarExtensions: readonly CalendarExtension[];
+export interface CalendarDayQueryOptions extends PeriodicNotePathContext {
+  readonly calendarExtensions: readonly CalendarSelection[];
   readonly holidayRegions: readonly HolidayRegion[];
-  readonly observances?: readonly ObservanceGroup[];
   readonly heatmap: Readonly<{
     dimension: StatisticDisplayDimension;
     valueStep: number;
@@ -62,26 +61,19 @@ export function selectCalendarDay(
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
   options: CalendarDayQueryOptions,
+  target: PeriodicNotePathResolution = resolveIndexedPeriodicNoteTarget(date, "daily", options, options.daily),
 ): CalendarDay {
-  const indexed = selectIndexedPeriodicNote(
-    date,
-    "daily",
-    noteSnapshot,
-    options,
-    options.daily,
-  );
+  const indexed = selectIndexedPeriodicNoteAtTarget(date, target, noteSnapshot);
   const decorations = options.decorationCache?.get(
     date,
     options.locale,
     options.calendarExtensions,
     options.holidayRegions,
-    options.observances,
   ) ?? selectCalendarDecorations(
     date,
     options.locale,
     options.calendarExtensions,
     options.holidayRegions,
-    options.observances,
   );
   const icsEvents = icsSnapshot.enabled
     ? (icsSnapshot.eventsByDate[formatLocalDateKey(date)] ?? EMPTY_ICS_EVENTS)

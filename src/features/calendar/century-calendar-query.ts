@@ -3,18 +3,16 @@ import {
   getPeriodRange,
   type LocalDate,
   type PeriodRange,
-  type WeekStartDay,
 } from "../../core/periodic/periodic-date";
 import type { NoteIndexSnapshot } from "../notes/note-index";
 import {
   selectIndexedPeriodicNote,
   type IndexedPeriodicNote,
   type PeriodicNoteRule,
+  type PeriodicNotePathContext,
 } from "./indexed-periodic-note";
 
-export interface CenturyCalendarOptions {
-  readonly locale: string;
-  readonly weekStartDay: WeekStartDay;
+export interface CenturyCalendarOptions extends PeriodicNotePathContext {
   readonly yearly: PeriodicNoteRule;
   readonly decadal: PeriodicNoteRule;
   readonly century: PeriodicNoteRule;

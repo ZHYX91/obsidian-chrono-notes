@@ -25,6 +25,8 @@ export function formatCalendarNoteState(
       return t("calendar.noteState.missing");
     case "not-configured":
       return t("calendar.noteState.notConfigured");
+    case "path-conflict":
+      return t("calendar.noteState.pathConflict", { path: errorMessage ?? "" });
   }
 }
 

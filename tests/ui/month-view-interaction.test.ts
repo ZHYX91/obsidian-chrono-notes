@@ -53,6 +53,30 @@ describe("MonthView interactions", () => {
     setReactActEnvironment(false);
   });
 
+  it.each([
+    ["not-configured", "Set up daily notes"],
+    ["path-conflict", "Set up daily notes"],
+    ["missing", "Create daily note"],
+    ["has-body", "Open daily note"],
+    ["indexing", "Open or create daily note"],
+  ] as const)("offers the selected day's action while the daily note is %s", async (noteState, label) => {
+    const onSetupDaily = vi.fn();
+    const onOpenPeriodic = vi.fn(async () => undefined);
+    const day = { ...monthDay(AUGUST_1, true), noteState };
+    await renderView(monthQuery(2026, 8, [day]), AUGUST_1, { onSetupDaily, onOpenPeriodic });
+    const action = container.querySelector<HTMLButtonElement>(".chrono-notes-selected-day-details button");
+    expect(action?.textContent).toBe(label);
+    if (action === null) throw new Error("Expected a selected-day action");
+    await dispatch(action, new MouseEvent("click", { bubbles: true }));
+    if (noteState === "not-configured" || noteState === "path-conflict") {
+      expect(onSetupDaily).toHaveBeenCalledWith(AUGUST_1);
+      expect(onOpenPeriodic).not.toHaveBeenCalled();
+    } else {
+      expect(onSetupDaily).not.toHaveBeenCalled();
+      expect(onOpenPeriodic).toHaveBeenCalledWith(AUGUST_1, "daily", "default");
+    }
+  });
+
   it("moves across a month through onMoveSelection and restores focus after rerender", async () => {
     const onMoveSelection = vi.fn<(date: LocalDate) => void>();
 
@@ -525,6 +549,7 @@ describe("MonthView interactions", () => {
       onSelect: () => undefined,
       onMoveSelection: () => undefined,
       onOpenPeriodic: async () => undefined,
+      onSetupDaily: () => undefined,
       onOpenPath: async () => undefined,
       onCreateRange: () => undefined,
       onOpenDateContextMenu: () => undefined,

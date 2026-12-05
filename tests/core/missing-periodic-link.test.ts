@@ -56,6 +56,22 @@ describe("missing periodic link targets", () => {
     expect(matchMissingPeriodicLink(link, [{ ...monthly, enabled: false }], options)).toBeNull();
   });
 
+  it("reports a shared configured destination without falling back to a normal missing match", () => {
+    const note = { ...daily, pattern: "[Notes]/YYYY-MM-DD" };
+    const monthly = { ...note, noteType: "monthly" } as const;
+    expect(matchMissingPeriodicLink("Notes/2026-11-01", [note, monthly], options))
+      .toEqual({ conflict: true, path: "Notes/2026-11-01.md" });
+    expect(matchMissingPeriodicLink("2026-11-02", [note, monthly], options))
+      .toEqual({ noteType: "daily", date: { ...date, day: 2 }, path: "Notes/2026-11-02.md" });
+  });
+
+  it("leaves a short link to several folders native even if one path is shared", () => {
+    const note = { ...daily, pattern: "[Notes]/YYYY-MM-DD" };
+    const monthly = { ...note, noteType: "monthly" } as const;
+    const weekly = { ...note, noteType: "weekly", pattern: "[Weeks]/YYYY-MM-DD" } as const;
+    expect(matchMissingPeriodicLink("2026-06-01", [note, monthly, weekly], options)).toBeNull();
+  });
+
   it.each<PeriodicNotePathRule & { link: string; path: string }>([
     { noteType: "weekly", pattern: "[Weeks]/GGGG-[W]WW", link: "2025-W01", path: "Weeks/2025-W01.md" },
     { noteType: "monthly", pattern: "[Archive/Months]/YYYY-MMMM", pathLocale: "fr",
@@ -69,6 +85,8 @@ describe("missing periodic link targets", () => {
       ...options, weekStartDay: "sunday",
     });
     expect(match?.path).toBe(rule.path);
-    if (rule.noteType === "weekly") expect(match?.date).toEqual({ year: 2024, month: 12, day: 29 });
+    if (rule.noteType === "weekly") {
+      expect(match).toMatchObject({ date: { year: 2024, month: 12, day: 29 } });
+    }
   });
 });

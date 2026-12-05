@@ -5,6 +5,32 @@ import { PeriodicNoteCommands } from "../../src/features/periodic/periodic-note-
 import { createDefaultSettings } from "../../src/shared/settings";
 
 describe("periodic note command identity boundary", () => {
+  it("reports a path shared by daily and monthly notes before Vault operations", async () => {
+    const files = {
+      exists: vi.fn(() => true),
+      create: vi.fn(async () => ({ identity: {}, initialContent: "", path: "unused.md" })),
+      finalize: vi.fn(async () => undefined),
+    };
+    const templates = { prepare: vi.fn(async () => ({ initialContent: "" })) };
+    const workspace = { open: vi.fn(async () => undefined) };
+    const { periodicNotes } = createDefaultSettings();
+    const config = { enabled: true, pattern: "[Notes]/YYYY-MM-DD", templatePath: "" };
+    periodicNotes.daily = { ...config };
+    periodicNotes.monthly = { ...config };
+    await expect(new PeriodicNoteCommands(
+      new TemplatedNoteCreator(files, templates), workspace,
+    ).openOrCreate({
+      date: { year: 2026, month: 11, day: 1 }, noteType: "daily",
+    }, {
+      locale: "en", weekStartDay: "monday", periodicNotes, templateEngine: "builtin",
+    })).rejects.toMatchObject({
+      details: { code: "periodicPathConflict", path: "Notes/2026-11-01.md" },
+    });
+    expect(files.exists).not.toHaveBeenCalled();
+    expect(files.create).not.toHaveBeenCalled();
+    expect(workspace.open).not.toHaveBeenCalled();
+  });
+
   it("does not open or create a shared monthly path on behalf of a daily note", async () => {
     const files = {
       exists: vi.fn(() => true),

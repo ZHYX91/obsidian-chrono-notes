@@ -7,11 +7,12 @@ export const CALENDAR_EXTENSION_IDS = [
   "japanese-era", "french-republican", "chol-qij", "indian-panchanga",
 ] as const;
 export type CalendarExtensionId = typeof CALENDAR_EXTENSION_IDS[number];
+export type CalendarSelection = CalendarExtensionId | ObservanceGroup;
 export type CalendarExtensionEventKind = "festival" | "solar-term";
 export type CalendarExtensionTransition = "month" | "year-month";
 
 export interface CalendarExtensionEventSource {
-  readonly id: CalendarExtensionId | ObservanceGroup;
+  readonly id: CalendarSelection;
   readonly transitionTime: string | null;
 }
 
@@ -42,7 +43,7 @@ export function createCalendarExtensionEvent(
   id: string,
   kind: CalendarExtensionEventKind,
   text: string,
-  sourceId: CalendarExtensionId | ObservanceGroup,
+  sourceId: CalendarSelection,
   transitionTime: string | null = null,
 ): CalendarExtensionEvent {
   return Object.freeze({

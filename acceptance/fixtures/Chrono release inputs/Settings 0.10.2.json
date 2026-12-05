@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 21,
+  "locale": "zh-CN",
+  "weekStartDay": "sunday",
+  "calendarExtensions": ["chinese-lunar", "japanese-lunisolar"],
+  "observances": ["western", "orthodox", "nowruz"],
+  "holidayRegions": ["tw", "cn"],
+  "propertyDateDisplayFormat": "dmy-slash",
+  "interceptPropertyDateClicks": true,
+  "createMissingPeriodicNotesFromLinks": true,
+  "firstUseGuideSeen": true,
+  "confirmPeriodicNoteCreation": true,
+  "periodicNotes": {
+    "daily": {
+      "enabled": true,
+      "pattern": "[Daily]/YYYY-MM-DD",
+      "templatePath": "Templates/Periodic.md",
+      "pathLocale": "en"
+    },
+    "weekly": {
+      "enabled": true,
+      "pattern": "[Weekly]/GGGG-[W]WW",
+      "templatePath": "Templates/Periodic.md",
+      "pathLocale": "en"
+    }
+  }
+}

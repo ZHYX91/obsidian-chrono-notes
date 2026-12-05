@@ -2,11 +2,12 @@ import { DateTime } from "luxon";
 
 import { toDateTime, type LocalDate } from "../periodic/periodic-date";
 
-type NoteIntervalErrorReason =
-  | "missing-boundary"
-  | "invalid-type"
-  | "invalid-value"
-  | "reversed-range";
+type NoteIntervalField = "start" | "end";
+
+export type NoteIntervalIssue =
+  | Readonly<{ reason: "missing-boundary"; field: NoteIntervalField | "both" }>
+  | Readonly<{ reason: "invalid-type" | "invalid-value"; field: NoteIntervalField }>
+  | Readonly<{ reason: "reversed-range"; field: "both" }>;
 
 export interface NoteIntervalBoundary {
   readonly value: string;
@@ -25,11 +26,10 @@ export interface NoteInterval {
 
 export type NoteIntervalRecognition = "explicit" | "unmarked";
 
-export interface NoteIntervalParseFailure {
-  readonly name: "NoteIntervalError";
-  readonly reason: NoteIntervalErrorReason;
-  readonly message: string;
-}
+export type NoteIntervalParseFailure = NoteIntervalIssue & Readonly<{
+  name: "NoteIntervalError";
+  message: string;
+}>;
 
 export interface ParsedNoteInterval {
   readonly value: NoteInterval | null;
@@ -58,11 +58,10 @@ export function parseNoteInterval(
   const hasEnd = Object.hasOwn(frontmatter, "end");
   if (!hasStart && !hasEnd && !hasChronoNotes) return EMPTY_RESULT;
   if (!hasStart || !hasEnd) {
-    const missing = !hasStart && !hasEnd
-      ? "start and end"
-      : hasStart ? "end" : "start";
+    const field = !hasStart && !hasEnd ? "both" : hasStart ? "end" : "start";
+    const missing = field === "both" ? "start and end" : field;
     return failure(
-      "missing-boundary",
+      { reason: "missing-boundary", field },
       `Interval frontmatter requires both start and end properties; missing ${missing}`,
     );
   }
@@ -77,7 +76,10 @@ export function parseNoteInterval(
     "days",
   ).days;
   if (calendarOrder < 0 || start.value.epochMillis > end.value.epochMillis) {
-    return failure("reversed-range", "Interval start must not be later than end");
+    return failure(
+      { reason: "reversed-range", field: "both" },
+      "Interval start must not be later than end",
+    );
   }
 
   return Object.freeze({
@@ -93,30 +95,31 @@ export function parseNoteInterval(
 
 function parseBoundary(
   input: unknown,
-  property: "start" | "end",
+  property: NoteIntervalField,
 ): Readonly<
   | { value: NoteIntervalBoundary }
   | { error: ParsedNoteInterval }
 > {
   if (typeof input !== "string") {
-    return { error: failure("invalid-type", `Interval ${property} must be an ISO string`) };
+    return { error: invalidBoundary("invalid-type", property, `Interval ${property} must be an ISO string`) };
   }
   const value = input.trim();
   if (value.length === 0) {
-    return { error: failure("invalid-value", `Interval ${property} must not be empty`) };
+    return { error: invalidBoundary("invalid-value", property, `Interval ${property} must not be empty`) };
   }
   const hasTime = COMPLETE_DATE_TIME_PATTERN.test(value);
   if (!COMPLETE_DATE_PATTERN.test(value) && !hasTime) {
     return {
-      error: failure(
+      error: invalidBoundary(
         "invalid-value",
+        property,
         `Interval ${property} must be a complete ISO calendar date or date-time`,
       ),
     };
   }
   const parsed = DateTime.fromISO(value, { zone: "UTC", setZone: true });
   if (!parsed.isValid) {
-    return { error: failure("invalid-value", `Interval ${property} is not a valid ISO value`) };
+    return { error: invalidBoundary("invalid-value", property, `Interval ${property} is not a valid ISO value`) };
   }
   const date = Object.freeze({
     year: parsed.year,
@@ -134,12 +137,17 @@ function parseBoundary(
   });
 }
 
-function failure(
-  reason: NoteIntervalErrorReason,
+function invalidBoundary(
+  reason: "invalid-type" | "invalid-value",
+  field: NoteIntervalField,
   message: string,
 ): ParsedNoteInterval {
+  return failure({ reason, field }, message);
+}
+
+function failure(issue: NoteIntervalIssue, message: string): ParsedNoteInterval {
   return Object.freeze({
     value: null,
-    error: Object.freeze({ name: "NoteIntervalError", reason, message }),
+    error: Object.freeze({ name: "NoteIntervalError", ...issue, message }),
   });
 }

@@ -6,8 +6,8 @@ Chrono Notes adds a calendar to Obsidian for daily, weekly, and other periodic n
 
 **Open your first daily note** · [Installation](#installation)
 
-1. In Chrono Notes settings, go to **Periodic notes**, enable **Daily notes**, and enter `[Daily]/YYYY-MM-DD` in **Path pattern**. If you already keep daily notes, use the pattern that matches their folder and filenames.
-2. Run **Open current daily note** from the command palette. Check the path in the confirmation and create the note. If today's note already exists, it opens directly.
+1. Open the Chrono Notes calendar, select a date in Month view, and choose **Set up daily notes** below the grid. Use the suggested `[Daily]/YYYY-MM-DD` or enter the pattern of your existing daily notes. Review the preview and choose **Save daily note settings**.
+2. Choose **Create daily note** and review the destination before creating it, or choose **Open daily note** to open an existing note.
 
 ## Features
 
@@ -55,7 +55,7 @@ The main calendar, month selectors, and date dialogs always use the Gregorian ca
 
 To go directly to a day, run **Jump to date** from the command palette and enter a Gregorian date, for example `2026-07-19`.
 
-**Before adding ICS events:** Chrono Notes reads local calendar files, not remote subscriptions, and does not expand `RRULE` or `RDATE` recurring events. Skipped events are counted, so a calendar relying on recurrence may look incomplete. A source path outside the Vault is desktop-only.
+**Before adding ICS events**　Chrono Notes displays one-off events from local calendar files. It skips recurring series (`RRULE` and `RDATE`) and their exceptions (`RECURRENCE-ID`). Settings show the skipped count. A source path outside the Vault is desktop-only.
 
 In **Extensions & integrations**, turn on **Show ICS events**. Under **Local ICS sources**, enter one file path per line (for example, `Calendars/team.ics`), then choose **Refresh now**.
 
@@ -114,13 +114,13 @@ In **General**, select **View guide** in the **User guide** row. To report a pro
 
 Settings cover periodic-note paths and templates, calendar and holiday extensions, task and statistics display, local ICS sources, time-range notes, and Obsidian Date and Date & time property display. Plugin settings are stored in `data.json`; note content and properties remain in the Vault.
 
-In **Chrono Notes → Periodic notes**, **Create missing periodic notes from links** is on by default. In Reading view or Live Preview, follow the link using the normal Obsidian gesture. Editing the link text does not create a note. When Folder Nodes also handles missing links, Chrono Notes takes priority for matching periodic notes. Existing files open normally. A link to a missing file creates a periodic note only when its name or its final, consecutive path segments identify exactly one enabled pattern. Aliases keep their display text. Disabled types, incomplete or ambiguous paths and explicit relative paths follow Obsidian’s normal behavior.
+In **Chrono Notes → General → Obsidian click actions**, enable **Create missing periodic notes from date links**. New Vaults start with this option off, and upgrades keep the previous behavior. In Reading view or Live Preview, follow the link using the normal Obsidian gesture. Editing the link text does not create a note. When Folder Nodes also handles missing links, Chrono Notes takes priority for matching periodic notes. Existing files open normally. A link to a missing file creates a periodic note only when its name or its final, consecutive path segments identify exactly one enabled pattern. Aliases keep their display text. Disabled types, incomplete or ambiguous paths and explicit relative paths follow Obsidian’s normal behavior.
 
 With the daily pattern `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, `[[2026-11-19|Today]]` and `[[2026-11-19/2026-11-19]]` can create the daily note. `[[Meetings/2026-11-19]]` stays a regular link. `[[2026-11-19#Plan]]` and `[[2026-11-19#^todo]]` create the matching note and pass the heading or block reference to Obsidian. `[[#Plan]]` points inside the current note.
 
 ## Limitations
 
-- ICS sources are local read-only files; remote calendar subscriptions are not fetched directly. One refresh reads at most 32 configured sources by default and reports any excess sources as omitted. Recurring `RRULE`/`RDATE` events are currently skipped and counted instead of being expanded. Events with invalid or unsupported time-zone definitions are also skipped and reported. [Supported ICS time zones](https://github.com/ZHYX91/obsidian-chrono-notes/blob/main/docs/calendar-boundaries.md)
+- ICS sources are local read-only files. One refresh reads at most 32 configured sources by default and reports any excess sources as omitted. Recurring events, including exceptions, and events with invalid or unsupported time-zone definitions are skipped and counted. [ICS event and time-zone support](https://github.com/ZHYX91/obsidian-chrono-notes/blob/main/docs/calendar-boundaries.md)
 - Month and Week show the year and affected regions when the plugin has an incomplete holiday schedule. Individual holiday records remain visible.
 - Calendar extensions change the display only. Note names, date navigation, and task dates still use the Gregorian calendar. Extensions that Obsidian's runtime cannot provide are hidden.
 - Mobile interactions and layouts can vary with the Obsidian app, device, and input method.

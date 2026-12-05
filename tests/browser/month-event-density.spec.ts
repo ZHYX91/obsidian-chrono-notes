@@ -11,6 +11,38 @@ const longTitles = [
   "مراجعة جميع قرارات المشروع مع الفريق قبل الموعد النهائي",
 ];
 
+test("shows three calendar dates when wide and preserves the third in narrow day details", async ({ page }) => {
+  await page.setContent(fixture.html);
+  await page.addStyleTag({ content: "body{margin:0} #calendar-fixture{padding:0;border:0;height:auto}" });
+  await page.addScriptTag({ content: fixture.script });
+  await page.evaluate(() => window.mountChronoCalendar("en", 360, {
+    configure: (settings) => { settings.calendarExtensions = ["chinese-lunar", "julian", "japanese-lunisolar"]; },
+  }));
+
+  const selected = page.locator(".chrono-notes-day.is-selected");
+  const dates = selected.locator(".chrono-notes-calendar-extension:visible");
+  const details = page.locator(".chrono-notes-selected-day-details");
+  await selected.focus();
+  for (const [width, expected] of [[360, 2], [640, 2], [840, 3], [360, 2]] as const) {
+    await page.locator("#calendar-fixture").evaluate((element, width) => { element.style.width = `${width}px`; }, width);
+    await expect(dates).toHaveCount(expected);
+    await expect(selected).toHaveAccessibleName(/Japanese/);
+    await expect(details).toContainText(/Japanese/);
+    await expect(selected).toBeFocused();
+    const bounds = await selected.evaluate((day) => {
+      const full = day.getBoundingClientRect();
+      const items = [...day.querySelectorAll(".chrono-notes-calendar-extension")];
+      return items.filter((item) => getComputedStyle(item).display !== "none").map((item) => {
+        const bounds = item.getBoundingClientRect();
+        return { top: bounds.top, fits: bounds.left >= full.left && bounds.right <= full.right };
+      });
+    });
+    expect(bounds.every(({ fits }) => fits)).toBe(true);
+    if (width < 460) expect(bounds[1]!.top).toBeGreaterThan(bounds[0]!.top);
+    else expect(new Set(bounds.map(({ top }) => top)).size).toBe(1);
+  }
+});
+
 for (const locale of ["en", "ar"] as const) {
   for (const count of [1, 2, 3, 4]) {
     test(`retains ${count} events and focus across 559 to 560 and back in ${locale}`, async ({ page }) => {

@@ -1,16 +1,19 @@
-import type { ObservanceGroup } from "../../core/calendar/observance-groups";
+import type { CalendarSelection } from "../../core/calendar/calendar-extension";
 import { normalizeIntervalNoteFolder } from "../../core/note/interval-note-spec";
-import { getCalendarWeekIdentity } from "../../core/periodic/calendar-week";
+import {
+  getCalendarWeekIdentity,
+  getCalendarWeekNoteAnchor,
+  type CalendarWeek,
+} from "../../core/periodic/calendar-week";
+import type { PeriodicNotePathResolution } from "../../core/periodic/periodic-note-path";
 import {
   compareLocalDate,
   formatLocalDateKey,
   getPeriodAnchor,
   shiftPeriod,
   type LocalDate,
-  type WeekStartDay,
 } from "../../core/periodic/periodic-date";
-import type { RangeNoteSettings } from "../../shared/settings";
-import type { CalendarExtension, HolidayRegion } from "../../shared/settings";
+import type { HolidayRegion, RangeNoteSettings } from "../../shared/settings";
 import {
   selectIntervalNotes,
   selectIntervalWeekData,
@@ -25,21 +28,20 @@ import { selectCalendarDay, type CalendarDay } from "./calendar-day-query";
 import type { CalendarDecorationCache } from "./calendar-decoration-cache";
 import type { IcsEventIndexSnapshot } from "./ics-event-index";
 import {
-  selectIndexedPeriodicNote,
+  resolveIndexedPeriodicNoteTarget,
+  selectIndexedPeriodicNoteAtTarget,
   type IndexedPeriodicNote,
   type PeriodicNoteRule,
+  type PeriodicNotePathContext,
 } from "./indexed-periodic-note";
 
 export type WeekTaskDateKind = TaskDateKind;
 export type WeekTaskOverdue = "none" | "warning" | "severe";
 
-export interface WeekCalendarQueryOptions {
-  readonly locale: string;
-  readonly weekStartDay: WeekStartDay;
+export interface WeekCalendarQueryOptions extends PeriodicNotePathContext {
   readonly today: LocalDate;
-  readonly calendarExtensions: readonly CalendarExtension[];
+  readonly calendarExtensions: readonly CalendarSelection[];
   readonly holidayRegions: readonly HolidayRegion[];
-  readonly observances?: readonly ObservanceGroup[];
   readonly daily: PeriodicNoteRule;
   readonly weekly: PeriodicNoteRule;
   readonly rangeNotes: Readonly<RangeNoteSettings>;
@@ -56,6 +58,7 @@ interface WeekTaskOccurrence {
 
 export interface WeekCalendarQuery {
   readonly noteSnapshotVersion: number;
+  readonly noteReadiness: NoteIndexSnapshot["readiness"];
   readonly icsSnapshotVersion: number;
   readonly weekStart: LocalDate;
   readonly weekEnd: LocalDate;
@@ -69,36 +72,49 @@ export interface WeekCalendarQuery {
   readonly intervals: IntervalWeekData;
 }
 
+export interface WeekCalendarLayout extends CalendarWeek {
+  readonly weeklyNoteDate: LocalDate;
+  readonly weeklyTarget: PeriodicNotePathResolution;
+  readonly days: readonly Readonly<{ date: LocalDate; target: PeriodicNotePathResolution }>[];
+}
+
+export function buildWeekCalendarLayout(
+  selectedDate: LocalDate,
+  options: WeekCalendarQueryOptions,
+): WeekCalendarLayout {
+  const start = getPeriodAnchor(selectedDate, "weekly", options.weekStartDay);
+  const end = shiftPeriod(start, "daily", 6, options.weekStartDay);
+  const weeklyNoteDate = getCalendarWeekNoteAnchor(
+    start, options.weekStartDay, options.weekly.weekStartDay ?? options.weekStartDay,
+  );
+  return Object.freeze({
+    ...getCalendarWeekIdentity(start, options.weekStartDay),
+    start,
+    end,
+    weeklyNoteDate,
+    weeklyTarget: resolveIndexedPeriodicNoteTarget(weeklyNoteDate, "weekly", options, options.weekly),
+    days: Object.freeze(Array.from({ length: 7 }, (_, index) => {
+      const date = shiftPeriod(start, "daily", index, options.weekStartDay);
+      return Object.freeze({
+        date, target: resolveIndexedPeriodicNoteTarget(date, "daily", options, options.daily),
+      });
+    })),
+  });
+}
+
 export function selectWeekCalendar(
   selectedDate: LocalDate,
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
   options: WeekCalendarQueryOptions,
   previousTasks?: WeekCalendarQuery["tasks"],
+  layout = buildWeekCalendarLayout(selectedDate, options),
 ): WeekCalendarQuery {
-  const weekStart = getPeriodAnchor(
-    selectedDate,
-    "weekly",
-    options.weekStartDay,
-  );
-  const weekEnd = shiftPeriod(weekStart, "daily", 6, options.weekStartDay);
-  const weekIdentity = getCalendarWeekIdentity(weekStart, options.weekStartDay);
-  const days = Object.freeze(
-    Array.from({ length: 7 }, (_, index) => {
-      const date = shiftPeriod(weekStart, "daily", index, options.weekStartDay);
-      return selectCalendarDay(date, noteSnapshot, icsSnapshot, {
-        ...options,
-        heatmap: null,
-      });
-    }),
-  );
-  const weeklyNote = selectIndexedPeriodicNote(
-    weekStart,
-    "weekly",
-    noteSnapshot,
-    options,
-    options.weekly,
-  );
+  const { start: weekStart, end: weekEnd } = layout;
+  const dayOptions = { ...options, heatmap: null };
+  const days = Object.freeze(layout.days.map(({ date, target }) =>
+    selectCalendarDay(date, noteSnapshot, icsSnapshot, dayOptions, target)));
+  const weeklyNote = selectIndexedPeriodicNoteAtTarget(layout.weeklyNoteDate, layout.weeklyTarget, noteSnapshot);
   const intervals = options.rangeNotes.showInCalendar
     ? selectIntervalWeekData(
         selectIntervalNotes(noteSnapshot, options.rangeNotes).items,
@@ -109,11 +125,12 @@ export function selectWeekCalendar(
 
   return Object.freeze({
     noteSnapshotVersion: noteSnapshot.version,
+    noteReadiness: noteSnapshot.readiness,
     icsSnapshotVersion: icsSnapshot.contentVersion,
     weekStart,
     weekEnd,
-    weekNumber: weekIdentity.weekNumber,
-    weekYear: weekIdentity.weekYear,
+    weekNumber: layout.weekNumber,
+    weekYear: layout.weekYear,
     days,
     weeklyNote,
     tasks: previousTasks ?? selectWeekTasks(noteSnapshot, weekStart, options.today),

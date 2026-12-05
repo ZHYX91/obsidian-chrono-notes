@@ -1,5 +1,5 @@
 import { HOLIDAY_REGIONS, type RegionalHolidayRegion } from "../core/calendar/regional-holidays";
-import { isObservanceGroup, type ObservanceGroup } from "../core/calendar/observance-groups";
+import { isObservanceGroup } from "../core/calendar/observance-groups";
 import {
   PERIODIC_NOTE_TYPES,
   type PeriodicNoteType,
@@ -7,7 +7,11 @@ import {
 } from "../core/periodic/periodic-date";
 import { migrateLuxonDateFormatToMoment } from "../core/periodic/moment-format";
 import type { StatisticDisplayDimension } from "../core/statistics/heatmap";
-import { CALENDAR_EXTENSION_IDS, type CalendarExtensionId } from "../core/calendar/calendar-extension";
+import {
+  CALENDAR_EXTENSION_IDS,
+  type CalendarExtensionId,
+  type CalendarSelection,
+} from "../core/calendar/calendar-extension";
 import {
   isPropertyDateDisplayFormat,
   isPropertyTimeDisplayFormat,
@@ -25,7 +29,8 @@ export type {
   PropertyTimeDisplayFormat,
 } from "../core/properties/property-date-display";
 
-export const SETTINGS_SCHEMA_VERSION = 21;
+export const SETTINGS_SCHEMA_VERSION = 22;
+export const MAX_CALENDAR_SELECTIONS = 3;
 
 export type PluginLocale =
   | "auto"
@@ -46,7 +51,6 @@ export type PluginLocale =
   | "ko-KR"
   | "vi-VN";
 export type FixedPluginLocale = Exclude<PluginLocale, "auto">;
-export type CalendarExtension = CalendarExtensionId;
 export type HolidayRegion = RegionalHolidayRegion;
 export type QuarterNameMode = "number" | "chinese";
 export type FontSizeMode = "follow-obsidian" | "follow-widget" | "immutable";
@@ -60,6 +64,8 @@ export interface PeriodicNoteSettings {
   templatePath: string;
   /** Absent means the canonical English filename locale. */
   pathLocale?: FixedPluginLocale | undefined;
+  /** Set for the weekly rule; independent of calendar column order. */
+  weekStartDay?: WeekStartDay;
 }
 
 export interface RangeNoteSettings {
@@ -81,9 +87,9 @@ export interface ChronoNotesSettings {
   schemaVersion: number;
   locale: PluginLocale;
   weekStartDay: WeekStartDay;
-  calendarExtensions: CalendarExtension[];
+  calendarExtensions: CalendarSelection[];
+  calendarSelectionNeedsReview: boolean;
   holidayRegions: HolidayRegion[];
-  observances: ObservanceGroup[];
   showNoteIndicators: boolean;
   quarterNameMode: QuarterNameMode;
   fontSizeMode: FontSizeMode;
@@ -115,8 +121,8 @@ const DEFAULT_SETTINGS: Readonly<ChronoNotesSettings> = {
   schemaVersion: SETTINGS_SCHEMA_VERSION,
   locale: "auto",
   weekStartDay: "monday",
-  observances: [],
   calendarExtensions: [],
+  calendarSelectionNeedsReview: false,
   holidayRegions: [],
   showNoteIndicators: true,
   quarterNameMode: "number",
@@ -127,7 +133,7 @@ const DEFAULT_SETTINGS: Readonly<ChronoNotesSettings> = {
   propertyTimeDisplayFormat: "system",
   propertyDateCustomFormat: "YYYY-MM-DD dddd",
   propertyTimeCustomFormat: "HH:mm",
-  interceptPropertyDateClicks: true,
+  interceptPropertyDateClicks: false,
   showHoverPreview: true,
   showNoteNavbar: true,
   relatedIntervalNotesCollapsed: false,
@@ -136,7 +142,7 @@ const DEFAULT_SETTINGS: Readonly<ChronoNotesSettings> = {
   statisticValueStep: 200,
   yearViewHeatmap: false,
   confirmPeriodicNoteCreation: true,
-  createMissingPeriodicNotesFromLinks: true,
+  createMissingPeriodicNotesFromLinks: false,
   confirmIntervalNoteCreation: true,
   cascadeLargerNotes: true,
   templateEngine: "builtin",
@@ -148,7 +154,6 @@ const DEFAULT_SETTINGS: Readonly<ChronoNotesSettings> = {
 export function createDefaultSettings(): ChronoNotesSettings {
   return {
     ...DEFAULT_SETTINGS,
-    observances: [...DEFAULT_SETTINGS.observances],
     calendarExtensions: [...DEFAULT_SETTINGS.calendarExtensions],
     holidayRegions: [...DEFAULT_SETTINGS.holidayRegions],
     periodicNotes: clonePeriodicNotes(DEFAULT_SETTINGS.periodicNotes),
@@ -199,7 +204,7 @@ const SETTINGS_MIGRATIONS: Readonly<Record<number, SettingsMigration>> = {
     todoAnnotationMode: "hole",
   }),
   12: (settings) => addSettingsFields(settings, 13, {
-    interceptPropertyDateClicks: DEFAULT_SETTINGS.interceptPropertyDateClicks,
+    interceptPropertyDateClicks: true,
   }),
   13: (settings) => addSettingsFields(settings, 14, {
     showNoteIndicators: DEFAULT_SETTINGS.showNoteIndicators,
@@ -241,7 +246,7 @@ const SETTINGS_MIGRATIONS: Readonly<Record<number, SettingsMigration>> = {
   }),
   18: (settings) => addSettingsFields(settings, 19, {}),
   19: (settings) => addSettingsFields(settings, 20, {
-    createMissingPeriodicNotesFromLinks: DEFAULT_SETTINGS.createMissingPeriodicNotesFromLinks,
+    createMissingPeriodicNotesFromLinks: true,
   }),
   // Missing or malformed selections used these effective defaults before schema 21.
   // Existing arrays, including an explicit empty selection, keep their exact order.
@@ -252,6 +257,24 @@ const SETTINGS_MIGRATIONS: Readonly<Record<number, SettingsMigration>> = {
       ? settings.calendarExtensions : ["chinese-lunar"],
     holidayRegions: Array.isArray(settings.holidayRegions) ? settings.holidayRegions : ["cn", "sg"],
   }),
+  21: (settings) => {
+    const calendarExtensions = [
+      ...normalizeEnumList(settings.calendarExtensions, isCalendarExtension, []).slice(0, 2),
+      ...normalizeEnumList(settings.observances, isObservanceGroup, []),
+    ];
+    const migrated: RawSettings = {
+      ...settings,
+      schemaVersion: 22,
+      calendarExtensions,
+      calendarSelectionNeedsReview: calendarExtensions.length > MAX_CALENDAR_SELECTIONS,
+      periodicNotes: migrateWeeklyNoteConvention(settings),
+      // Before schema 22 these integrations were effective unless explicitly disabled.
+      interceptPropertyDateClicks: settings.interceptPropertyDateClicks !== false,
+      createMissingPeriodicNotesFromLinks: settings.createMissingPeriodicNotesFromLinks !== false,
+    };
+    delete migrated.observances;
+    return migrated;
+  },
 };
 
 export function migrateSettings(
@@ -296,18 +319,23 @@ export function normalizeSettings(value: unknown): ChronoNotesSettings {
   if (!isRecord(value)) return defaults;
 
   const configuredLocale = isPluginLocale(value.locale) ? value.locale : defaults.locale;
+  const calendarExtensions = normalizeEnumList(
+    value.calendarExtensions,
+    isCalendarSelection,
+    defaults.calendarExtensions,
+  );
+  const calendarSelectionNeedsReview = value.calendarSelectionNeedsReview === true &&
+    calendarExtensions.length > MAX_CALENDAR_SELECTIONS;
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     locale: configuredLocale,
     weekStartDay: isWeekStartDay(value.weekStartDay)
       ? value.weekStartDay
       : defaults.weekStartDay,
-    calendarExtensions: normalizeEnumList(
-      value.calendarExtensions,
-      isCalendarExtension,
-      defaults.calendarExtensions,
-    ).slice(0, 2),
-    observances: normalizeEnumList(value.observances, isObservanceGroup, defaults.observances),
+    calendarExtensions: calendarSelectionNeedsReview
+      ? calendarExtensions
+      : calendarExtensions.slice(0, MAX_CALENDAR_SELECTIONS),
+    calendarSelectionNeedsReview,
     holidayRegions: normalizeEnumList(
       value.holidayRegions,
       isHolidayRegion,
@@ -432,8 +460,12 @@ export function isWeekStartDay(value: unknown): value is WeekStartDay {
 
 const calendarExtensionIds: ReadonlySet<string> = new Set(CALENDAR_EXTENSION_IDS);
 
-export function isCalendarExtension(value: unknown): value is CalendarExtension {
+function isCalendarExtension(value: unknown): value is CalendarExtensionId {
   return typeof value === "string" && calendarExtensionIds.has(value);
+}
+
+export function isCalendarSelection(value: unknown): value is CalendarSelection {
+  return isCalendarExtension(value) || isObservanceGroup(value);
 }
 
 export function isHolidayRegion(value: unknown): value is HolidayRegion {
@@ -489,6 +521,7 @@ function createDefaultPeriodicNotes(): Record<PeriodicNoteType, PeriodicNoteSett
         pattern: noteType === "decadal" ? "[diary]/DEC[s]"
           : noteType === "century" ? "[diary]/[C]CEN" : "",
         templatePath: "",
+        ...(noteType === "weekly" ? { weekStartDay: "monday" as const } : {}),
       },
     ]),
   ) as Record<PeriodicNoteType, PeriodicNoteSettings>;
@@ -550,6 +583,18 @@ function migratePeriodicPathLocales(
   return migrated;
 }
 
+function migrateWeeklyNoteConvention(settings: RawSettings): RawSettings {
+  const notes = isRecord(settings.periodicNotes) ? settings.periodicNotes : {};
+  const weekly = isRecord(notes.weekly) ? notes.weekly : {};
+  return {
+    ...notes,
+    weekly: {
+      ...weekly,
+      weekStartDay: isWeekStartDay(settings.weekStartDay) ? settings.weekStartDay : "monday",
+    },
+  };
+}
+
 function normalizePeriodicNotes(
   value: unknown,
   defaults: Readonly<Record<PeriodicNoteType, PeriodicNoteSettings>>,
@@ -579,6 +624,9 @@ function normalizePeriodicNotes(
               ? candidate.templatePath
               : defaults[noteType].templatePath,
           ...(pathLocale === undefined ? {} : { pathLocale }),
+          ...(noteType === "weekly" ? {
+            weekStartDay: isWeekStartDay(candidate.weekStartDay) ? candidate.weekStartDay : "monday",
+          } : {}),
         },
       ];
     }),

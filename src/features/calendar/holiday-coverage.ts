@@ -32,7 +32,7 @@ export interface HolidayCoverageReport {
   readonly blocking: readonly HolidayRegionYearCoverage[];
   readonly warnings: readonly HolidayRegionYearCoverage[];
   readonly complete: boolean;
-  readonly releaseReady: boolean;
+  readonly dataReady: boolean;
 }
 
 const HOLIDAY_PUBLICATION_RECORDS: Readonly<
@@ -75,7 +75,7 @@ const HOLIDAY_PUBLICATION_RECORDS: Readonly<
 });
 
 /**
- * Builds the release diagnostic for the current and following calendar years.
+ * Builds the data-maintenance diagnostic for the supplied and following years.
  * It is intentionally separate from visible calendar presentation: unavailable
  * data must remain diagnosable without introducing an implicit holiday result.
  */
@@ -118,7 +118,7 @@ export function createHolidayCoverageReport(currentYear: number): HolidayCoverag
     blocking,
     warnings,
     complete: missing.length === 0,
-    releaseReady: blocking.length === 0,
+    dataReady: blocking.length === 0,
   });
 }
 

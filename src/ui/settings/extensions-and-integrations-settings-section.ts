@@ -1,6 +1,7 @@
-import { OBSERVANCE_GROUPS } from "../../core/calendar/observance-groups";
 import { Setting, type ButtonComponent } from "obsidian";
 
+import type { CalendarSelection } from "../../core/calendar/calendar-extension";
+import { isObservanceGroup, OBSERVANCE_GROUPS } from "../../core/calendar/observance-groups";
 import {
   type CalendarExtensionDefinition,
   isCalendarExtensionSupported,
@@ -12,9 +13,9 @@ import {
 } from "../../features/calendar/holiday-region-registry";
 import { getCalendarOptionsForLanguage } from "../../features/calendar/calendar-language-preferences";
 import {
-  isCalendarExtension,
+  isCalendarSelection,
   isHolidayRegion,
-  type CalendarExtension,
+  MAX_CALENDAR_SELECTIONS,
   type HolidayRegion,
 } from "../../shared/settings";
 import {
@@ -40,8 +41,7 @@ export function renderExtensionsAndIntegrationsSettingsSection(
     cls: "setting-item-description",
     text: t("settings.extensions.calendarExtensionsDesc"),
   });
-  addCalendarExtensionSlot(containerEl, 0, context, options.calendars);
-  addCalendarExtensionSlot(containerEl, 1, context, options.calendars);
+  renderCalendarSelectionSlots(containerEl, context, options.calendars);
 
   containerEl.createEl("h3", {
     text: t("settings.extensions.holidayExtensions"),
@@ -53,17 +53,6 @@ export function renderExtensionsAndIntegrationsSettingsSection(
   addHolidayRegionSlot(containerEl, 0, context, options.regions);
   addHolidayRegionSlot(containerEl, 1, context, options.regions);
   addHolidayRegionSlot(containerEl, 2, context, options.regions);
-
-  containerEl.createEl("h3", { text: t("observances.title") });
-  for (const group of OBSERVANCE_GROUPS) {
-    new Setting(containerEl).setName(t(`observances.group.${group}`)).addToggle(toggle => {
-      toggle.setValue(context.host.settings.observances.includes(group)).onChange(async enabled => {
-        const other = context.host.settings.observances.filter(value => value !== group);
-        context.host.settings.observances = enabled ? [...other, group] : other;
-        await context.persistSettings();
-      });
-    });
-  }
 
   const settings = context.host.settings.ics;
   containerEl.createEl("h3", { text: t("settings.ics.title") });
@@ -142,56 +131,134 @@ export function renderExtensionsAndIntegrationsSettingsSection(
   };
 }
 
-function addCalendarExtensionSlot(
+const CALENDAR_SLOT_LABELS = [
+  "settings.extensions.calendarSlot1",
+  "settings.extensions.calendarSlot2",
+  "settings.extensions.calendarSlot3",
+] as const;
+type CalendarSlot = 0 | 1 | 2;
+
+function renderCalendarSelectionSlots(
   containerEl: HTMLElement,
-  slot: 0 | 1,
   context: SettingsSectionContext,
   definitions: readonly CalendarExtensionDefinition[],
 ): void {
   const { t } = context.translator;
-  const selected = context.host.settings.calendarExtensions;
-  const current = selected[slot] ?? null;
-  const usedByOtherSlot = selected[slot === 0 ? 1 : 0] ?? null;
-  const definition = current === null
-    ? null
-    : definitions.find(({ id }) => id === current) ?? null;
-  const currentSupported = current === null ||
-    isCalendarExtensionSupported(current, context.translator.locale);
+  const { settings } = context.host;
+  const needsReview = settings.calendarSelectionNeedsReview;
+  const previous = needsReview ? settings.calendarExtensions : [];
+  const reviewDraft = context.calendarSelectionReviewDraft;
+  let draft = (needsReview ? reviewDraft.choices : null) ??
+    settings.calendarExtensions.slice(0, MAX_CALENDAR_SELECTIONS);
+  if (needsReview) {
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: t("settings.extensions.calendarMigrationDesc"),
+    });
+    containerEl.createDiv({
+      cls: "setting-item-description",
+      text: t("settings.extensions.calendarMigrationPrevious"),
+    });
+    const previousChoices = containerEl.createEl("ul", { cls: "setting-item-description" });
+    for (const choice of previous) {
+      const definition = definitions.find(({ id }) => id === choice);
+      previousChoices.createEl("li", {
+        text: isObservanceGroup(choice)
+          ? t(`observances.group.${choice}`)
+          : definition === undefined ? choice : t(definition.labelKey),
+      });
+    }
+  }
 
-  const setting = new Setting(containerEl)
-    .setName(t(slot === 0
-      ? "settings.extensions.calendarSlot1"
-      : "settings.extensions.calendarSlot2"));
-  if (definition !== null) {
-    setting.setDesc(currentSupported
+  const slotsEl = containerEl.createDiv();
+  const save = async (): Promise<void> => {
+    settings.calendarExtensions = draft;
+    settings.calendarSelectionNeedsReview = false;
+    if (needsReview) {
+      reviewDraft.choices = null;
+      slotsEl.querySelector<HTMLSelectElement>("[data-chrono-settings-control='calendar-extension-0']")
+        ?.focus({ preventScroll: true });
+    }
+    context.display();
+    await context.persistSettings();
+  };
+  const renderSlots = (focusSlot?: CalendarSlot): void => {
+    slotsEl.replaceChildren();
+    for (const slot of [0, 1, 2] as const) {
+      const control = addCalendarExtensionSlot(slotsEl, slot, context, definitions, draft, previous,
+        async (next) => {
+          draft = [...updateCalendarExtensionSlot(draft, slot, next)];
+          if (needsReview) {
+            reviewDraft.choices = draft;
+            renderSlots(slot);
+          } else await save();
+        });
+      if (slot === focusSlot) control?.focus({ preventScroll: true });
+    }
+  };
+  renderSlots();
+  if (needsReview) {
+    new Setting(containerEl).addButton((button) => {
+      button.buttonEl.dataset.chronoSettingsControl = "calendar-extension-save";
+      button.setButtonText(t("settings.extensions.calendarMigrationSave")).onClick(save);
+    });
+  }
+}
+
+function addCalendarExtensionSlot(
+  containerEl: HTMLElement,
+  slot: CalendarSlot,
+  context: SettingsSectionContext,
+  definitions: readonly CalendarExtensionDefinition[],
+  selected: readonly CalendarSelection[],
+  previous: readonly CalendarSelection[],
+  onSelect: (next: CalendarSelection | null) => Promise<void>,
+): HTMLSelectElement | undefined {
+  const { t, locale } = context.translator;
+  const current = selected[slot] ?? null;
+  const usedByOtherSlots = new Set(selected.filter((_, index) => index !== slot));
+  const definition = definitions.find(({ id }) => id === current);
+
+  const setting = new Setting(containerEl).setName(t(CALENDAR_SLOT_LABELS[slot]));
+  if (definition !== undefined) {
+    setting.setDesc(isCalendarExtensionSupported(definition.id, locale)
       ? t(definition.descriptionKey)
       : t("settings.extensions.calendarExtensionUnavailable", {
         calendar: t(definition.labelKey),
       }));
   }
+  let control: HTMLSelectElement | undefined;
   setting.addDropdown((dropdown) => {
-    dropdown.selectEl.dataset.chronoSettingsControl = `calendar-extension-${slot}`;
+    control = dropdown.selectEl;
+    control.dataset.chronoSettingsControl = `calendar-extension-${slot}`;
     dropdown.addOption("", t("settings.extensions.calendarExtensionNone"));
+    const calendarGroup = control.createEl("optgroup", {
+      attr: { label: t("settings.extensions.calendarDateChoices") },
+    });
     for (const extension of definitions) {
       if (
-        extension.id !== usedByOtherSlot &&
+        !usedByOtherSlots.has(extension.id) &&
         (extension.id === current ||
-          isCalendarExtensionSupported(extension.id, context.translator.locale))
+          previous.includes(extension.id) ||
+          isCalendarExtensionSupported(extension.id, locale))
       ) {
-        dropdown.addOption(extension.id, t(extension.labelKey));
+        calendarGroup.createEl("option", {
+          text: t(extension.labelKey),
+          attr: { value: extension.id },
+        });
       }
     }
-    dropdown.setValue(current ?? "").onChange(async (value) => {
-      const next: CalendarExtension | null = value.length === 0
-        ? null
-        : isCalendarExtension(value) ? value : null;
-      context.host.settings.calendarExtensions = [
-        ...updateCalendarExtensionSlot(context.host.settings.calendarExtensions, slot, next),
-      ];
-      context.display();
-      await context.persistSettings();
+    const observanceGroup = control.createEl("optgroup", {
+      attr: { label: t("observances.title") },
     });
+    for (const id of OBSERVANCE_GROUPS) {
+      if (!usedByOtherSlots.has(id)) {
+        observanceGroup.createEl("option", { text: t(`observances.group.${id}`), attr: { value: id } });
+      }
+    }
+    dropdown.setValue(current ?? "").onChange((value) => onSelect(isCalendarSelection(value) ? value : null));
   });
+  return control;
 }
 
 function addHolidayRegionSlot(

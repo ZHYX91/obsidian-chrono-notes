@@ -37,6 +37,7 @@ const RELATED_LIMIT = 5;
 
 export interface NoteNavbarHost {
   readonly noteIndex: NoteIndex;
+  requestNoteIndex(): void;
   getSettings(): ChronoNotesSettings;
   getTranslator(): Translator;
   openPeriodic(date: LocalDate, noteType: PeriodicNoteType, target: NoteOpenTarget): Promise<void>;
@@ -108,6 +109,9 @@ export class NoteNavbarManager {
     if (context === null || parent === null) {
       this.unmountLeaf(leaf);
       return;
+    }
+    if (context.noteType === "weekly" || context.noteType === "monthly") {
+      this.host.requestNoteIndex();
     }
     let mount = this.mounts.get(leaf);
     if (
@@ -184,17 +188,20 @@ function NoteNavbar({ path, host }: Readonly<{ path: string; host: NoteNavbarHos
               type="button"
               className="chrono-notes-navbar-label"
               aria-label={`${messages.chooseDate}: ${formatNoteNavbarLabel(
-                context.date, context.noteType, translator, settings.weekStartDay,
+                context.date, context.noteType, translator,
+                settings.periodicNotes.weekly.weekStartDay ?? settings.weekStartDay,
               )}`}
               title={`${messages.chooseDate}: ${formatNoteNavbarLabel(
-                context.date, context.noteType, translator, settings.weekStartDay,
+                context.date, context.noteType, translator,
+                settings.periodicNotes.weekly.weekStartDay ?? settings.weekStartDay,
               )}`}
               onClick={() => host.pickDate(context.date.year < 1 ? { year: 1, month: 1, day: 1 } : context.date, (date) =>
                 host.openPeriodic(date, context.noteType, "default"))}
             >
               <Calendar size={15} aria-hidden="true" />
               <span>{formatNoteNavbarLabel(
-                context.date, context.noteType, translator, settings.weekStartDay,
+                context.date, context.noteType, translator,
+                settings.periodicNotes.weekly.weekStartDay ?? settings.weekStartDay,
               )}</span>
             </button>
             <button

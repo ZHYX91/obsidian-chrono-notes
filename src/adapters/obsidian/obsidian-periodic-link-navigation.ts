@@ -8,6 +8,7 @@ import {
 import { matchMissingPeriodicLink } from "../../core/periodic/periodic-note-path";
 import type { PeriodicLinkDestination } from "../../features/periodic/periodic-note-commands";
 import type { ChronoNotesSettings } from "../../shared/settings";
+import { OperationError } from "../../shared/operation-error";
 
 type Navigate = (path: string) => Promise<void>;
 type OpenLinkArgs = Parameters<Workspace["openLinkText"]>;
@@ -96,6 +97,11 @@ export class ObsidianPeriodicLinkNavigation {
       { locale: this.getLocale(), weekStartDay: settings.weekStartDay },
     );
     if (match === null) return null;
+    if ("conflict" in match) {
+      return Promise.reject(new OperationError(
+        "periodicPathConflict", "The note path has multiple owners.", { path: match.path },
+      ));
+    }
 
     const workspace = this.app.workspace;
     const view = newLeaf ? null : workspace.getActiveViewOfType(MarkdownView);

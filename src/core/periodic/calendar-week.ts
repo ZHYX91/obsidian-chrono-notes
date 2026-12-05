@@ -33,6 +33,18 @@ export function getCalendarWeekIdentity(
   });
 }
 
+/** A calendar row links to the configured note for its ISO Monday. */
+export function getCalendarWeekNoteAnchor(
+  calendarWeekStart: LocalDate,
+  displayStartDay: WeekStartDay,
+  noteStartDay: WeekStartDay,
+): LocalDate {
+  const monday = displayStartDay === "sunday"
+    ? shiftPeriod(calendarWeekStart, "daily", 1, displayStartDay)
+    : calendarWeekStart;
+  return getPeriodAnchor(monday, "weekly", noteStartDay);
+}
+
 export function getWeeksInWeekYear(weekYear: number): number {
   const firstWeek = getIsoWeekDate(weekYear, 1);
   return firstWeek.weeksInWeekYear;

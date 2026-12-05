@@ -7,7 +7,12 @@ const mocks = vi.hoisted(() => ({
   buttonText: vi.fn(),
   buttonDisabled: vi.fn(),
   descriptions: vi.fn(),
-  dropdowns: new Map<string, { options: string[]; value: string | undefined }>(),
+  dropdowns: new Map<string, {
+    options: string[];
+    value: string | undefined;
+    change: (value: string) => Promise<void>;
+  }>(),
+  buttons: new Map<string, () => Promise<void>>(),
 }));
 
 vi.mock("obsidian", () => ({
@@ -26,16 +31,27 @@ vi.mock("obsidian", () => ({
     }
 
     addDropdown(configure: (dropdown: unknown) => void): this {
-      const state: { options: string[]; value: string | undefined } = { options: [], value: undefined };
+      const selectEl = testDocument.createElement("select");
+      let selected: string | undefined;
+      let change = async (_value: string): Promise<void> => undefined;
       const dropdown = {
-        selectEl: { dataset: {} as Record<string, string> },
-        addOption(id: string) { state.options.push(id); return dropdown; },
-        setValue(id: string) { state.value = id; return dropdown; },
-        onChange: vi.fn(() => dropdown),
+        selectEl,
+        addOption(id: string) {
+          selectEl.createEl("option", { attr: { value: id } });
+          return dropdown;
+        },
+        setValue(id: string) { selected = id; return dropdown; },
+        onChange(handler: typeof change) { change = handler; return dropdown; },
       };
       configure(dropdown);
       const control = dropdown.selectEl.dataset.chronoSettingsControl;
-      if (control !== undefined) mocks.dropdowns.set(control, state);
+      if (control !== undefined) {
+        mocks.dropdowns.set(control, {
+          options: Array.from(selectEl.options, ({ value }) => value),
+          value: selected,
+          change,
+        });
+      }
       return this;
     }
 
@@ -63,10 +79,16 @@ vi.mock("obsidian", () => ({
     }
 
     addButton(configure: (button: unknown) => void): this {
+      const buttonEl = testDocument.createElement("button");
       const button = {
+        buttonEl,
         setButtonText: vi.fn((text: string) => { mocks.buttonText(text); return button; }),
         setDisabled: vi.fn((value: boolean) => { mocks.buttonDisabled(value); return button; }),
-        onClick: vi.fn(() => button),
+        onClick: vi.fn((handler: () => Promise<void>) => {
+          const control = buttonEl.dataset.chronoSettingsControl;
+          if (control !== undefined) mocks.buttons.set(control, handler);
+          return button;
+        }),
       };
       configure(button);
       return this;
@@ -80,7 +102,7 @@ vi.mock("../../src/ui/settings/path-input", () => ({
 
 import { IcsEventIndex, type IcsEventIndexSnapshot } from "../../src/features/calendar/ics-event-index";
 import { createTranslator } from "../../src/shared/i18n";
-import { createDefaultSettings } from "../../src/shared/settings";
+import { createDefaultSettings, migrateSettings, normalizeSettings } from "../../src/shared/settings";
 import { renderExtensionsAndIntegrationsSettingsSection } from "../../src/ui/settings/extensions-and-integrations-settings-section";
 import type { SettingsSectionContext } from "../../src/ui/settings/settings-section-context";
 import { installObsidianDomFactories } from "../setup/obsidian-dom";
@@ -93,6 +115,62 @@ describe("extensions and integrations settings runtime", () => {
     vi.clearAllMocks();
     mocks.toggleChange = null;
     mocks.dropdowns.clear();
+    mocks.buttons.clear();
+  });
+
+  it("offers three mixed choices and excludes selections used in other slots", () => {
+    const settings = createDefaultSettings();
+    settings.calendarExtensions = ["chinese-lunar", "western", "julian"];
+    const context = {
+      host: { settings, isSettingsReadOnly: () => false, getIcsSnapshot: () => null,
+        subscribeIcs: () => () => undefined },
+      translator: createTranslator("en", "en"),
+      flushSettingsSaveOnBlur: vi.fn(),
+    } as unknown as SettingsSectionContext;
+    const container = testDocument.createElement("div");
+    renderExtensionsAndIntegrationsSettingsSection(container, context);
+    expect([...container.querySelectorAll("h3")].map(({ textContent }) => textContent).slice(0, 2))
+      .toEqual(["Calendars and observances", "Regional holidays and adjusted workdays"]);
+    const slots = [0, 1, 2].map((slot) => mocks.dropdowns.get(`calendar-extension-${slot}`));
+    expect(slots.map((slot) => slot?.value)).toEqual(settings.calendarExtensions);
+    expect(slots[0]?.options).toEqual(expect.arrayContaining(["chinese-lunar", "orthodox"]));
+    expect(slots[0]?.options).not.toContain("western");
+    expect(slots[0]?.options).not.toContain("julian");
+    expect(mocks.buttons.has("calendar-extension-save")).toBe(false);
+  });
+
+  it("keeps the complete old selection until the user explicitly saves the staged slots", async () => {
+    const settings = normalizeSettings(migrateSettings({
+      schemaVersion: 21,
+      calendarExtensions: ["chinese-lunar", "julian"],
+      observances: ["western", "nowruz", "ethiopian-new-year"],
+    }));
+    const previous = [...settings.calendarExtensions];
+    const persistSettings = vi.fn(async () => undefined);
+    const translator = createTranslator("en", "en");
+    const context = {
+      host: { settings, isSettingsReadOnly: () => false, getIcsSnapshot: () => null,
+        subscribeIcs: () => () => undefined },
+      translator,
+      calendarSelectionReviewDraft: { choices: null },
+      persistSettings,
+      flushSettingsSaveOnBlur: vi.fn(),
+      display: vi.fn(),
+    } as unknown as SettingsSectionContext;
+    const container = testDocument.createElement("div");
+    renderExtensionsAndIntegrationsSettingsSection(container, context);
+    expect(container.textContent).toContain(translator.t("observances.group.ethiopian-new-year"));
+    const third = mocks.dropdowns.get("calendar-extension-2")!;
+    expect(third.value).toBe("western");
+    await third.change("ethiopian-new-year");
+    expect(mocks.dropdowns.get("calendar-extension-2")?.value).toBe("ethiopian-new-year");
+    expect(settings.calendarExtensions).toEqual(previous);
+    expect(settings.calendarSelectionNeedsReview).toBe(true);
+    expect(persistSettings).not.toHaveBeenCalled();
+    await mocks.buttons.get("calendar-extension-save")!();
+    expect(settings.calendarExtensions).toEqual(["chinese-lunar", "julian", "ethiopian-new-year"]);
+    expect(settings.calendarSelectionNeedsReview).toBe(false);
+    expect(persistSettings).toHaveBeenCalledOnce();
   });
 
   it.each([

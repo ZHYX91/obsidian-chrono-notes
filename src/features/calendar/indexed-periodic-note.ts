@@ -10,7 +10,12 @@ import type {
   PeriodicNoteType,
   WeekStartDay,
 } from "../../core/periodic/periodic-date";
-import { formatPeriodicNotePath } from "../../core/periodic/periodic-note-path";
+import {
+  resolvePeriodicNotePath,
+  type PeriodicNotePathOptions,
+  type PeriodicNotePathResolution,
+  type PeriodicNotePathRule,
+} from "../../core/periodic/periodic-note-path";
 import type { NoteIndexSnapshot, PresentNoteIndexEntry } from "../notes/note-index";
 
 export type IndexedPeriodicNoteState =
@@ -18,6 +23,7 @@ export type IndexedPeriodicNoteState =
   | "indexing"
   | "missing"
   | "error"
+  | "path-conflict"
   | "not-configured";
 
 export interface IndexedPeriodicNote {
@@ -44,13 +50,13 @@ export function hasIndexedPeriodicNote(
 export function canOpenOrCreateIndexedPeriodicNote(
   state: IndexedPeriodicNoteState,
 ): boolean {
-  return state !== "not-configured";
+  return state !== "not-configured" && state !== "path-conflict";
 }
 
 export function getIndexedPeriodicNoteExistence(
   state: IndexedPeriodicNoteState,
 ): boolean | null {
-  if (state === "indexing" || state === "not-configured") return null;
+  if (state === "indexing" || !canOpenOrCreateIndexedPeriodicNote(state)) return null;
   return hasIndexedPeriodicNote(state);
 }
 
@@ -58,11 +64,11 @@ export interface PeriodicNoteRule {
   readonly enabled: boolean;
   readonly pattern: string;
   readonly pathLocale?: string | undefined;
+  readonly weekStartDay?: WeekStartDay | undefined;
 }
 
-export interface PeriodicNotePathContext {
-  readonly locale: string;
-  readonly weekStartDay: WeekStartDay;
+export interface PeriodicNotePathContext extends PeriodicNotePathOptions {
+  readonly periodicRules?: readonly PeriodicNotePathRule[];
 }
 
 const EMPTY_STATISTICS: NoteStatistics = Object.freeze({
@@ -81,9 +87,9 @@ export function selectIndexedPeriodicNote(
   context: PeriodicNotePathContext,
   rule: PeriodicNoteRule,
 ): IndexedPeriodicNote {
-  return selectIndexedPeriodicNoteAtPath(
+  return selectIndexedPeriodicNoteAtTarget(
     date,
-    resolveIndexedPeriodicNotePath(date, noteType, context, rule),
+    resolveIndexedPeriodicNoteTarget(date, noteType, context, rule),
     snapshot,
   );
 }
@@ -97,11 +103,18 @@ export function findIndexedPeriodicEntry(
   return findMarkdownExtensionVariant(path, (candidate) => notes[candidate]);
 }
 
-export function selectIndexedPeriodicNoteAtPath(
+export function selectIndexedPeriodicNoteAtTarget(
   date: LocalDate,
-  notePath: string | null,
+  target: PeriodicNotePathResolution,
   snapshot: NoteIndexSnapshot,
 ): IndexedPeriodicNote {
+  const { status, path: notePath } = target;
+  if (status === "conflict") {
+    return Object.freeze({
+      ...emptyIndexedPeriodicNote(date, null, "path-conflict"),
+      errorMessage: notePath,
+    });
+  }
   if (notePath === null) {
     return emptyIndexedPeriodicNote(date, null, "not-configured");
   }
@@ -143,12 +156,18 @@ export function resolveIndexedPeriodicNotePath(
   context: PeriodicNotePathContext,
   rule: PeriodicNoteRule,
 ): string | null {
-  if (!rule.enabled || rule.pattern.trim().length === 0) return null;
-  return formatPeriodicNotePath(
-    date,
-    { noteType, pattern: rule.pattern, pathLocale: rule.pathLocale },
-    context,
-  );
+  const target = resolveIndexedPeriodicNoteTarget(date, noteType, context, rule);
+  return target.status === "valid" ? target.path : null;
+}
+
+export function resolveIndexedPeriodicNoteTarget(
+  date: LocalDate,
+  noteType: PeriodicNoteType,
+  context: PeriodicNotePathContext,
+  rule: PeriodicNoteRule,
+): PeriodicNotePathResolution {
+  if (!rule.enabled) return { status: "unavailable", path: null };
+  return resolvePeriodicNotePath(date, { ...rule, noteType }, context, context.periodicRules ?? []);
 }
 
 function emptyIndexedPeriodicNote(
@@ -156,7 +175,7 @@ function emptyIndexedPeriodicNote(
   notePath: string | null,
   noteState: Extract<
     IndexedPeriodicNoteState,
-    "indexing" | "missing" | "not-configured"
+    "indexing" | "missing" | "path-conflict" | "not-configured"
   >,
 ): IndexedPeriodicNote {
   return Object.freeze({

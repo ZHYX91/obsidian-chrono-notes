@@ -1,3 +1,4 @@
+import type { NoteIntervalIssue } from "../../core/note/note-interval";
 import type {
   IntervalListSetup,
   IntervalListSetupIssue,
@@ -63,6 +64,23 @@ export function formatIntervalListCount(count: number, t: Translator["t"]): stri
 
 export function formatIntervalListDuration(count: number, t: Translator["t"]): string {
   return t("intervalList.duration", { count });
+}
+
+export function formatIntervalListIssue(
+  issue: NoteIntervalIssue,
+  t: Translator["t"],
+): string {
+  switch (issue.reason) {
+    case "missing-boundary":
+      return t("intervalList.missingBoundary", {
+        property: issue.field === "both" ? "start, end" : issue.field,
+      });
+    case "invalid-type":
+    case "invalid-value":
+      return t("intervalList.invalidBoundary", { property: issue.field });
+    case "reversed-range":
+      return t("intervalList.reversedRange");
+  }
 }
 
 export function getIntervalListEmptyState(

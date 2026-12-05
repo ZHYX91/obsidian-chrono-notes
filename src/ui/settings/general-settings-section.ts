@@ -152,7 +152,14 @@ export function renderGeneralSettingsSection(
     configurePropertyFormatSetting(new Setting(containerEl), context, "time");
   }
 
-  new Setting(containerEl)
+  const clickActions = containerEl.createEl("section", {
+    attr: { "aria-labelledby": "chrono-notes-obsidian-click-actions" },
+  });
+  clickActions.createEl("h3", {
+    text: t("settings.general.obsidianClickActions"),
+    attr: { id: "chrono-notes-obsidian-click-actions" },
+  });
+  new Setting(clickActions)
     .setName(t("settings.general.interceptPropertyDateClicks"))
     .setDesc(t("settings.general.interceptPropertyDateClicksDesc"))
     .addToggle((toggle) => {
@@ -160,6 +167,17 @@ export function renderGeneralSettingsSection(
         .setValue(context.host.settings.interceptPropertyDateClicks)
         .onChange(async (enabled) => {
           context.host.settings.interceptPropertyDateClicks = enabled;
+          await context.persistSettings();
+        });
+    });
+  new Setting(clickActions)
+    .setName(t("settings.periodic.createFromLinks"))
+    .setDesc(t("settings.periodic.createFromLinksDesc"))
+    .addToggle((toggle) => {
+      toggle
+        .setValue(context.host.settings.createMissingPeriodicNotesFromLinks)
+        .onChange(async (enabled) => {
+          context.host.settings.createMissingPeriodicNotesFromLinks = enabled;
           await context.persistSettings();
         });
     });

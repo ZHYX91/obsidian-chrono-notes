@@ -8,9 +8,9 @@ translation_status: synced
 
 ## 1. Single rules
 
-Periodic-note queries and dependency collection use the same `resolveIndexedPeriodicNotePath()` and pass the complete `PeriodicNoteRule`, including `pathLocale`. The interface language does not replace the file-path language. Relevant dependency keys include the path locale; cached data must refer to the same path as the active query. React memo dependencies for month, week, year, and century requests also include each period's `pathLocale`, enabled state, and pattern. Changing a path language updates the open view immediately, without requiring navigation or an index event.
+Periodic-note queries and dependency collection share one path resolution with all enabled rules, including each rule's `pathLocale` and the weekly note convention. Interface language has no effect on path identity. Memo dependencies include all enabled rules, since changing even a period outside the active view can resolve a path conflict in that view.
 
-A century request resolves its candidate note paths once. Each index notification checks the current entries at those paths, including Markdown extension variants, and the current index readiness before deciding whether to notify the view.
+Month, week, year and century requests prepare their path lookups once. Rebuilding a view from the same request reuses the resolved paths. An index notification checks the current entries at uniquely assigned paths, including Markdown extension variants, and the index readiness before notifying the view.
 
 The range list, calendar queries, and calendar cache dependencies share `isIntervalNoteInScope()`. Valid explicitly marked `chrono-notes: interval` notes are visible throughout the Vault; scan folders constrain only unmarked compatibility notes. An empty scan folder does not exclude explicit ranges. Other explicit markers are already excluded during parsing and must not re-enter as unmarked ranges.
 
@@ -28,7 +28,7 @@ A folder notification updates all affected Markdown paths together. On a move, s
 
 The year store prepares grid geometry and canonical paths once per request. An unrelated note edit checks the entries at those paths. Only month and week views subscribe to ICS updates. Selecting another day in the displayed week reuses the weekly query. When day details change, the query reuses the complete task list if the seven task buckets and the date used to calculate overdue status still match. The UI renders one page at a time and preserves the total count. Month selected-day details reuse the same queried day. Pending and error feedback is local interaction state keyed by complete task identity and cannot replace the indexed checkbox or due date.
 
-Month and week views allocate only the configured number of visible range-note lanes. Later ranges reuse the lowest available visible lane. The overflow list retains every hidden note in index order. Filtering the range list compares the dates written in the note, including for timestamps with an explicit offset.
+Month and week views allocate only the configured number of visible range-note lanes. Later ranges reuse the lowest available visible lane. The overflow list retains every hidden note in index order. Lane allocation, range filtering and sorting all use the civil dates written in the note, including for timestamps with an explicit offset. Each Month row shares its previous result only when the prefix of ranges starting no later than that row is unchanged.
 
 Month and week requests reuse their visible range-note references while the interval projection stays unchanged. The range-note list searches and sorts the complete result, and shows up to 100 matches per page.
 

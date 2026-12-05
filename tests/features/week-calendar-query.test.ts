@@ -111,6 +111,29 @@ describe("selectWeekCalendar", () => {
     expect(sunday.weeklyNote.noteState).toBe("not-configured");
   });
 
+  it("links the same ISO weekly note when the display starts a day earlier", () => {
+    const date = { year: 2026, month: 1, day: 1 };
+    const source = snapshot({
+      "Weekly/2025-W52.md": "Previous week",
+      "Weekly/2026-W01.md": "Current week",
+    });
+    const options = {
+      locale: "en", today: date, calendarExtensions: [], holidayRegions: [],
+      daily: { enabled: false, pattern: "" },
+      weekly: { enabled: true, pattern: "[Weekly]/GGGG-[W]WW", weekStartDay: "monday" },
+      rangeNotes: RANGE_SETTINGS,
+    } as const;
+    const sundayRows = selectWeekCalendar(date, source, DISABLED_ICS, { ...options, weekStartDay: "sunday" });
+    const mondayRows = selectWeekCalendar(date, source, DISABLED_ICS, { ...options, weekStartDay: "monday" });
+    expect(sundayRows.weekStart).toEqual({ year: 2025, month: 12, day: 28 });
+    expect(sundayRows.weeklyNote).toEqual(mondayRows.weeklyNote);
+    expect(sundayRows.weeklyNote).toMatchObject({
+      date: { year: 2025, month: 12, day: 29 },
+      notePath: "Weekly/2026-W01.md",
+      preview: "Current week",
+    });
+  });
+
   it("indexes due, scheduled, and start dates without duplicate same-day occurrences", () => {
     const result = selectWeekCalendar(
       { year: 2026, month: 1, day: 7 },

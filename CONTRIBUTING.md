@@ -32,7 +32,7 @@ npm run check
 npm run release:check
 ```
 
-Run commands from this repository root. `npm run check` is the required handoff gate; `npm run release:check` adds time-zone tests, performance guardrails, and holiday-data coverage.
+Run commands from this repository root. `npm run check` is the required handoff gate. `npm run release:check` adds time-zone tests, performance guardrails, and release-tag validation. Changes to regional schedules or their publication records also require the [annual holiday data check](docs/testing-strategy.md#annual-holiday-maintenance).
 
 ## Change boundaries
 

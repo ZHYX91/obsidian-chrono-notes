@@ -8,7 +8,8 @@ import {
 } from "../../core/periodic/periodic-date";
 import { getCurrentLocalDate } from "../../shared/local-date-clock";
 import { PLUGIN_LANGUAGE_OPTIONS } from "../../shared/plugin-languages";
-import { isFixedPluginLocale } from "../../shared/settings";
+import { isFixedPluginLocale, isWeekStartDay } from "../../shared/settings";
+import { getEnabledPeriodicNotePathRules } from "../../core/periodic/periodic-note-path";
 import {
   createPeriodicNotePathPreview,
   getPeriodicNotePathExample,
@@ -43,17 +44,6 @@ export function renderPeriodicSettingsSection(
         });
     });
   new Setting(containerEl)
-    .setName(t("settings.periodic.createFromLinks"))
-    .setDesc(t("settings.periodic.createFromLinksDesc"))
-    .addToggle((toggle) => {
-      toggle
-        .setValue(context.host.settings.createMissingPeriodicNotesFromLinks)
-        .onChange(async (enabled) => {
-          context.host.settings.createMissingPeriodicNotesFromLinks = enabled;
-          await context.persistSettings();
-        });
-    });
-  new Setting(containerEl)
     .setName(t("settings.periodic.createLarger"))
     .setDesc(t("settings.periodic.createLargerDesc"))
     .addToggle((toggle) => {
@@ -72,14 +62,16 @@ export function renderPeriodicSettingsSection(
 
   renderNoteTemplateGuide(containerEl, context, "periodic");
 
+  const pathPreviews = new Set<() => void>();
   return combineSettingsCleanups(PERIODIC_NOTE_TYPES.map((noteType) =>
-    renderPeriodicNoteType(containerEl, noteType, context)));
+    renderPeriodicNoteType(containerEl, noteType, context, pathPreviews)));
 }
 
 function renderPeriodicNoteType(
   containerEl: HTMLElement,
   noteType: PeriodicNoteType,
   context: SettingsSectionContext,
+  pathPreviews: Set<() => void>,
 ): SettingsCleanup {
   const { t } = context.translator;
   const config = context.host.settings.periodicNotes[noteType];
@@ -94,13 +86,14 @@ function renderPeriodicNoteType(
   });
   const enabledSetting = new Setting(sectionEl).setName(t("settings.periodic.enabled"));
   const fields = sectionEl.createDiv();
-  let cleanup = renderPeriodicNoteFields(fields, noteType, context);
+  let cleanup = renderPeriodicNoteFields(fields, noteType, context, pathPreviews);
   enabledSetting.addToggle((toggle) => {
     toggle.setValue(config.enabled).onChange(async (value) => {
       config.enabled = value;
       cleanup?.();
       fields.empty();
-      cleanup = renderPeriodicNoteFields(fields, noteType, context);
+      cleanup = renderPeriodicNoteFields(fields, noteType, context, pathPreviews);
+      for (const refresh of pathPreviews) refresh();
       await context.persistSettings();
     });
   });
@@ -111,12 +104,33 @@ function renderPeriodicNoteFields(
   fields: HTMLElement,
   noteType: PeriodicNoteType,
   context: SettingsSectionContext,
+  pathPreviews: Set<() => void>,
 ): SettingsCleanup | null {
   const { t } = context.translator;
   const config = context.host.settings.periodicNotes[noteType];
   if (!config.enabled) return null;
+  const refreshPreviews = (): void => {
+    for (const refresh of pathPreviews) refresh();
+  };
+  if (noteType === "weekly") {
+    new Setting(fields)
+      .setName(t("settings.periodic.weekConvention"))
+      .setDesc(t("settings.periodic.weekConventionDesc"))
+      .addDropdown((dropdown) => {
+        dropdown.addOption("monday", t("settings.general.monday"))
+          .addOption("sunday", t("settings.general.sunday"))
+          .setValue(config.weekStartDay ?? "monday")
+          .onChange(async (value) => {
+            if (!isWeekStartDay(value)) return;
+            config.weekStartDay = value;
+            refreshPreviews();
+            await context.persistSettings();
+          });
+      });
+  }
   const pathSetting = new Setting(fields);
-  const pathControls = createPeriodicPathSetting(pathSetting, noteType, context);
+  const pathControls = createPeriodicPathSetting(pathSetting, noteType, context, refreshPreviews);
+  pathPreviews.add(pathControls.updatePreview);
   new Setting(fields)
     .setName(t("settings.periodic.pathLanguage"))
     .setDesc(t("settings.periodic.pathLanguageDesc"))
@@ -127,7 +141,7 @@ function renderPeriodicNoteFields(
       dropdown.setValue(config.pathLocale ?? "en").onChange(async (value) => {
         if (!isFixedPluginLocale(value)) return;
         config.pathLocale = value;
-        pathControls.updatePreview();
+        refreshPreviews();
         await context.persistSettings();
       });
     });
@@ -141,7 +155,11 @@ function renderPeriodicNoteFields(
     },
     context,
   );
-  return combineSettingsCleanups([pathControls.cleanup, templateCleanup]);
+  return combineSettingsCleanups([
+    () => { pathPreviews.delete(pathControls.updatePreview); },
+    pathControls.cleanup,
+    templateCleanup,
+  ]);
 }
 
 export function configurePeriodicPathSetting(
@@ -156,6 +174,7 @@ function createPeriodicPathSetting(
   pathSetting: Setting,
   noteType: PeriodicNoteType,
   context: SettingsSectionContext,
+  refreshPreviews?: () => void,
 ): { cleanup: SettingsCleanup; updatePreview: () => void } {
   const { t } = context.translator;
   const config = context.host.settings.periodicNotes[noteType];
@@ -177,7 +196,8 @@ function createPeriodicPathSetting(
     const preview = createPeriodicNotePathPreview(previewDate, noteType, config.pattern, {
       locale: context.translator.locale,
       pathLocale: config.pathLocale,
-      weekStartDay: context.host.settings.weekStartDay,
+      weekStartDay: context.host.settings.periodicNotes.weekly.weekStartDay ?? context.host.settings.weekStartDay,
+      periodicRules: getEnabledPeriodicNotePathRules(context.host.settings.periodicNotes),
     });
     const hasError = preview.status !== "valid";
     pathFeedbackEl?.empty();
@@ -191,6 +211,8 @@ function createPeriodicPathSetting(
         cls: "chrono-notes-periodic-path-feedback-value",
         text: preview.path,
       });
+    } else if (preview.status === "conflict") {
+      pathFeedbackEl?.setText(t("operationError.periodicPathConflict", { path: preview.path }));
     } else {
       pathFeedbackEl?.setText(t(preview.status === "empty"
         ? "settings.periodic.pathPatternEmpty"
@@ -206,7 +228,7 @@ function createPeriodicPathSetting(
       .setValue(config.pattern)
       .onChange((value) => {
         config.pattern = value;
-        updatePathDescription();
+        (refreshPreviews ?? updatePathDescription)();
         context.scheduleSettingsSave();
       });
     text.inputEl.setAttribute("aria-describedby", `${pathExampleId} ${pathFeedbackId}`);

@@ -36,6 +36,9 @@ export class ChronoNotesSettingTab extends PluginSettingTab {
   private activeTab: SettingsTabId = "general";
   private readonly settingsSave: SettingsSaveCoordinator;
   private readonly vaultPathSuggestionCatalog: VaultPathSuggestionCatalog;
+  private readonly calendarSelectionReviewDraft: SettingsSectionContext["calendarSelectionReviewDraft"] = {
+    choices: null,
+  };
   private tabLayoutCleanup: SettingsCleanup | null = null;
   private imperativeSectionCleanup: SettingsCleanup | null = null;
   private imperativeSaveStatusCleanup: SettingsCleanup | null = null;
@@ -73,6 +76,7 @@ export class ChronoNotesSettingTab extends PluginSettingTab {
 
   override hide(): void {
     clearSettingsGuideState(this.containerEl);
+    this.calendarSelectionReviewDraft.choices = null;
     this.surfaceVisible = false;
     this.surfaceRevision += 1;
     this.cleanupImperativeSection();
@@ -87,6 +91,7 @@ export class ChronoNotesSettingTab extends PluginSettingTab {
 
   disposeOnUnload(): void {
     this.surfaceVisible = false;
+    this.calendarSelectionReviewDraft.choices = null;
     this.cleanupImperativeSection();
     this.vaultPathSuggestionCatalog.dispose();
     this.settingsSave.close();
@@ -260,6 +265,7 @@ export class ChronoNotesSettingTab extends PluginSettingTab {
       host: this.host,
       translator: this.translator,
       vaultPathSuggestionCatalog: this.vaultPathSuggestionCatalog,
+      calendarSelectionReviewDraft: this.calendarSelectionReviewDraft,
       persistSettings: () => this.settingsSave.saveNow(),
       scheduleSettingsSave: () => this.settingsSave.schedule(),
       flushSettingsSave: () => this.settingsSave.flushInBackground(),

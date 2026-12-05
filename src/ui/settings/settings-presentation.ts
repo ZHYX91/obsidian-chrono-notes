@@ -85,7 +85,7 @@ export function formatNoteIndexStatus(
   status: (NoteIndexStatus & Readonly<{ rebuildingCache: boolean }>) | null,
   t: Translator["t"],
 ): string {
-  if (status === null || (!status.active && !status.rebuildingCache)) {
+  if (status === null) {
     return t("settings.index.status.unavailable");
   }
   const parameters = {
@@ -94,6 +94,9 @@ export function formatNoteIndexStatus(
   };
   if (status.rebuildingCache) {
     return t("settings.index.status.rebuilding", parameters);
+  }
+  if (!status.active) {
+    return t("settings.index.status.idle");
   }
   if (status.readiness === "indexing") {
     return t("settings.index.status.indexing", parameters);

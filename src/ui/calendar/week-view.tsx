@@ -63,6 +63,7 @@ export interface WeekViewProps {
   readonly selectedDate: LocalDate;
   readonly today: LocalDate;
   readonly weekStartDay: WeekStartDay;
+  readonly weeklyNoteStartDay?: WeekStartDay;
   readonly showNoteIndicators: boolean;
   readonly showTaskProgress: boolean;
   readonly activePreviewKey: string | null;
@@ -106,6 +107,7 @@ export function WeekView({
   selectedDate,
   today,
   weekStartDay,
+  weeklyNoteStartDay = weekStartDay,
   showNoteIndicators,
   showTaskProgress,
   activePreviewKey,
@@ -173,15 +175,16 @@ export function WeekView({
   }), [locale]);
   const weeklyNoteTouch = bindLongPress(
     longPress,
-    () => void onOpenPeriodic(query.weekStart, "weekly", "default"),
+    () => void onOpenPeriodic(query.weeklyNote.date, "weekly", "default"),
   );
   const showRangeSection = query.rangeCreationConfigured ||
     (query.rangeNotesVisible && query.intervals.totalCount > 0);
+  const indexingNotes = query.noteReadiness === "indexing";
   const datedTaskCountLabel = formatDatedTaskCount(query.tasks.length, t);
   const weeklyPreview = createPeriodicCalendarPreview(
-    { ...query.weeklyNote, date: query.weekStart },
+    query.weeklyNote,
     "weekly",
-    weekStartDay,
+    weeklyNoteStartDay,
   );
   const weeklyPreviewKey = weeklyPreview.previewTitle;
   const overviewLabelId = `${previewId}-week-overview-label`;
@@ -395,14 +398,14 @@ export function WeekView({
               return;
             }
             void onOpenPeriodic(
-              query.weekStart,
+              query.weeklyNote.date,
               "weekly",
               event.ctrlKey || event.metaKey ? "tab" : "default",
             );
           }}
           onAuxClick={(event) => {
             if (event.button === 1)
-              void onOpenPeriodic(query.weekStart, "weekly", "tab");
+              void onOpenPeriodic(query.weeklyNote.date, "weekly", "tab");
           }}
           onTouchStart={weeklyNoteTouch.onTouchStart}
           onTouchMove={weeklyNoteTouch.onTouchMove}
@@ -453,9 +456,11 @@ export function WeekView({
       >
         <header>
           <h3>{messages.datedTasks}</h3>
-          <span aria-label={datedTaskCountLabel} title={datedTaskCountLabel}>
-            {query.tasks.length}
-          </span>
+          {indexingNotes ? null : (
+            <span aria-label={datedTaskCountLabel} title={datedTaskCountLabel}>
+              {query.tasks.length}
+            </span>
+          )}
         </header>
         {query.tasks.length > taskPageSize ? (
           <nav className="chrono-notes-week-task-pages" aria-label={messages.datedTasks}>
@@ -472,12 +477,18 @@ export function WeekView({
             </button>
           </nav>
         ) : null}
-        {query.tasks.length === 0 ? (
+        {indexingNotes ? (
+          <div className="chrono-notes-week-tasks-empty" role="status">
+            <strong>{t("common.indexingNotes")}</strong>
+          </div>
+        ) : null}
+        {!indexingNotes && query.tasks.length === 0 ? (
           <div className="chrono-notes-week-tasks-empty">
             <strong>{messages.emptyDatedTasks}</strong>
             <span>{messages.datedTaskScope}</span>
           </div>
-        ) : (
+        ) : null}
+        {query.tasks.length > 0 ? (
           <div className="chrono-notes-week-task-list">
             {pageTasks.map((occurrence, index) => {
               const overdueLabel = formatWeekTaskOverdue(occurrence.overdue, t);
@@ -590,7 +601,7 @@ export function WeekView({
               );
             })}
           </div>
-        )}
+        ) : null}
       </section>
     </div>
   );

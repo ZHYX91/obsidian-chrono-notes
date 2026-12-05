@@ -100,12 +100,6 @@ describe("calendar indicator layout", () => {
       /\.chrono-notes-calendar-extensions\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s,
     );
     expect(styles).toMatch(
-      /\.chrono-notes-calendar-extensions\[data-count="2"\]\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/s,
-    );
-    expect(styles).toMatch(
-      /@container \(max-width: 460px\)[\s\S]*?\.chrono-notes-calendar-extensions\[data-count="2"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s,
-    );
-    expect(styles).toMatch(
       /\.chrono-notes-calendar-extension-events\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*center;[^}]*width:\s*100%;/s,
     );
   });
@@ -476,9 +470,10 @@ describe("calendar indicator layout", () => {
     expect(styles).toMatch(
       /\.chrono-notes-day-main\s*\{[^}]*min-height:\s*44px;/s,
     );
-    expect(styles).toMatch(
-      /\.chrono-notes-day\[data-calendar-extension-count="1"\] \.chrono-notes-day-main,\s*\.chrono-notes-day\[data-calendar-extension-count="2"\] \.chrono-notes-day-main\s*\{[^}]*min-height:\s*56px;/s,
-    );
+    for (const count of [1, 2, 3]) {
+      expect(declarationsForSelector(`.chrono-notes-day[data-calendar-extension-count="${count}"] .chrono-notes-day-main`))
+        .toContain("min-height: 56px;");
+    }
   });
 
   it("uses one outlined in-slot treatment for unfinished task progress", () => {

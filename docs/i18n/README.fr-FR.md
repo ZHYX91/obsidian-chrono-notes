@@ -8,8 +8,8 @@ Ce document est un **guide abrégé** pour les tâches courantes. Les réglages 
 
 **Ouvrir votre première note quotidienne** · [Installation](#installation)
 
-1. Dans les réglages de Chrono Notes, ouvrez **Notes périodiques**, activez **Notes quotidiennes** et saisissez `[Daily]/YYYY-MM-DD` dans le champ **Modèle de chemin**. Si vous avez déjà des notes quotidiennes, utilisez le modèle qui correspond à leur dossier et à leurs noms de fichier.
-2. Lancez **Ouvrir la note quotidienne en cours** depuis la palette de commandes. Vérifiez le chemin proposé et confirmez la création. Si la note du jour existe déjà, elle s’ouvre directement.
+1. Ouvrez le calendrier de Chrono Notes, sélectionnez une date dans la vue mensuelle et choisissez **Configurer les notes quotidiennes** sous la grille. Utilisez le chemin proposé `[Daily]/YYYY-MM-DD` ou le modèle de chemin de vos notes quotidiennes existantes. Vérifiez l’aperçu, puis choisissez **Enregistrer les réglages des notes quotidiennes**.
+2. Choisissez **Créer la note du jour** et vérifiez le chemin de destination, ou choisissez **Ouvrir la note du jour** si la note existe déjà.
 
 ## Fonctionnalités
 
@@ -24,7 +24,7 @@ Aperçu du calendrier dans un volet large et dans un volet étroit.
 - Notes quotidiennes, hebdomadaires, mensuelles, trimestrielles, annuelles, décennales et séculaires, avec modèles intégrés ou Templater.
 - Navigation entre les notes, suivi des tâches, cartes thermiques et notes créées sur une plage de dates.
 - Calendriers chinois, persan, éthiopien, hébraïque, indien et islamiques.
-- Vous pouvez choisir jusqu’à trois calendriers parmi les 22 calendriers régionaux de jours fériés. [Couverture par région](../holiday-data.md) Si le calendrier des jours fériés est incomplet, les vues du mois et de la semaine indiquent l’année et les régions concernées. Les jours fériés déjà répertoriés restent visibles.
+- Vous pouvez sélectionner jusqu’à trois calendriers ou fêtes, puis choisir indépendamment jusqu’à trois des 22 calendriers régionaux de jours fériés. [Couverture par région](../holiday-data.md) Si le calendrier des jours fériés est incomplet, les vues du mois et de la semaine indiquent l’année et les régions concernées. Les jours fériés déjà répertoriés restent visibles.
 - Fichiers ICS locaux en lecture seule et formats d'affichage des propriétés Date et Date et heure sans modifier le YAML.
 
 ## Prérequis et compatibilité
@@ -53,7 +53,7 @@ Le calendrier principal, les sélecteurs de mois et les boîtes de dialogue de d
 
 Pour accéder directement à un jour, choisissez **Aller à une date** dans la palette de commandes et saisissez une date du calendrier grégorien, par exemple `2026-07-19`.
 
-**Avant d’ajouter une source ICS :** Chrono Notes lit les fichiers locaux mais ne récupère pas d’abonnements distants et ne développe pas les répétitions `RRULE` ou `RDATE`. Les événements ignorés sont comptés ; un calendrier qui dépend de ces répétitions peut donc sembler incomplet. Les chemins hors du Vault ne sont utilisables que sur ordinateur.
+**Avant d’ajouter une source ICS**, sachez que Chrono Notes affiche les événements ponctuels de fichiers locaux. Les séries récurrentes (`RRULE` et `RDATE`) et leurs exceptions (`RECURRENCE-ID`) sont ignorées et comptées. Un calendrier fondé sur les récurrences peut donc sembler incomplet. Les chemins hors du Vault sont réservés aux ordinateurs.
 
 Dans **Extensions et intégrations**, activez **Afficher les événements ICS**. Sous **Sources ICS locales**, saisissez un chemin de fichier par ligne (par exemple `Calendars/team.ics`), puis choisissez **Actualiser maintenant**.
 
@@ -115,13 +115,13 @@ Dans **Général**, cliquez sur **Voir le guide** dans la ligne **Guide d’util
 
 Réglez la langue, le premier jour de la semaine, les formats de date, les modèles et les chemins des notes. Un changement de langue pour les noms de fichiers ne renomme pas les notes existantes : vérifiez l'aperçu du chemin. Les vues, tâches, statistiques et notes de période disposent de réglages dédiés.
 
-Dans **Chrono Notes → Notes périodiques**, vous pouvez désactiver **Créer les notes périodiques manquantes depuis les liens**. Cette option est activée par défaut. Suivez le lien comme d’habitude en mode lecture ou en aperçu en direct. Modifier le texte du lien ne crée aucune note. Si Folder Nodes gère aussi les liens sans cible, Chrono Notes a priorité pour les notes périodiques correspondantes. Les fichiers existants s’ouvrent normalement. Si le fichier manque, une note est créée seulement lorsque son nom ou les derniers segments entiers de son chemin correspondent à un seul modèle activé. L’alias reste affiché. Obsidian conserve son comportement habituel pour les types désactivés, les cibles incomplètes ou ambiguës et les chemins explicitement relatifs.
+Dans **Chrono Notes → Général → Actions au clic dans Obsidian**, activez **Créer les notes périodiques manquantes depuis les liens de date**. Cette option est désactivée dans les nouveaux coffres. Une mise à niveau conserve le réglage existant. Suivez le lien comme d’habitude en mode lecture ou en aperçu en direct. Modifier le texte du lien ne crée aucune note. Si Folder Nodes gère aussi les liens sans cible, Chrono Notes a priorité pour les notes périodiques correspondantes. Les fichiers existants s’ouvrent normalement. Si le fichier manque, une note est créée seulement lorsque son nom ou les derniers segments entiers de son chemin correspondent à un seul modèle activé. L’alias reste affiché. Obsidian conserve son comportement habituel pour les types désactivés, les cibles incomplètes ou ambiguës et les chemins explicitement relatifs.
 
 Avec le modèle quotidien `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, `[[2026-11-19|Aujourd’hui]]` et `[[2026-11-19/2026-11-19]]` peuvent créer la note du jour. `[[Meetings/2026-11-19]]` reste un lien ordinaire. Avec `[[2026-11-19#Plan]]` ou `[[2026-11-19#^todo]]`, la note correspondante est créée, puis Obsidian reçoit la référence au titre ou au bloc. `[[#Plan]]` pointe dans la note en cours.
 
 ## Limites
 
-- Les sources ICS sont locales et en lecture seule ; aucun abonnement distant n’est téléchargé. Par défaut, 32 sources au maximum sont lues à chaque actualisation, et les sources supplémentaires sont signalées comme omises. Les événements récurrents avec `RRULE` ou `RDATE` sont ignorés et comptabilisés.
+- Les sources ICS sont locales et en lecture seule ; aucun abonnement distant n’est téléchargé. Par défaut, 32 sources au maximum sont lues à chaque actualisation, et les sources supplémentaires sont signalées comme omises. Les séries récurrentes (`RRULE` et `RDATE`) et leurs exceptions (`RECURRENCE-ID`) sont ignorées et comptées.
 - Les fuseaux horaires intégrés aux fichiers prennent en charge les dates de changement d’heure explicitement indiquées et un ensemble limité de règles annuelles (`FREQ=YEARLY`). Si une définition est invalide, non prise en charge ou trop complexe, les événements qui en dépendent sont ignorés et signalés. Les règles et limites sont détaillées dans la [documentation des dates et fuseaux horaires](../calendar-boundaries.md), en anglais.
 - Les jours fériés non encore publiés ne sont pas devinés. Les calendriers supplémentaires ne changent que l’affichage : les noms de notes, la navigation et les dates des tâches restent grégoriens. Les extensions indisponibles dans l’environnement d’Obsidian sont masquées.
 

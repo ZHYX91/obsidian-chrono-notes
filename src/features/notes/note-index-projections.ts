@@ -1,11 +1,13 @@
 import type {
   NoteIntervalBoundary,
+  NoteIntervalIssue,
   NoteIntervalRecognition,
 } from "../../core/note/note-interval";
 import type { NoteStatistics } from "../../core/note/note-statistics";
 import type { NoteTask } from "../../core/note/note-tasks";
 import type { IndexedNote } from "./indexed-note";
 import {
+  compareLocalDate,
   parseLocalDateKey,
   type LocalDate,
 } from "../../core/periodic/periodic-date";
@@ -35,9 +37,17 @@ export interface IntervalNoteRef {
   readonly statistics: NoteStatistics;
 }
 
+export interface IntervalNoteIssueRef {
+  readonly path: string;
+  readonly title: string;
+  readonly issue: NoteIntervalIssue;
+}
+
 export interface IntervalIndexSnapshot {
   readonly revision: number;
   readonly items: readonly IntervalNoteRef[];
+  /** Only explicit range notes with invalid boundaries contribute issues. */
+  readonly issues?: readonly IntervalNoteIssueRef[];
 }
 
 const EMPTY_TASK_BUCKETS = Object.freeze(
@@ -62,6 +72,7 @@ export class NoteIndexProjections {
     readonly TaskDateRef[]
   >();
   private readonly intervalContributionsByPath = new Map<string, IntervalNoteRef>();
+  private readonly intervalIssuesByPath = new Map<string, IntervalNoteIssueRef>();
   private taskDateSnapshot = EMPTY_TASK_DATE_INDEX_SNAPSHOT;
   private intervalSnapshot = EMPTY_INTERVAL_INDEX_SNAPSHOT;
 
@@ -99,8 +110,9 @@ export class NoteIndexProjections {
         byDate: EMPTY_TASK_BUCKETS,
       });
     }
-    if (this.intervalContributionsByPath.size > 0) {
+    if (this.intervalContributionsByPath.size > 0 || this.intervalIssuesByPath.size > 0) {
       this.intervalContributionsByPath.clear();
+      this.intervalIssuesByPath.clear();
       this.intervalSnapshot = Object.freeze({
         revision: this.intervalSnapshot.revision + 1,
         items: EMPTY_INTERVAL_ITEMS,
@@ -160,22 +172,36 @@ export class NoteIndexProjections {
   private replaceIntervalContributions(
     changes: ReadonlyMap<string, IndexedNote | null>,
   ): void {
-    let changed = false;
+    let itemsChanged = false;
+    let issuesChanged = false;
     for (const [path, note] of changes) {
       const current = this.intervalContributionsByPath.get(path) ?? null;
       const next = note === null ? null : collectIntervalNoteRef(note);
-      if (areIntervalNoteRefsEqual(current, next)) continue;
-      changed = true;
-      if (next === null) this.intervalContributionsByPath.delete(path);
-      else this.intervalContributionsByPath.set(path, next);
-    }
-    if (!changed) return;
+      if (!areIntervalNoteRefsEqual(current, next)) {
+        itemsChanged = true;
+        if (next === null) this.intervalContributionsByPath.delete(path);
+        else this.intervalContributionsByPath.set(path, next);
+      }
 
-    const items = [...this.intervalContributionsByPath.values()]
-      .sort(compareIntervalNotes);
+      const currentIssue = this.intervalIssuesByPath.get(path)?.issue;
+      const issue = note?.intervalIssue;
+      if (currentIssue?.reason === issue?.reason && currentIssue?.field === issue?.field) continue;
+      issuesChanged = true;
+      if (issue === undefined) this.intervalIssuesByPath.delete(path);
+      else this.intervalIssuesByPath.set(path, Object.freeze({ path, title: getTitle(path), issue }));
+    }
+    if (!itemsChanged && !issuesChanged) return;
+
+    const items = itemsChanged
+      ? [...this.intervalContributionsByPath.values()].sort(compareIntervalNotes)
+      : this.intervalSnapshot.items;
+    const issues = issuesChanged
+      ? [...this.intervalIssuesByPath.values()].sort((left, right) => left.path.localeCompare(right.path))
+      : this.intervalSnapshot.issues;
     this.intervalSnapshot = Object.freeze({
       revision: this.intervalSnapshot.revision + 1,
       items: items.length === 0 ? EMPTY_INTERVAL_ITEMS : Object.freeze(items),
+      ...(issues === undefined || issues.length === 0 ? {} : { issues: Object.freeze(issues) }),
     });
   }
 }
@@ -323,8 +349,8 @@ function areNoteStatisticsEqual(left: NoteStatistics, right: NoteStatistics): bo
 }
 
 function compareIntervalNotes(left: IntervalNoteRef, right: IntervalNoteRef): number {
-  return left.start.epochMillis - right.start.epochMillis ||
-    left.end.epochMillis - right.end.epochMillis ||
+  return compareLocalDate(left.start.date, right.start.date) ||
+    compareLocalDate(left.end.date, right.end.date) ||
     left.title.localeCompare(right.title) ||
     left.path.localeCompare(right.path);
 }

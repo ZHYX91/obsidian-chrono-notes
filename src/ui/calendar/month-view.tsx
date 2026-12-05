@@ -57,6 +57,7 @@ export interface MonthViewProps {
     date: LocalDate;
   }>;
   readonly weekStartDay: WeekStartDay;
+  readonly weeklyNoteStartDay?: WeekStartDay;
   readonly heatmapEnabled: boolean;
   readonly showNoteIndicators: boolean;
   readonly showTaskProgress: boolean;
@@ -80,6 +81,7 @@ export interface MonthViewProps {
     noteType: PeriodicNoteType,
     target: NoteOpenTarget,
   ) => Promise<void>;
+  readonly onSetupDaily: (date: LocalDate) => void;
   readonly onOpenPath: (path: string, target: NoteOpenTarget) => Promise<void>;
   readonly onCreateRange: (
     initialDate: LocalDate,
@@ -100,6 +102,7 @@ export function MonthView({
   weekdayLabels,
   selection,
   weekStartDay,
+  weeklyNoteStartDay = weekStartDay,
   heatmapEnabled,
   showNoteIndicators,
   showTaskProgress,
@@ -109,6 +112,7 @@ export function MonthView({
   onSelect,
   onMoveSelection,
   onOpenPeriodic,
+  onSetupDaily,
   onOpenPath,
   onCreateRange,
   onOpenDateContextMenu,
@@ -269,7 +273,7 @@ export function MonthView({
         const weeklyPreview = createPeriodicCalendarPreview(
           week.weeklyNote,
           "weekly",
-          weekStartDay,
+          weeklyNoteStartDay,
         );
         const weeklyPreviewKey = weeklyPreview.previewTitle;
         return (
@@ -329,7 +333,7 @@ export function MonthView({
                 onDismissPreview={dismissPreview}
                 onSelect={() => onSelect("week", week.weekStart)}
                 onOpen={(target) =>
-                  void onOpenPeriodic(week.weekStart, "weekly", target)
+                  void onOpenPeriodic(week.weeklyNote.date, "weekly", target)
                 }
                 onMoveToDay={() => {
                   const target = week.days.find(
@@ -448,7 +452,14 @@ export function MonthView({
         );
       })}
     </div>
-    {selectedDay === undefined ? null : <MonthSelectedDayDetails day={selectedDay} translator={translator} />}
+    {selectedDay === undefined ? null : <MonthSelectedDayDetails
+      day={selectedDay}
+      translator={translator}
+      onDailyAction={() => {
+        if (!canOpenOrCreateIndexedPeriodicNote(selectedDay.noteState)) onSetupDaily(selectedDay.date);
+        else void onOpenPeriodic(selectedDay.date, "daily", "default");
+      }}
+    />}
     </>
   );
 }

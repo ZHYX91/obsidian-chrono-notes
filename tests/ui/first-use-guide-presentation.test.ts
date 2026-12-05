@@ -14,6 +14,7 @@ describe("first-use guide presentation", () => {
     expect(messages.intro).toBe("先了解这几个常用操作：");
     expect(messages.hints).toEqual([
       "单击日期或周期只会选中，不会打开笔记。",
+      "在月视图选中日期，可在日历下方设置、打开或创建日记。",
       "双击或按 Enter 打开笔记；中键或 Ctrl+单击在新标签页打开。触屏长按周、月等周期入口可直接打开笔记。",
       "右键或长按日期可打开菜单，进行日记、日历事件、区间笔记和复制日期等操作。长按未弹出菜单时，松手后会打开或创建日记。",
       "日期格里的标记和数字表示笔记状态、任务进度和日历事件。",
@@ -26,7 +27,6 @@ describe("first-use guide presentation", () => {
   it("interpolates the platform modifier without translating it", () => {
     const messages = getFirstUseGuideMessages(createTranslator("en", "en").t, "Cmd");
 
-    expect(messages.hints[1]).toContain("Cmd-click");
-    expect(messages.hints[1]).toContain("long-press");
+    expect(messages.hints.find((hint) => hint.includes("Cmd-click"))).toContain("long-press");
   });
 });

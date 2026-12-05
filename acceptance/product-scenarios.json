@@ -380,7 +380,7 @@
       "steps": [
         "In Chrono Notes settings select 简体中文. Clear the holiday slots, open the first region picker and verify the first five region choices after 不显示 are 中国大陆, 中国香港（公众假期）, 中国澳门（公众假期）, 中国台湾（政府行政机关）, and 新加坡 in that order. Select Hong Kong, Taiwan, and India in the three slots.",
         "Use 跳转到日期 in Month view and inspect the selected-date details for 2026-10-10 (中国台湾（政府行政机关） with 假日：国庆日), 2026-12-26 and 2027-12-27 (中国香港（公众假期） with 圣诞节后首个非星期日), and 2026-04-14 (印度（德里中央政府机关） with 安贝德卡尔博士诞辰). Record the date and visible text for each observation.",
-        "In the two calendar-extension slots select 伊斯兰历（乌姆库拉） and 伊斯兰历（民用）. Jump to 2174-11-25 and verify that the Month details show both calendars. Jump to 2174-11-26 and verify that the civil calendar still appears and the Umm al-Qura row is absent. If the host reports either calendar unavailable in settings, record that check as unverified."
+        "In the first two calendar slots select 伊斯兰历（乌姆库拉） and 伊斯兰历（民用）. Jump to 2174-11-25 and verify that the Month details show both calendars. Jump to 2174-11-26 and verify that the civil calendar still appears and the Umm al-Qura row is absent. If the host reports either calendar unavailable in settings, record that check as unverified."
       ],
       "expected": [
         "The region picker preserves the stated order and scope; the selected-day details label each holiday correctly.",
@@ -399,7 +399,7 @@
         "android-emulator": []
       },
       "steps": [
-        "Set Chrono Notes to 简体中文 and select 伊斯兰历（乌姆库拉） and 伊斯兰历（民用） in the two calendar slots. If a calendar is unavailable, record the host and mark the check unverified.",
+        "Set Chrono Notes to 简体中文 and select 伊斯兰历（乌姆库拉） and 伊斯兰历（民用） in the first two calendar slots. If a calendar is unavailable, record the host and mark the check unverified.",
         "In Month view, jump to 2174-11-25 and read the selected-date details. Verify that both calendar rows give 1600 年 12 月 30 日 as a Hijri date. Capture the result.",
         "Jump to 2174-11-26. Verify that the civil calendar still shows 1601 年 1 月 1 日 as a Hijri date and that the Umm al-Qura row is absent. Capture the result."
       ],
@@ -504,13 +504,97 @@
         "android-emulator": []
       },
       "steps": [
-        "Open Projects/Periodic link navigation.md. Keep the provided daily pattern, built-in template and creation confirmation. Confirm that the missing periodic link setting starts enabled. When testing alongside a second missing-link handler, enable its handling as well.",
+        "Open Projects/Periodic link navigation.md. Keep the provided daily pattern, built-in template and creation confirmation. Confirm that creation from missing date links is enabled in Obsidian click actions. When testing alongside a second missing-link handler, enable its handling as well.",
         "In Reading view follow Periodic reading, confirm, and inspect Daily/2029-01-20.md. Return to the source. In Live Preview place the caret in the Periodic editing link text without following it, then use the normal platform open-link gesture, confirm, and inspect Daily/2029-01-21.md. On desktop also exercise a native new-tab open.",
         "Follow Cancel creation and cancel the confirmation. Follow Existing note and check its original content. Return and follow Ordinary target to check native navigation or the other enabled handler. Turn off the Chrono link option and follow Cancel creation again to verify fallback."
       ],
       "expected": [
         "Only the two confirmed links create daily notes in Daily with the acceptance-template property. Editing the link text does not create a file; the native new-tab gesture preserves the source pane. Cancellation creates no file or folder anywhere for 2029-01-22, even with a second creator enabled.",
         "The existing note opens without a creation prompt. The ordinary target and the link followed after switching Chrono off are handled by Obsidian or the other enabled creator. The source keeps its original links and aliases."
+      ]
+    },
+    {
+      "id": "release-fresh-daily-note",
+      "title": "Unsaved settings, daily-note setup and first creation",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Run Chrono Notes acceptance provider: Prepare candidate without saved settings. This removes only the saved synthetic settings from the candidate's next load. Record the initially loaded candidate and the settings preparation notice. Dismiss the first-use guide if shown.",
+        "Check General > Obsidian click actions. Both the date property icon and date-link creation switches start off. Open Month, jump to 2028-11-15 and select the day. Use Set up daily notes in the date details. Verify the suggested Daily path and enter [Acceptance Journal]/YYYY-MM-DD. Check the preview and save the rule.",
+        "Verify that saving setup has not created the note. Use Create daily note from the selected day, check Acceptance Journal/2028-11-15.md in the confirmation, and approve. Return to the same date and verify the Open daily note action opens that file with no second creation or confirmation.",
+        "In Calendars and observances choose Chinese lunar, Japanese lunisolar and Korean lunar as three date providers. Open the same date and inspect the full selected-date details. At narrow width, verify that the date grid remains readable and that the detail list includes all three dates."
+      ],
+      "expected": [
+        "The candidate uses new-install opt-in defaults. Both enabling actions are scoped and separately described.",
+        "The month date details let the user configure and then create a note with the expected exact path. Saving the rule makes no note, approved creation creates exactly one note, and reopening reuses it.",
+        "All three selected date providers are represented in details at narrow width."
+      ]
+    },
+    {
+      "id": "release-0102-settings-migration",
+      "title": "Migrate saved 0.10.2 settings and keep existing note destinations",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Run Chrono Notes acceptance provider: Prepare saved settings from 0.10.2. This stages the declared schema-21 fixture without replacing plugin assets. In Extensions and integrations verify the Simplified Chinese headings 历法与节日 and 地区假期与调休, three calendar slots, and a pending choice listing all five original selections.",
+        "Save an unrelated setting and reopen the settings. The five original choices must remain pending. In Month, jump to 2026-03-21 and verify that Nowruz from the original fifth choice is visible. Return to the settings and select 中国农历, 日本旧历 and 东正教主要节期 in order, then expressly save the choices. After disabling and re-enabling Chrono Notes through Community plugins, confirm the same three choices and no pending choice. On 2026-04-12 verify the Orthodox observance and both calendar dates; on 2026-03-21 Nowruz is no longer shown.",
+        "With the seeded Taiwan and Mainland China region order, jump to 2026-02-28. Inspect the top-right 公假 mark and both named regional results in the date details. Temporarily choose Singapore first and Mainland China second. On the same date there is no corner badge, while the Mainland adjusted workday remains in details.",
+        "Change the calendar display week start from Sunday to Monday without editing the weekly-note convention. Select 2025-12-28 in Month and open the existing daily note from its date details. Use the daily note navigation bar's larger-period action for the weekly note. Check that Weekly/2026-W01.md opens with its existing sentinel. Weekly/2025-W52.md is also seeded to make a wrong date mapping observable.",
+        "Open Chrono Acceptance.md and check that its date renders as 31/08/2026. Use the icon next to the date in Properties to reach the existing Daily/2026-08-31.md. Open Projects/Periodic link navigation.md in Reading view, click Periodic reading, approve the creation target, and verify Daily/2029-01-20.md includes the configured acceptance template. Verify the source fixture notes are unchanged."
+      ],
+      "expected": [
+        "The registered candidate reads the saved schema-21 fixture. Unrelated saves retain the complete pending selection and its calendar behavior. The candidate persists an expressly chosen ordered list across reopening. This scenario observes settings migration. A prior runtime swap requires separately bound evidence.",
+        "Only the first region drives the corner marker. Details retain the official results from both regions.",
+        "A display-only week change preserves the existing weekly destination. Date formatting preserves the existing YAML value. The date property icon opens its existing daily note and the date link creates just its missing daily note from the expected template."
+      ]
+    },
+    {
+      "id": "release-independent-calendar-panes",
+      "title": "Follow the active note independently in each calendar pane",
+      "surfaces": [
+        "desktop"
+      ],
+      "requiredCapabilities": {
+        "desktop": []
+      },
+      "steps": [
+        "Open one Chrono Notes calendar and use Chrono Notes acceptance provider: Prepare a second calendar pane. Open the second pane's Obsidian pane menu and turn off Follow active note (跟随当前笔记). Select a date in it that differs from the seeded daily and weekly destinations.",
+        "Use Obsidian's file navigation to activate Daily/2026-08-31.md, then Weekly/2026-W01.md. Inspect the selected date in both calendars after each navigation. Re-enable follow for the second pane while the weekly note is active and confirm it follows the active note."
+      ],
+      "expected": [
+        "The first calendar follows both notes. The independent calendar keeps its selected date until the user re-enables follow in that pane."
+      ]
+    },
+    {
+      "id": "release-range-and-ics-diagnostics",
+      "title": "Range-note diagnostics and one-off ICS imports",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Open the range-note list and select Needs attention (需要修正). Find the diagnostic for Chrono release inputs/Invalid range.md and observe the missing-end explanation. Follow its note link, add end: 2028-11-16 in Properties, and reopen the list. Verify the corrected note appears with the intended dates and no invalid-range warning for that note.",
+        "In Extensions and integrations configure only Calendars/One-off and recurring ICS.ics, enable ICS, and refresh. Read the loaded and skipped source result. In Month jump to 2028-11-15 and inspect its full day details. Record which of the three fixture titles appear."
+      ],
+      "expected": [
+        "The explicitly marked invalid note can be identified and corrected from the range-note workflow. The corrected range spans both inclusive dates.",
+        "ICS reports one supported event and two ignored recurring components. The confirmed one-off appears; neither the recurring series nor its moved occurrence appears."
       ]
     }
   ]

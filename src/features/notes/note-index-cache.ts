@@ -8,10 +8,11 @@ import {
   CHRONO_NOTES_INTERVAL_VALUE,
   CHRONO_NOTES_PROPERTY,
   parseNoteInterval,
+  type NoteIntervalIssue,
 } from "../../core/note/note-interval";
 import type { IndexedNote } from "./indexed-note";
 
-export const NOTE_INDEX_CACHE_SCHEMA = 10;
+export const NOTE_INDEX_CACHE_SCHEMA = 11;
 const NOTE_INDEX_CACHE_METADATA_SCHEMA = 1;
 
 export type NoteIndexCacheStorageStatus =
@@ -174,12 +175,14 @@ function parseIndexedNote(value: unknown): IndexedNote | null {
     return null;
   }
   const interval = value.interval === null ? null : parseInterval(value.interval);
+  const intervalIssue = parseIntervalIssue(value.intervalIssue);
   const embeds = parseEmbeds(value.embeds);
   const tasks = parseTasks(value.tasks, value.path);
   const statistics = parseStatistics(value.statistics);
   const completedTasks = tasks?.filter((task) => task.completed).length ?? 0;
   if (
     (value.interval !== null && interval === null) ||
+    (value.intervalIssue !== undefined && (intervalIssue === null || interval !== null)) ||
     embeds === null ||
     tasks === null ||
     statistics === null ||
@@ -195,11 +198,27 @@ function parseIndexedNote(value: unknown): IndexedNote | null {
     path: value.path,
     state: value.state,
     interval,
+    ...(intervalIssue === null ? {} : { intervalIssue }),
     preview: value.preview,
     embeds,
     tasks,
     statistics,
   });
+}
+
+function parseIntervalIssue(value: unknown): NoteIntervalIssue | null {
+  if (!isRecord(value)) return null;
+  const { reason, field } = value;
+  const isBoundary = field === "start" || field === "end";
+  if (reason === "missing-boundary" && (isBoundary || field === "both")) {
+    return Object.freeze({ reason, field });
+  }
+  if ((reason === "invalid-type" || reason === "invalid-value") && isBoundary) {
+    return Object.freeze({ reason, field });
+  }
+  return reason === "reversed-range" && field === "both"
+    ? Object.freeze({ reason, field })
+    : null;
 }
 
 function parseInterval(value: unknown): IndexedNote["interval"] {

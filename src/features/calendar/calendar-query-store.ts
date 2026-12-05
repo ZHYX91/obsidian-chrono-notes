@@ -4,20 +4,20 @@ import {
   type CenturyCalendarOptions,
   type CenturyCalendarQuery,
 } from "./century-calendar-query";
-import { buildMonthGrid } from "../../core/calendar/month-grid";
+import type { MonthGrid } from "../../core/calendar/month-grid";
+import type { PeriodicNotePathResolution } from "../../core/periodic/periodic-note-path";
 import type { IcsEventOccurrence } from "../../core/calendar/ics-calendar";
 import { normalizeIntervalNoteFolder } from "../../core/note/interval-note-spec";
 import {
+  compareLocalDate,
   formatLocalDateKey,
-  getPeriodAnchor,
-  shiftPeriod,
   type LocalDate,
-  type PeriodicNoteType,
 } from "../../core/periodic/periodic-date";
 import {
   findIndexedPeriodicEntry,
   resolveIndexedPeriodicNotePath,
   type PeriodicNoteRule,
+  type PeriodicNotePathContext,
 } from "./indexed-periodic-note";
 import type { RangeNoteSettings } from "../../shared/settings";
 import { getIntervalNoteScanFolder } from "../intervals/interval-list-setup";
@@ -36,12 +36,16 @@ import type {
   IcsEventIndexSnapshot,
 } from "./ics-event-index";
 import {
+  buildMonthCalendarLayout,
   selectMonthCalendar,
+  type MonthCalendarLayout,
   type MonthCalendarQuery,
   type MonthCalendarQueryOptions,
 } from "./month-calendar-query";
 import {
+  buildWeekCalendarLayout,
   selectWeekCalendar,
+  type WeekCalendarLayout,
   type WeekCalendarQuery,
   type WeekCalendarQueryOptions,
 } from "./week-calendar-query";
@@ -90,7 +94,9 @@ type PreparedCenturyRequest = CenturyCalendarQueryRequest & {
   readonly paths: readonly (string | null)[];
   readonly key: string;
 };
-type PreparedRequest = MonthCalendarQueryRequest | WeekCalendarQueryRequest | PreparedYearRequest | PreparedCenturyRequest;
+type PreparedMonthRequest = MonthCalendarQueryRequest & { readonly layout: MonthCalendarLayout };
+type PreparedWeekRequest = WeekCalendarQueryRequest & { readonly layout: WeekCalendarLayout };
+type PreparedRequest = PreparedMonthRequest | PreparedWeekRequest | PreparedYearRequest | PreparedCenturyRequest;
 
 export type CalendarQuerySnapshot =
   | Readonly<{ kind: "century"; query: CenturyCalendarQuery }>
@@ -214,8 +220,10 @@ export class CalendarQueryStore {
       };
     } else if (request.kind === "century") {
       this.request = prepareCenturyRequest(request);
+    } else if (request.kind === "month") {
+      this.request = { ...request, layout: buildMonthCalendarLayout(request.target, request.options) };
     } else {
-      this.request = request;
+      this.request = { ...request, layout: buildWeekCalendarLayout(request.selectedDate, request.options) };
     }
     this.noteSnapshot = noteSource.getSnapshot();
     this.icsSnapshot = icsSource.getSnapshot();
@@ -350,6 +358,7 @@ function selectQuery(
           noteSnapshot,
           icsSnapshot,
           request.options,
+          request.layout,
         ),
       });
     case "week": {
@@ -369,6 +378,7 @@ function selectQuery(
           icsSnapshot,
           request.options,
           tasks,
+          request.layout,
         ),
       });
     }
@@ -420,21 +430,15 @@ function collectDependencies(
 }
 
 function collectMonthDependencies(
-  request: MonthCalendarQueryRequest,
+  request: PreparedMonthRequest,
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
   previous?: MonthDependencies,
 ): MonthDependencies {
-  const { options, target } = request;
-  const grid = buildMonthGrid(target.year, target.month, options.weekStartDay);
-  const dates = grid.days.map((day) => day.date);
-  const weekStarts = grid.weeks.map((week) => {
-    const date = week.days[0]?.date;
-    if (date === undefined) throw new Error("Month query dependency has an incomplete week");
-    return date;
-  });
-  const visibleStart = dates[0];
-  const visibleEnd = dates.at(-1);
+  const { options, target, layout } = request;
+  const grid = layout.grid;
+  const visibleStart = grid.days[0]?.date;
+  const visibleEnd = grid.days.at(-1)?.date;
   if (visibleStart === undefined || visibleEnd === undefined) {
     throw new Error("Month query dependency has an empty grid");
   }
@@ -457,44 +461,24 @@ function collectMonthDependencies(
     intervalOptionsKey: showIntervals
       ? intervalOptionsKey(options.rangeNotes, "month")
       : "hidden",
-    days: Object.freeze(dates.map((date) => Object.freeze({
-      noteEntry: getPeriodicEntry(
-        noteSnapshot,
-        date,
-        "daily",
-        options,
-        options.daily,
-      ),
-      icsEvents: getIcsEvents(icsSnapshot, date),
-    }))),
-    weeklyEntries: Object.freeze(weekStarts.map((date) => getPeriodicEntry(
-      noteSnapshot,
-      date,
-      "weekly",
-      options,
-      options.weekly,
-    ))),
+    days: Object.freeze(layout.weeks.flatMap((week) => week.days.map(({ day, target: noteTarget }) => Object.freeze({
+      noteEntry: getPeriodicEntry(noteSnapshot, noteTarget),
+      icsEvents: getIcsEvents(icsSnapshot, day.date),
+    })))),
+    weeklyEntries: Object.freeze(layout.weeks.map((week) => getPeriodicEntry(noteSnapshot, week.weeklyTarget))),
     intervalItems,
     intervalItemsByWeek: previous?.intervalItemsByWeek ?? collectIntervalDependenciesByWeek(intervalItems, grid),
   });
 }
 
 function collectWeekDependencies(
-  request: WeekCalendarQueryRequest,
+  request: PreparedWeekRequest,
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
   previous?: WeekDependencies,
 ): WeekDependencies {
-  const { options } = request;
-  const weekStart = getPeriodAnchor(
-    request.selectedDate,
-    "weekly",
-    options.weekStartDay,
-  );
-  const dates = Array.from({ length: 7 }, (_, index) =>
-    shiftPeriod(weekStart, "daily", index, options.weekStartDay));
-  const weekEnd = dates.at(-1);
-  if (weekEnd === undefined) throw new Error("Week query dependency has no end date");
+  const { options, layout } = request;
+  const { start: weekStart, end: weekEnd } = layout;
   return Object.freeze({
     kind: "week",
     noteReadiness: noteSnapshot.readiness,
@@ -503,24 +487,12 @@ function collectWeekDependencies(
     weeklyOptionsKey: periodicOptionsKey(options, options.weekly),
     taskOptionsKey: formatLocalDateKey(options.today),
     intervalOptionsKey: intervalOptionsKey(options.rangeNotes, "week"),
-    days: Object.freeze(dates.map((date) => Object.freeze({
-      noteEntry: getPeriodicEntry(
-        noteSnapshot,
-        date,
-        "daily",
-        options,
-        options.daily,
-      ),
+    days: Object.freeze(layout.days.map(({ date, target }) => Object.freeze({
+      noteEntry: getPeriodicEntry(noteSnapshot, target),
       icsEvents: getIcsEvents(icsSnapshot, date),
     }))),
-    weeklyEntry: getPeriodicEntry(
-      noteSnapshot,
-      weekStart,
-      "weekly",
-      options,
-      options.weekly,
-    ),
-    taskBuckets: Object.freeze(dates.map((date) =>
+    weeklyEntry: getPeriodicEntry(noteSnapshot, layout.weeklyTarget),
+    taskBuckets: Object.freeze(layout.days.map(({ date }) =>
       noteSnapshot.taskDates.byDate[formatLocalDateKey(date)] ?? EMPTY_TASK_BUCKET)),
     intervalItems: previous?.intervalItems ?? getVisibleIntervalItems(
       noteSnapshot,
@@ -536,13 +508,13 @@ function collectYearDependencies(
   noteSnapshot: NoteIndexSnapshot,
 ): YearDependencies {
   const { options, year } = request;
-  const entry = (path: string | null): NoteEntryReference =>
-    findIndexedPeriodicEntry(noteSnapshot, path);
+  const entry = (target: PeriodicNotePathResolution): NoteEntryReference =>
+    getPeriodicEntry(noteSnapshot, target);
   const quarters = request.layout.quarters.map((quarter) => ({
-    summaryEntry: entry(quarter.summary.path),
+    summaryEntry: entry(quarter.summary.target),
     months: quarter.months.map((month) => ({
-      summaryEntry: entry(month.summary.path),
-      dailyEntries: month.cells.map((cell) => cell === null ? undefined : entry(cell.path)),
+      summaryEntry: entry(month.summary.target),
+      dailyEntries: month.cells.map((cell) => cell === null ? undefined : entry(cell.target)),
     })),
   }));
   return Object.freeze({
@@ -564,13 +536,9 @@ function collectYearDependencies(
 
 function getPeriodicEntry(
   snapshot: NoteIndexSnapshot,
-  date: LocalDate,
-  noteType: PeriodicNoteType,
-  context: Readonly<{ locale: string; weekStartDay: "monday" | "sunday" }>,
-  rule: PeriodicNoteRule,
+  target: PeriodicNotePathResolution,
 ): NoteEntryReference {
-  const path = resolveIndexedPeriodicNotePath(date, noteType, context, rule);
-  return findIndexedPeriodicEntry(snapshot, path);
+  return target.status === "valid" ? findIndexedPeriodicEntry(snapshot, target.path) : undefined;
 }
 
 function getIcsEvents(
@@ -589,12 +557,10 @@ function getVisibleIntervalItems(
 ): readonly IntervalNoteRef[] {
   if (!settings.showInCalendar) return EMPTY_INTERVAL_ITEMS;
   const folder = getIntervalNoteScanFolder(settings);
-  const startKey = formatLocalDateKey(visibleStart);
-  const endKey = formatLocalDateKey(visibleEnd);
   const items: IntervalNoteRef[] = [];
   for (const item of snapshot.intervals.items) {
-    if (item.start.dateKey > endKey) continue;
-    if (item.end.dateKey < startKey) continue;
+    if (compareLocalDate(item.start.date, visibleEnd) > 0) break;
+    if (compareLocalDate(item.end.date, visibleStart) < 0) continue;
     if (!isIntervalNoteInScope(item, folder)) continue;
     items.push(item);
   }
@@ -603,28 +569,19 @@ function getVisibleIntervalItems(
 
 function collectIntervalDependenciesByWeek(
   items: readonly IntervalNoteRef[],
-  grid: ReturnType<typeof buildMonthGrid>,
+  grid: MonthGrid,
 ): readonly (readonly IntervalNoteRef[])[] {
   return Object.freeze(grid.weeks.map((week) => {
     const weekEnd = week.days.at(-1)?.date;
     if (weekEnd === undefined) {
       throw new Error("Month query dependency has an incomplete week");
     }
-    const weekEndKey = formatLocalDateKey(weekEnd);
-    let lastRelevantIndex = -1;
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items[index];
-      if (item !== undefined && item.start.dateKey <= weekEndKey) {
-        lastRelevantIndex = index;
-      }
-    }
-    if (lastRelevantIndex < 0) return EMPTY_INTERVAL_ITEMS;
+    const firstLaterItem = items.findIndex((item) => compareLocalDate(item.start.date, weekEnd) > 0);
+    if (firstLaterItem === 0) return EMPTY_INTERVAL_ITEMS;
 
-    // Lanes are assigned in the projection's epoch order. An item whose local
-    // date is after this week can therefore precede, and change the lane of, a
-    // visible item when timestamp offsets reverse local-date order. Track the
-    // complete processed prefix rather than only items displayed in the week.
-    return Object.freeze(items.slice(0, lastRelevantIndex + 1));
+    // Earlier rows can determine a spanning item's lane. An item that starts
+    // after this week cannot affect it, regardless of its timestamp offset.
+    return firstLaterItem < 0 ? items : Object.freeze(items.slice(0, firstLaterItem));
   }));
 }
 
@@ -641,17 +598,17 @@ function calendarDayOptionsKey(
     periodicOptionsKey(options, options.daily),
     options.calendarExtensions,
     options.holidayRegions,
-    options.observances ?? [],
     "heatmap" in options ? options.heatmap : null,
   );
 }
 
 function periodicOptionsKey(
-  context: Readonly<{ locale: string; weekStartDay: "monday" | "sunday" }>,
+  context: PeriodicNotePathContext,
   rule: PeriodicNoteRule,
 ): string {
   return keyOf(
-    context.locale, context.weekStartDay, rule.enabled, rule.pattern, rule.pathLocale,
+    context.locale, context.weekStartDay, context.periodicRules,
+    rule.enabled, rule.pattern, rule.pathLocale, rule.weekStartDay,
   );
 }
 

@@ -26,7 +26,9 @@ it("keeps every selected-day event and its source readable without hover or trun
     rangeNotes: settings.rangeNotes,
   });
   const day = query.weeks.flatMap((week) => week.days).find((day) => day.date.day === 20)!;
-  const html = renderToStaticMarkup(createElement(MonthSelectedDayDetails, { day, translator: createTranslator("en", "en-US") }));
+  const html = renderToStaticMarkup(createElement(MonthSelectedDayDetails, {
+    day, translator: createTranslator("en", "en-US"), onDailyAction: () => undefined,
+  }));
   expect(html).toContain("Selected day · 2026-10-20");
   for (const title of ["First", "Second", "Third", "Fourth"]) expect(html).toContain(title);
   expect(html.match(/example\.ics/g)).toHaveLength(4);
@@ -45,7 +47,9 @@ it("identifies the two lunisolar dates in slot order in selected details and day
   const day = query.weeks.flatMap((week) => week.days).find((cell) => cell.date.month === 2 && cell.date.day === 7)!;
   const korean = "韩国农历 · 2027年1月1日";
   const vietnamese = "越南农历 · 2027年1月2日";
-  const html = renderToStaticMarkup(createElement(MonthSelectedDayDetails, { day, translator }));
+  const html = renderToStaticMarkup(createElement(MonthSelectedDayDetails, {
+    day, translator, onDailyAction: () => undefined,
+  }));
   expect(html).toContain(`<p>${korean}</p><p>${vietnamese}</p>`);
   expect(formatCalendarDayLabel("2027-02-07", day, { includeCalendarExtensions: true }, translator.t))
     .toContain(`${korean}，${vietnamese}`);

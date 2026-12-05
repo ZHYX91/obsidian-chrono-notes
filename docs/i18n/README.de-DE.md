@@ -8,8 +8,8 @@ Dies ist eine **Kurzanleitung** für die üblichen Aufgaben. Die vollständigen 
 
 **Die erste Tagesnotiz öffnen** · [Installation](#installation)
 
-1. Öffnen Sie in den Einstellungen von Chrono Notes den Bereich **Periodische Notizen**. Aktivieren Sie **Tagesnotizen** und tragen Sie bei **Pfadmuster** das Muster `[Daily]/YYYY-MM-DD` ein. Wenn Sie schon Tagesnotizen haben, verwenden Sie das Muster für deren Ordner und Dateinamen.
-2. Führen Sie in der Befehlspalette **Aktuelle Tagesnotiz öffnen** aus. Prüfen Sie den Speicherort und bestätigen Sie das Anlegen der Notiz. Gibt es die heutige Notiz schon, wird sie direkt geöffnet.
+1. Öffnen Sie den Kalender von Chrono Notes, wählen Sie in der Monatsansicht ein Datum und klicken Sie unter dem Kalender auf **Tagesnotizen einrichten**. Verwenden Sie den Vorschlag `[Daily]/YYYY-MM-DD` oder das Pfadmuster Ihrer vorhandenen Tagesnotizen. Prüfen Sie die Vorschau und wählen Sie **Einstellungen für Tagesnotizen speichern**.
+2. Wählen Sie **Tagesnotiz erstellen** und prüfen Sie den Zielpfad, oder öffnen Sie eine vorhandene Notiz mit **Tagesnotiz öffnen**.
 
 ## Funktionen
 
@@ -24,7 +24,7 @@ Kalendervorschau in einem breiten und einem schmalen Bereich.
 - Tages-, Wochen-, Monats-, Quartals-, Jahres-, Jahrzehnt- und Jahrhundertnotizen mit eigenen Pfaden und Vorlagen, auch mit Templater.
 - Notiznavigation, Aufgabenfortschritt, Heatmaps und Notizen für einen ausgewählten Datumsbereich.
 - Erweiterbare Kalender: chinesischer Mondkalender, Ganzhi, persischer, äthiopischer, hebräischer, indischer und islamischer Kalender.
-- Bis zu drei der 22 regionalen Feiertagskalender lassen sich gleichzeitig anzeigen. [Regionen und Geltungsbereich](../holiday-data.md) Ist ein Feiertagskalender unvollständig, zeigen Monats- und Wochenansicht das Jahr und die betroffenen Regionen an. Bereits erfasste Feiertage bleiben sichtbar.
+- Wählen Sie bis zu drei Kalender oder Feste. Zusätzlich können Sie bis zu drei der 22 regionalen Feiertagskalender anzeigen. [Regionen und Geltungsbereich](../holiday-data.md) Ist ein Feiertagskalender unvollständig, zeigen Monats- und Wochenansicht das Jahr und die betroffenen Regionen an. Bereits erfasste Feiertage bleiben sichtbar.
 - Lokale ICS-Kalenderdateien werden ausschließlich gelesen. Datums- und Uhrzeitanzeigen von Obsidian-Eigenschaften lassen sich anpassen, ohne YAML-Werte zu verändern.
 
 ## Voraussetzungen und Kompatibilität
@@ -53,7 +53,7 @@ Hauptkalender, Monatsauswahl und Datumsdialoge verwenden immer den gregorianisch
 
 Um direkt zu einem Tag zu wechseln, wählen Sie **Zu Datum springen** in der Befehlspalette und geben Sie ein gregorianisches Datum wie `2026-07-19` ein.
 
-**Vor dem Hinzufügen einer ICS-Datei:** Chrono Notes liest lokale Kalenderdateien, ruft aber keine Online-Abonnements ab und erweitert keine wiederkehrenden Ereignisse mit `RRULE` oder `RDATE`. Übersprungene Termine werden gezählt; Kalender mit Wiederholungsregeln können daher unvollständig aussehen. Pfade außerhalb des Vaults sind nur am Desktop verfügbar.
+**Vor dem Hinzufügen einer ICS-Datei:** Chrono Notes zeigt einmalige Termine aus lokalen Kalenderdateien an. Wiederkehrende Termine (`RRULE` und `RDATE`) und ihre Ausnahmen (`RECURRENCE-ID`) werden übersprungen und gezählt. Kalender mit Wiederholungsregeln können daher unvollständig erscheinen. Pfade außerhalb des Vaults sind nur am Desktop verfügbar.
 
 Aktivieren Sie unter **Erweiterungen und Integrationen** die Option **ICS-Ereignisse anzeigen**. Tragen Sie unter **Lokale ICS-Quellen** pro Zeile einen Dateipfad ein (zum Beispiel `Calendars/team.ics`) und wählen Sie **Jetzt aktualisieren**.
 
@@ -115,13 +115,13 @@ Unter **Allgemein** klicken Sie in der Zeile **Anleitung** auf **Anleitung anseh
 
 Unter Allgemein Sprache, Wochenbeginn, Datumsanzeige und Vorlagen wählen. Unter Periodische Notizen die Dateipfade prüfen, bevor vorhandene Namen durch eine andere Pfadsprache nicht mehr gefunden werden. Darstellung, Aufgaben, Statistiken, Erweiterungen und Zeitraumnotizen haben eigene Einstellungsbereiche.
 
-Unter **Chrono Notes → Periodische Notizen** können Sie **Fehlende periodische Notizen über Links erstellen** ausschalten. Die Option ist standardmäßig eingeschaltet. Folgen Sie dem Link in der Leseansicht oder Live-Vorschau wie gewohnt. Beim Bearbeiten des Linktexts wird keine Notiz erstellt. Wenn auch Folder Nodes fehlende Links verarbeitet, hat Chrono Notes bei passenden periodischen Notizen Vorrang. Vorhandene Dateien öffnen sich wie gewohnt. Fehlt die Datei, wird eine Notiz angelegt, wenn der Dateiname oder mehrere vollständige Pfadsegmente am Ende genau einem aktiven Muster entsprechen. Der angezeigte Alias bleibt erhalten. Deaktivierte Typen, unvollständige oder mehrdeutige Ziele und ausdrücklich relative Pfade behandelt Obsidian wie gewohnt.
+Aktivieren Sie unter **Chrono Notes → Allgemein → Klickaktionen in Obsidian** die Option **Fehlende periodische Notizen über Datumslinks erstellen**. In neuen Vaults ist die Option standardmäßig ausgeschaltet. Bei einem Upgrade bleibt die bisherige Einstellung erhalten. Folgen Sie dem Link in der Leseansicht oder Live-Vorschau wie gewohnt. Beim Bearbeiten des Linktexts wird keine Notiz erstellt. Wenn auch Folder Nodes fehlende Links verarbeitet, hat Chrono Notes bei passenden periodischen Notizen Vorrang. Vorhandene Dateien öffnen sich wie gewohnt. Fehlt die Datei, wird eine Notiz angelegt, wenn der Dateiname oder mehrere vollständige Pfadsegmente am Ende genau einem aktiven Muster entsprechen. Der angezeigte Alias bleibt erhalten. Deaktivierte Typen, unvollständige oder mehrdeutige Ziele und ausdrücklich relative Pfade behandelt Obsidian wie gewohnt.
 
 Beim Tagesmuster `[Journal]/YYYY-MM-DD/YYYY-MM-DD` können `[[2026-11-19|Heute]]` und `[[2026-11-19/2026-11-19]]` die Tagesnotiz anlegen. `[[Meetings/2026-11-19]]` bleibt ein gewöhnlicher Link. Bei `[[2026-11-19#Plan]]` und `[[2026-11-19#^todo]]` wird die passende Notiz angelegt und Obsidian öffnet die angegebene Überschrift oder Blockreferenz. `[[#Plan]]` verweist in die aktuelle Notiz.
 
 ## Einschränkungen
 
-- ICS-Dateien werden nur lokal gelesen; Online-Abonnements werden nicht direkt abgerufen. Pro Aktualisierung werden standardmäßig höchstens 32 Quellen gelesen. Weitere Quellen werden als ausgelassen gemeldet. Wiederkehrende Ereignisse mit `RRULE` oder `RDATE` werden ausgelassen und gezählt.
+- ICS-Dateien werden nur lokal gelesen; Online-Abonnements werden nicht direkt abgerufen. Pro Aktualisierung werden standardmäßig höchstens 32 Quellen gelesen. Weitere Quellen werden als ausgelassen gemeldet. Wiederkehrende Termine (`RRULE` und `RDATE`) und ihre Ausnahmen (`RECURRENCE-ID`) werden übersprungen und gezählt.
 - Eingebettete Zeitzonen unterstützen ausdrücklich aufgeführte Umstellungstermine und eine begrenzte Auswahl jährlicher Regeln (`FREQ=YEARLY`). Ungültige, nicht unterstützte oder zu aufwendige Zeitzonendefinitionen führen dazu, dass die davon abhängigen Termine ausgelassen und gemeldet werden. Die unterstützten Regeln und Grenzen sind in der [Dokumentation zu Kalender- und Zeitgrenzen](../calendar-boundaries.md) auf Englisch beschrieben.
 - Noch nicht offiziell veröffentlichte Feiertage werden nicht vorhergesagt. Zusätzliche Kalender ändern nur die Anzeige; Notiznamen, Datumsnavigation und Aufgabendaten verwenden weiterhin den gregorianischen Kalender. Erweiterungen ohne die nötigen Daten der Laufzeitumgebung werden ausgeblendet.
 

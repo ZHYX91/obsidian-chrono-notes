@@ -180,8 +180,8 @@ function allocateIntervalLanes(
   const result: IntervalLaneItem[] = [];
   for (const item of items) {
     if (!overlapsWindow(item, window)) continue;
-    // A hidden lane can never influence the first free visible lane. Preserve
-    // input order, including offset timestamps whose civil dates run backwards.
+    // The projection is ordered by written dates, so each lane's end covers
+    // every earlier item in that lane. Hidden lanes never affect visible lanes.
     const free = laneEnds.findIndex((end) => compareLocalDate(end, item.start.date) < 0);
     const lane = free >= 0 ? free : laneEnds.length;
     if (lane < limit) {

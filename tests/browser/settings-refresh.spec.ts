@@ -125,8 +125,8 @@ for (const locale of ["en", "fa", "ar", "he"] satisfies PluginLocale[]) {
     await page.evaluate((locale) => window.mountChronoSettings(locale, 320), locale);
     await page.locator('[role="tab"][data-tab-id="extensions-and-integrations"]').click();
     const measurements = [];
-    for (const [slotIndex, selectIndex] of [0, 2].entries()) {
-      const dropdown = page.locator('[role="tabpanel"] select').nth(selectIndex);
+    for (const [slotIndex, controlId] of ["calendar-extension-0", "holiday-region-0"].entries()) {
+      const dropdown = page.locator(`[data-chrono-settings-control="${controlId}"]`);
       await dropdown.focus();
       const selected = await dropdown.evaluate((select: HTMLSelectElement) => {
         const options = [...select.options];
@@ -143,9 +143,8 @@ for (const locale of ["en", "fa", "ar", "he"] satisfies PluginLocale[]) {
       expect.soft(state.activeVisibleWidth).toBeGreaterThanOrEqual(state.activeWidth - 1);
       expect(state.savedCount).toBe(slotIndex + 1);
       expect((slotIndex === 0 ? state.calendarExtensions : state.holidayRegions)[0]).toBe(selected);
-      expect.soft(await page.locator('[role="tabpanel"] select').nth(selectIndex)
-        .evaluate((select) => select === document.activeElement)).toBe(true);
-      await expect(page.locator('[role="tabpanel"] select').nth(selectIndex)).toHaveValue(selected!);
+      await expect.soft(dropdown).toBeFocused();
+      await expect(dropdown).toHaveValue(selected!);
     }
     await testInfo.attach("measured-settings-layout", {
       body: JSON.stringify(measurements, null, 2), contentType: "application/json",
@@ -153,6 +152,45 @@ for (const locale of ["en", "fa", "ar", "he"] satisfies PluginLocale[]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("preserves calendar review choices through region and language changes until explicit save", async ({ page }) => {
+  await page.setContent(fixture.html);
+  await page.addScriptTag({ content: fixture.script });
+  await page.evaluate(() => window.mountChronoSettings("en", 720, {
+    schemaVersion: 21,
+    calendarExtensions: ["chinese-lunar", "julian"],
+    observances: ["western", "nowruz", "ethiopian-new-year"],
+  }));
+  const integrations = page.locator('[role="tab"][data-tab-id="extensions-and-integrations"]');
+  const third = page.locator('[data-chrono-settings-control="calendar-extension-2"]');
+  await integrations.click();
+  await expect(third).toHaveValue("western");
+  await third.selectOption("ethiopian-new-year");
+  expect((await page.evaluate(() => window.captureChronoSettings())).savedCount).toBe(0);
+
+  await page.locator('[data-chrono-settings-control="holiday-region-0"]').selectOption("sg");
+  await page.evaluate(async () => { await window.chronoSettingsPending; });
+  await expect(third).toHaveValue("ethiopian-new-year");
+
+  await page.locator('[role="tab"][data-tab-id="general"]').click();
+  await page.evaluate(() => window.redrawChronoSettingsWithLocale("zh-CN"));
+  await integrations.click();
+  await expect(third).toHaveValue("ethiopian-new-year");
+  expect(await page.evaluate(() => window.captureChronoSettings())).toMatchObject({
+    savedCount: 1,
+    holidayRegions: ["sg"],
+    calendarExtensions: ["chinese-lunar", "julian", "western", "nowruz", "ethiopian-new-year"],
+  });
+
+  const save = page.getByRole("button", { name: "保存选择" });
+  await save.click();
+  await page.evaluate(async () => { await window.chronoSettingsPending; });
+  await expect(save).toHaveCount(0);
+  expect(await page.evaluate(() => window.captureChronoSettings())).toMatchObject({
+    savedCount: 2,
+    calendarExtensions: ["chinese-lunar", "julian", "ethiopian-new-year"],
+  });
+});
 
 test("the tutorial opens by keyboard and keeps readable line lengths on a wide screen", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });

@@ -27,8 +27,8 @@ if (
       cwd: repositoryRoot,
       env: {
         ...process.env,
-        CHRONO_HOLIDAY_RELEASE_CHECK: "1",
-        ...(yearArgument === undefined ? {} : { CHRONO_HOLIDAY_BASE_YEAR: yearArgument }),
+        CHRONO_HOLIDAY_MAINTENANCE_CHECK: "1",
+        CHRONO_HOLIDAY_BASE_YEAR: yearArgument ?? String(new Date().getFullYear()),
       },
       stdio: "inherit",
     },

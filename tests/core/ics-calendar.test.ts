@@ -350,7 +350,7 @@ describe("ICS calendar parsing", () => {
     });
   });
 
-  it("explicitly skips recurrence rules and isolates invalid events", () => {
+  it("skips recurring series and their exceptions while retaining one-off events", () => {
     const parsed = parseIcsCalendar([
       "BEGIN:VCALENDAR",
       "BEGIN:VEVENT",
@@ -366,7 +366,13 @@ describe("ICS calendar parsing", () => {
       "SUMMARY:RDate",
       "END:VEVENT",
       "BEGIN:VEVENT",
-      "UID:override",
+      "UID:rule",
+      "RECURRENCE-ID;VALUE=DATE:20260501",
+      "DTSTART;VALUE=DATE:20260502",
+      "SUMMARY:Moved occurrence",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:detached",
       "RECURRENCE-ID;VALUE=DATE:20260503",
       "DTSTART;VALUE=DATE:20260504",
       "SUMMARY:Detached override",
@@ -377,18 +383,23 @@ describe("ICS calendar parsing", () => {
       "SUMMARY:Impossible",
       "END:VEVENT",
       "BEGIN:VEVENT",
-      "UID:cancelled",
+      "UID:rule",
       "STATUS:CANCELLED",
+      "RECURRENCE-ID;VALUE=DATE:20270501",
       "DTSTART;VALUE=DATE:20260505",
-      "RRULE:FREQ=YEARLY",
       "SUMMARY:Cancelled",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:standalone",
+      "DTSTART;VALUE=DATE:20260506",
+      "SUMMARY:One-off event",
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\n"), "recurrence.ics", { displayZone: "UTC" });
 
-    expect(parsed.skippedRecurring).toBe(2);
+    expect(parsed.skippedRecurring).toBe(4);
     expect(parsed.skippedInvalid).toBe(1);
-    expect(parsed.events.map((event) => event.id)).toEqual(["override"]);
+    expect(parsed.events.map((event) => event.id)).toEqual(["standalone"]);
   });
 
   it("defaults an end only when both DTEND and DURATION are absent", () => {
