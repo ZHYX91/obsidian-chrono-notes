@@ -28,7 +28,7 @@ describe("Properties date-format CSS", () => {
     );
   });
 
-  it("hides the complete native edit surface while keeping the real picker", () => {
+  it("hides the desktop edit surface while keeping the real picker", () => {
     expect(styles).toMatch(
       /@media \(forced-colors: none\)\s*\{[\s\S]*?\.chrono-notes-property-date-display-active[\s\S]*?display:\s*flex;/,
     );
@@ -44,10 +44,13 @@ describe("Properties date-format CSS", () => {
     expect(styles).not.toMatch(
       /::-webkit-calendar-picker-indicator\s*\{[^}]*(?:display:\s*none|visibility:\s*hidden|opacity:\s*0)/s,
     );
-    expect(styles).not.toMatch(
-      /input\.chrono-notes-property-date-native-input(?![^{]*::)[^{]*\{[^}]*opacity:\s*0/s,
-    );
     expect(styles).not.toContain("forced-color-adjust: none");
+  });
+
+  it("suppresses native mobile paint only for the active display on a resting input", () => {
+    expect(styles).toMatch(
+      /@media \(forced-colors: none\)\s*\{[\s\S]*?body\.is-mobile \.metadata-properties \.chrono-notes-property-date-display-active\s*> input\.chrono-notes-property-date-native-input:not\(:focus\):not\(:active\)\s*\{[^}]*opacity:\s*0;/,
+    );
   });
 
   it("uses a pointer-transparent overlay measured to the native input rectangle", () => {

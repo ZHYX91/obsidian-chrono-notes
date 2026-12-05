@@ -616,6 +616,46 @@
         "The explicitly marked invalid note can be identified and corrected from the range-note workflow. The corrected range spans both inclusive dates.",
         "ICS reports one supported event and two ignored recurring components. The confirmed one-off appears; neither the recurring series nor its moved occurrence appears."
       ]
+    },
+    {
+      "id": "release-date-properties-fresh",
+      "title": "Fresh settings and first daily note on the final candidate",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Run Chrono Notes acceptance provider: Prepare candidate without saved settings. Use the first-use guide if shown to reach General > Obsidian click actions. Check that both the date property icon and date-link creation switches start off.",
+        "Jump to 2028-11-15 in Month. Use Set up daily notes from the selected-day details, keep the suggested [Daily]/YYYY-MM-DD pattern, and save. Check that setup leaves the note missing. Use Create daily note in the same details and confirm the exact target Daily/2028-11-15.md."
+      ],
+      "expected": [
+        "The registered candidate opens with fresh opt-in click settings. Saving the suggested path creates no file. The single approved creation opens Daily/2028-11-15.md."
+      ]
+    },
+    {
+      "id": "release-date-properties-upgrade",
+      "title": "Saved-settings replay and a single readable date property",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Run Chrono Notes acceptance provider: Prepare settings saved by the published release. This replays the exact 0.10.2 settings fixture with SHA-256 57850d240132273c902c5caa804b5f0c368eca31867eb30578f693646f19dc23. In Month, jump to 2026-08-31 and use Open daily note. Check the existing Daily/2026-08-31.md path and original fixture text.",
+        "Run Chrono Notes acceptance provider: Prepare saved settings from 0.10.2 to load the schema-21 fixture with day/month/year display. Open Chrono Acceptance.md. With the date field unfocused, capture it in both Live Preview and Reading view. On desktop click and on Android tap outside the date row before each capture. Inspect the actual text for any native date digits superimposed on 31/08/2026.",
+        "In Live Preview, focus a date segment or open the native date picker. Verify that the native date editor is readable and usable while focused. Leave the value unchanged and dismiss the editor. Observe the single formatted date again, then use the separate open icon beside it. Check that the existing Daily/2026-08-31.md opens, with no creation prompt. Compare Chrono Acceptance.md with its synthetic source fixture to confirm that its YAML is unchanged."
+      ],
+      "expected": [
+        "Exact saved settings from the published plugin still resolve the existing daily note.",
+        "Both views show one legible 31/08/2026 outside focus, with no overlaid date digits. Native editing is available on focus. The separate open icon reaches the same existing day, and the source note bytes remain unchanged."
+      ]
     }
   ]
 }
