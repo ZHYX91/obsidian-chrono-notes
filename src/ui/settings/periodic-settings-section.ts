@@ -112,6 +112,9 @@ function renderPeriodicNoteFields(
   const refreshPreviews = (): void => {
     for (const refresh of pathPreviews) refresh();
   };
+  const pathSetting = new Setting(fields);
+  const pathControls = createPeriodicPathSetting(pathSetting, noteType, context, refreshPreviews);
+  pathPreviews.add(pathControls.updatePreview);
   if (noteType === "weekly") {
     new Setting(fields)
       .setName(t("settings.periodic.weekConvention"))
@@ -128,9 +131,6 @@ function renderPeriodicNoteFields(
           });
       });
   }
-  const pathSetting = new Setting(fields);
-  const pathControls = createPeriodicPathSetting(pathSetting, noteType, context, refreshPreviews);
-  pathPreviews.add(pathControls.updatePreview);
   new Setting(fields)
     .setName(t("settings.periodic.pathLanguage"))
     .setDesc(t("settings.periodic.pathLanguageDesc"))
