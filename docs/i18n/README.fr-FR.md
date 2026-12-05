@@ -4,6 +4,8 @@
 
 Chrono Notes transforme Obsidian en espace de travail calendaire pour les notes périodiques, les tâches, les jours fériés et les notes couvrant une période.
 
+> **Guide par version.** Cette page décrit la **version source 0.11.0**. Si vous avez installé la **version publiée 0.10.2**, suivez le [guide de la version 0.10.2](https://github.com/ZHYX91/obsidian-chrono-notes/blob/0.10.2/docs/i18n/README.fr-FR.md). Dans 0.10.2, configurez votre première note quotidienne sous **Notes périodiques → Notes quotidiennes** ; **Créer les notes périodiques manquantes depuis les liens** est activé par défaut. La version source 0.11.0 ajoute **Configurer les notes quotidiennes** sous le calendrier mensuel et déplace la création automatique depuis les liens vers **Général → Actions au clic dans Obsidian**. Elle est désactivée par défaut dans les nouveaux coffres ; les choix enregistrés sont conservés lors de la mise à jour.
+
 Ce document est un **guide abrégé** pour les tâches courantes. Les réglages et limites détaillés figurent dans les versions complètes en [anglais](../../README.md) et en [chinois simplifié](README.zh-CN.md).
 
 **Ouvrir votre première note quotidienne** · [Installation](#installation)

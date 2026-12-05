@@ -4,6 +4,8 @@
 
 Chrono Notes adds a calendar to Obsidian for daily, weekly, and other periodic notes. View tasks, holidays, statistics, and notes that span multiple days alongside your calendar.
 
+> **Version guide.** This page describes the **0.11.0 source version**. If you installed the **0.10.2 release**, follow the [0.10.2 guide](https://github.com/ZHYX91/obsidian-chrono-notes/blob/0.10.2/README.md). In 0.10.2, configure your first daily note under **Periodic notes → Daily notes**; **Create missing periodic notes from links** is on by default. The 0.11.0 source adds **Set up daily notes** below the month calendar and places automatic creation from links under **General → Obsidian click actions**, off by default in new vaults. Upgrades preserve saved choices.
+
 **Open your first daily note** · [Installation](#installation)
 
 1. Open the Chrono Notes calendar, select a date in Month view, and choose **Set up daily notes** below the grid. Use the suggested `[Daily]/YYYY-MM-DD` or enter the pattern of your existing daily notes. Review the preview and choose **Save daily note settings**.
