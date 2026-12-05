@@ -221,7 +221,7 @@ describe("interval note queries", () => {
     expect(week.hiddenItems.every(Object.isFrozen)).toBe(true);
   });
 
-  it("does not stop at an out-of-window date when offset timestamps sort earlier", () => {
+  it("orders ranges by written dates even when timestamp offsets reverse instant order", () => {
     const source = snapshot({
       "Ranges/epoch-first-date-later.md": range(
         "2026-07-06T00:00:00+14:00",
@@ -235,8 +235,8 @@ describe("interval note queries", () => {
     const items = selectIntervalNotes(source, SETTINGS).items;
 
     expect(items.map((item) => item.path)).toEqual([
-      "Ranges/epoch-first-date-later.md",
       "Ranges/epoch-later-date-visible.md",
+      "Ranges/epoch-first-date-later.md",
     ]);
     const week = selectIntervalWeekData(
       items,

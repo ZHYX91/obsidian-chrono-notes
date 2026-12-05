@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // @ts-expect-error The README checker is an executable JavaScript module.
 import { checkReadmeI18n } from "../../scripts/check-readme-i18n.mjs";
 
-import { getPluginCommandMessages } from "../../src/app/plugin-presentation";
 import { formatPeriodicNotePath, parsePeriodicNotePath } from "../../src/core/periodic/periodic-note-path";
 import { createDefaultSettings } from "../../src/shared/settings";
 import { createTranslator } from "../../src/shared/i18n";
@@ -79,8 +78,8 @@ describe("README marketplace link contract", () => {
   it("requires the ICS recurrence warning in the first-use guidance", async () => {
     await replaceInReadme(
       "README.md",
-      "does not expand `RRULE` or `RDATE` recurring events",
-      "does not expand recurring events",
+      "recurring series (`RRULE` and `RDATE`)",
+      "recurring series",
     );
     expect(checkReadmeI18n(fixtureRoot)).toContain(
       "README.md must explain skipped recurring ICS events before daily use",
@@ -173,7 +172,7 @@ it("documents the periodic-link switch and distinguishes file, heading and block
   }
 });
 
-it("lets readers make a first daily note with the actual command, labels and a usable path", async () => {
+it("lets readers make a first daily note with the calendar actions and a usable path", async () => {
   const defaults = createDefaultSettings();
   const date = { year: 2026, month: 11, day: 29 };
   for (const { value: locale } of PLUGIN_LANGUAGE_OPTIONS) {
@@ -182,10 +181,10 @@ it("lets readers make a first daily note with the actual command, labels and a u
     const introduction = guide.split(/^## /mu)[0]!;
     const { t } = createTranslator(locale, locale);
     const labels = [
-      t("settings.tab.periodic"),
-      t("settings.periodic.daily"),
-      t("settings.periodic.pathPattern"),
-      getPluginCommandMessages(t).openPeriodic("daily"),
+      t("dailySetup.title"),
+      t("dailySetup.save"),
+      t("dateContextMenu.createNote"),
+      t("dateContextMenu.openNote"),
     ];
     for (const label of labels) {
       expect(introduction, file).toContain(label);

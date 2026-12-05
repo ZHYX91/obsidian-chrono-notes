@@ -1,6 +1,7 @@
 import {
   getPeriodAnchor,
   isSameLocalDate,
+  PERIODIC_NOTE_TYPES,
   toDateTime,
   toLocalDate,
   type LocalDate,
@@ -14,6 +15,7 @@ export interface PeriodicNotePathRule {
   readonly noteType: PeriodicNoteType;
   readonly pattern: string;
   readonly pathLocale?: string | undefined;
+  readonly weekStartDay?: WeekStartDay | undefined;
 }
 
 export interface PeriodicNotePathOptions {
@@ -26,6 +28,49 @@ export interface PeriodicNotePathMatch {
   readonly date: LocalDate;
 }
 
+export type PeriodicNotePathResolution =
+  | Readonly<{ status: "unavailable"; path: null }>
+  | Readonly<{ status: "valid"; path: string }>
+  | Readonly<{ status: "conflict"; path: string }>;
+
+type PeriodicNotePathConfiguration = Readonly<Record<
+  PeriodicNoteType, Omit<PeriodicNotePathRule, "noteType"> & { readonly enabled: boolean }
+>>;
+
+export function getEnabledPeriodicNotePathRules(
+  notes: PeriodicNotePathConfiguration,
+): readonly PeriodicNotePathRule[] {
+  return PERIODIC_NOTE_TYPES.filter((noteType) => notes[noteType].enabled)
+    .map((noteType) => {
+      const { pattern, pathLocale, weekStartDay } = notes[noteType];
+      return { noteType, pattern, pathLocale, weekStartDay };
+    });
+}
+
+export function resolvePeriodicNotePath(
+  selectedDate: LocalDate,
+  rule: PeriodicNotePathRule,
+  options: PeriodicNotePathOptions,
+  enabledRules: readonly PeriodicNotePathRule[],
+): PeriodicNotePathResolution {
+  const path = formatPeriodicNotePath(selectedDate, rule, options);
+  if (path === null) return { status: "unavailable", path: null };
+  return {
+    status: hasConflictingPeriodicNotePath(path, rule.noteType, options, enabledRules) ? "conflict" : "valid",
+    path,
+  };
+}
+
+function hasConflictingPeriodicNotePath(
+  path: string,
+  noteType: PeriodicNoteType,
+  options: PeriodicNotePathOptions,
+  enabledRules: readonly PeriodicNotePathRule[],
+): boolean {
+  return enabledRules.some((other) => other.noteType !== noteType &&
+    parsePeriodicNotePath(path, other, options) !== null);
+}
+
 export function formatPeriodicNotePath(
   selectedDate: LocalDate,
   rule: PeriodicNotePathRule,
@@ -34,7 +79,7 @@ export function formatPeriodicNotePath(
   if (!hasPeriodIdentity(rule)) return null;
 
   try {
-    const anchor = getPeriodAnchor(selectedDate, rule.noteType, options.weekStartDay);
+    const anchor = getPeriodAnchor(selectedDate, rule.noteType, rule.weekStartDay ?? options.weekStartDay);
     const formatted = formatAnchor(anchor, rule, options);
     if (formatted === null) return null;
     const parsedAnchor = parsePathAnchor(formatted, rule, options);
@@ -66,7 +111,7 @@ function parsePathAnchor(
   const candidates = parsePeriodDates(text, rule.pattern, resolvePathLocale(rule), rule.noteType);
   let match: LocalDate | null = null;
   for (const candidate of candidates) {
-    const anchor = getPeriodAnchor(toLocalDate(candidate), rule.noteType, options.weekStartDay);
+    const anchor = getPeriodAnchor(toLocalDate(candidate), rule.noteType, rule.weekStartDay ?? options.weekStartDay);
     if (formatAnchor(anchor, rule, options) !== text) continue;
     if (match !== null && !isSameLocalDate(anchor, match)) return null;
     match = anchor;
@@ -80,7 +125,7 @@ function formatAnchor(
   options: PeriodicNotePathOptions,
 ): string | null {
   const start = toDateTime(anchor);
-  const filenameDate = rule.noteType === "weekly" && options.weekStartDay === "sunday"
+  const filenameDate = rule.noteType === "weekly" && (rule.weekStartDay ?? options.weekStartDay) === "sunday"
     ? start.plus({ days: 1 }) : start;
   return formatPeriodDate(filenameDate.setLocale(resolvePathLocale(rule)), rule.pattern, "date", anchor.year);
 }
@@ -112,19 +157,20 @@ function hasPeriodIdentity(rule: PeriodicNotePathRule): boolean {
   }
 }
 
-/** Resolve configured rules in caller-provided priority order. */
+/** A file is recognized only when it belongs to one periodic note type. */
 export function findPeriodicNotePathMatch(
   path: string,
   rules: readonly PeriodicNotePathRule[],
   options: PeriodicNotePathOptions,
 ): PeriodicNotePathMatch | null {
+  let match: PeriodicNotePathMatch | null = null;
   for (const rule of rules) {
     const date = parsePeriodicNotePath(path, rule, options);
-    if (date !== null) {
-      return Object.freeze({ noteType: rule.noteType, date });
-    }
+    if (date === null) continue;
+    if (match !== null && match.noteType !== rule.noteType) return null;
+    match = Object.freeze({ noteType: rule.noteType, date });
   }
-  return null;
+  return match;
 }
 
 /** Match an unresolved link only when its complete trailing segments identify one enabled period. */
@@ -132,25 +178,29 @@ export function matchMissingPeriodicLink(
   linkPath: string,
   rules: readonly (PeriodicNotePathRule & { readonly enabled: boolean })[],
   options: PeriodicNotePathOptions,
-): (PeriodicNotePathMatch & { readonly path: string }) | null {
+): (PeriodicNotePathMatch & { readonly path: string }) | Readonly<{ conflict: true; path: string }> | null {
   const stem = /\.md$/iu.test(linkPath) ? linkPath.slice(0, -3) : linkPath;
   const segments = stem.split("/");
   if (segments.some((segment) => !segment || segment === "." || segment === "..")) return null;
 
   const suffixPath = `${stem}.md`;
   let match: (PeriodicNotePathMatch & { readonly path: string }) | null = null;
-  for (const rule of rules) {
-    if (!rule.enabled) continue;
+  const enabledRules = rules.filter((rule) => rule.enabled);
+  for (const rule of enabledRules) {
     const pattern = getTrailingPathPattern(rule.pattern, segments.length);
     if (pattern === null) continue;
     const date = parsePeriodicNotePath(suffixPath, { ...rule, pattern }, options);
     if (date === null) continue;
     const path = formatPeriodicNotePath(date, rule, options);
     if (path === null || (path !== suffixPath && !path.endsWith(`/${suffixPath}`))) continue;
-    if (match !== null) return null;
+    // Keep an ordinary ambiguous link in Obsidian's own navigation. Claim a
+    // conflict only when the suffix resolves to one path shared by note types.
+    if (match !== null && match.path !== path) return null;
     match = Object.freeze({ noteType: rule.noteType, date, path });
   }
-  return match;
+  return match !== null && hasConflictingPeriodicNotePath(match.path, match.noteType, options, enabledRules)
+    ? Object.freeze({ conflict: true, path: match.path })
+    : match;
 }
 
 function getTrailingPathPattern(pattern: string, segmentCount: number): string | null {

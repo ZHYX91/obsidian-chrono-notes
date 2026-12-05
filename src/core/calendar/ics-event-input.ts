@@ -80,9 +80,9 @@ function parseEventProperties(lines: readonly string[]): EventInput {
       String(ICAL.Property.fromString(status).getFirstValue()).toUpperCase() === "CANCELLED") {
       return "cancelled";
     }
-    // The presence of either field establishes recurrence. Decoding its value
-    // would reject some rules that we never expand in the first place.
-    if (lines.some((line) => /^(RRULE|RDATE)[;:]/iu.test(line))) return "recurring";
+    // Import only one-off events. An override is part of a recurring series
+    // even when the source omits the parent event or recurrence rules.
+    if (lines.some((line) => /^(RRULE|RDATE|RECURRENCE-ID)[;:]/iu.test(line))) return "recurring";
     const component = new ICAL.Component("vevent");
     for (const line of lines) {
       const property = ICAL.Property.fromString(line);

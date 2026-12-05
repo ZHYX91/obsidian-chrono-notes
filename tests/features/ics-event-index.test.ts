@@ -30,6 +30,7 @@ describe("IcsEventIndex", () => {
     const events = [
       ["UID:good-before", 'DTSTART;X-LABEL="a:b":20261122T050000Z'],
       ["RRULE:FREQ=DAILY;COUNT=wrong", "DTSTART:20261122T120000Z"],
+      ["UID:override", "RECURRENCE-ID;RANGE=THISANDFUTURE:20261121T120000Z", "DTSTART:20261122T120000Z"],
       ["RDATE;VALUE=PERIOD:invalid", "STATUS:CANCELLED"],
       ["UID:offset", "DTSTART:20261122T000000+0800"],
       ["DTSTART:20261122T000000Z", "DTEND:20261123T000000Zextra"],
@@ -47,9 +48,9 @@ describe("IcsEventIndex", () => {
     await index.refresh({ enabled: true, sources: ["mixed.ics", "other.ics"], displayZone: "America/New_York" });
     const snapshot = index.getSnapshot();
     expect(snapshot).toMatchObject({
-      state: "ready", loadedSources: 2, eventCount: 3, skippedInvalid: 5, skippedRecurring: 1, errors: [],
+      state: "ready", loadedSources: 2, eventCount: 3, skippedInvalid: 5, skippedRecurring: 2, errors: [],
       sourceStatuses: [
-        { source: "mixed.ics", eventCount: 2, skippedInvalid: 5, skippedRecurring: 1, error: null },
+        { source: "mixed.ics", eventCount: 2, skippedInvalid: 5, skippedRecurring: 2, error: null },
         { source: "other.ics", eventCount: 1, error: null },
       ],
     });

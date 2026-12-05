@@ -11,8 +11,9 @@ import {
 } from "../../core/periodic/periodic-date";
 import {
   findPeriodicNotePathMatch,
-  formatPeriodicNotePath,
-  parsePeriodicNotePath,
+  getEnabledPeriodicNotePathRules,
+  resolvePeriodicNotePath,
+  type PeriodicNotePathRule,
 } from "../../core/periodic/periodic-note-path";
 import type { PeriodicNoteSettings, RangeNoteSettings } from "../../shared/settings";
 import {
@@ -63,22 +64,17 @@ export function selectNoteNavbarContextFromProjection(
   options: NoteNavbarQueryOptions,
   snapshotVersion = intervals.revision,
 ): NoteNavbarContext | null {
-  const rules = PERIODIC_NOTE_TYPES
-    .filter((noteType) => options.periodicNotes[noteType].enabled)
-    .map((noteType) => ({
-      noteType,
-      pattern: options.periodicNotes[noteType].pattern,
-      pathLocale: options.periodicNotes[noteType].pathLocale,
-    }));
+  const rules = getEnabledPeriodicNotePathRules(options.periodicNotes);
   const match = findPeriodicNotePathMatch(path, rules, options);
   if (match === null) return null;
 
   const { date, noteType } = match;
-  const first = getPeriodAnchor({ year: 1, month: 1, day: 1 }, noteType, options.weekStartDay);
-  const last = getPeriodAnchor({ year: 9999, month: 12, day: 31 }, noteType, options.weekStartDay);
+  const noteStartDay = options.periodicNotes[noteType].weekStartDay ?? options.weekStartDay;
+  const first = getPeriodAnchor({ year: 1, month: 1, day: 1 }, noteType, noteStartDay);
+  const last = getPeriodAnchor({ year: 9999, month: 12, day: 31 }, noteType, noteStartDay);
   if (compareLocalDate(date, first) < 0 || compareLocalDate(date, last) > 0) return null;
   // A week or decade overlapping year one can have a year-zero file anchor.
-  const higher = findHigherTarget(noteType, date.year < 1 ? { year: 1, month: 1, day: 1 } : date, options);
+  const higher = findHigherTarget(noteType, date.year < 1 ? { year: 1, month: 1, day: 1 } : date, options, rules);
   return Object.freeze({
     snapshotVersion,
     noteType: match.noteType,
@@ -92,7 +88,7 @@ export function selectNoteNavbarContextFromProjection(
   function adjacent(direction: -1 | 1): NoteNavbarTarget | null {
     const limit = direction === -1 ? first : last;
     if (direction * compareLocalDate(date, limit) >= 0) return null;
-    return freezeTarget(noteType, shiftPeriod(date, noteType, direction, options.weekStartDay));
+    return freezeTarget(noteType, shiftPeriod(date, noteType, direction, noteStartDay));
   }
 }
 
@@ -101,7 +97,9 @@ function selectRelatedIntervals(
   intervals: IntervalIndexSnapshot,
   options: NoteNavbarQueryOptions,
 ): readonly IntervalNoteItem[] {
-  const range = getRelatedRange(match.date, match.noteType, options.weekStartDay);
+  const range = getRelatedRange(
+    match.date, match.noteType, options.periodicNotes[match.noteType].weekStartDay ?? options.weekStartDay,
+  );
   if (range === null) return Object.freeze([]);
   const start = toDateTime(range.start);
   const end = toDateTime(range.end);
@@ -138,20 +136,14 @@ function findHigherTarget(
   noteType: PeriodicNoteType,
   date: LocalDate,
   options: NoteNavbarQueryOptions,
+  rules: readonly PeriodicNotePathRule[],
 ): NoteNavbarTarget | null {
   const index = PERIODIC_NOTE_TYPES.indexOf(noteType);
-  for (const candidate of PERIODIC_NOTE_TYPES.slice(index + 1)) {
-    const config = options.periodicNotes[candidate];
-    if (!config.enabled || config.pattern.trim().length === 0) continue;
-    const anchor = getPeriodAnchor(date, candidate, options.weekStartDay);
-    const rule = {
-      noteType: candidate,
-      pattern: config.pattern,
-      pathLocale: config.pathLocale,
-    } as const;
-    const path = formatPeriodicNotePath(anchor, rule, options);
-    if (path !== null && parsePeriodicNotePath(path, rule, options) !== null) {
-      return freezeTarget(candidate, anchor);
+  for (const rule of rules) {
+    if (PERIODIC_NOTE_TYPES.indexOf(rule.noteType) <= index) continue;
+    const anchor = getPeriodAnchor(date, rule.noteType, rule.weekStartDay ?? options.weekStartDay);
+    if (resolvePeriodicNotePath(anchor, rule, options, rules).status === "valid") {
+      return freezeTarget(rule.noteType, anchor);
     }
   }
   return null;

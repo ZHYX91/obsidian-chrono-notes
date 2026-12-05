@@ -1,8 +1,6 @@
 import { buildMonthGrid } from "../../core/calendar/month-grid";
-import type {
-  LocalDate,
-  WeekStartDay,
-} from "../../core/periodic/periodic-date";
+import type { LocalDate } from "../../core/periodic/periodic-date";
+import type { PeriodicNotePathResolution } from "../../core/periodic/periodic-note-path";
 import {
   getHeatmapMetric,
   type HeatmapMetric,
@@ -10,15 +8,14 @@ import {
 } from "../../core/statistics/heatmap";
 import type { NoteIndexSnapshot } from "../notes/note-index";
 import {
-  resolveIndexedPeriodicNotePath,
-  selectIndexedPeriodicNoteAtPath,
+  resolveIndexedPeriodicNoteTarget,
+  selectIndexedPeriodicNoteAtTarget,
   type IndexedPeriodicNote,
   type PeriodicNoteRule,
+  type PeriodicNotePathContext,
 } from "./indexed-periodic-note";
 
-export interface YearCalendarQueryOptions {
-  readonly locale: string;
-  readonly weekStartDay: WeekStartDay;
+export interface YearCalendarQueryOptions extends PeriodicNotePathContext {
   readonly statisticDisplayDimension: StatisticDisplayDimension;
   readonly statisticValueStep: number;
   readonly daily: PeriodicNoteRule;
@@ -28,7 +25,7 @@ export interface YearCalendarQueryOptions {
 
 export type YearCalendarOverviewQueryOptions = Pick<
   YearCalendarQueryOptions,
-  "locale" | "weekStartDay" | "monthly" | "quarterly"
+  "locale" | "weekStartDay" | "periodicRules" | "monthly" | "quarterly"
 >;
 
 export interface YearPeriodicSummary extends IndexedPeriodicNote {
@@ -71,7 +68,7 @@ export function selectYearCalendar(
 
 interface YearNoteTarget {
   readonly date: LocalDate;
-  readonly path: string | null;
+  readonly target: PeriodicNotePathResolution;
 }
 
 interface YearMonthLayout {
@@ -98,7 +95,7 @@ export function buildYearCalendarLayout(
     type: "daily" | "monthly" | "quarterly",
     rule: PeriodicNoteRule,
   ): YearNoteTarget {
-    return { date, path: resolveIndexedPeriodicNotePath(date, type, options, rule) };
+    return { date, target: resolveIndexedPeriodicNoteTarget(date, type, options, rule) };
   }
 
   function buildMonth(month: number): YearMonthLayout {
@@ -151,7 +148,7 @@ function buildYearCalendar(
     target: YearNoteTarget,
     noteType: "monthly" | "quarterly",
   ): YearPeriodicSummary {
-    const note = selectIndexedPeriodicNoteAtPath(target.date, target.path, snapshot);
+    const note = selectIndexedPeriodicNoteAtTarget(target.date, target.target, snapshot);
     return Object.freeze({ ...note, noteType });
   }
 
@@ -160,7 +157,7 @@ function buildYearCalendar(
       ? EMPTY_HEATMAP_CELLS
       : Object.freeze(month.cells.map((cell) => {
           if (cell === null) return null;
-          const note = selectIndexedPeriodicNoteAtPath(cell.date, cell.path, snapshot);
+          const note = selectIndexedPeriodicNoteAtTarget(cell.date, cell.target, snapshot);
           const heatmap = getHeatmapMetric(
             note.statistics,
             heatmapOptions.statisticDisplayDimension,

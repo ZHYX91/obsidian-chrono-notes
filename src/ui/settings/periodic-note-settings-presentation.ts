@@ -1,5 +1,4 @@
 import {
-  isSamePeriod,
   type LocalDate,
   type PeriodicNoteType,
   type WeekStartDay,
@@ -7,6 +6,8 @@ import {
 import {
   formatPeriodicNotePath,
   parsePeriodicNotePath,
+  resolvePeriodicNotePath,
+  type PeriodicNotePathRule,
 } from "../../core/periodic/periodic-note-path";
 import { parseMomentFormat, quoteMomentLiteral } from "../../core/periodic/moment-format";
 
@@ -17,13 +18,14 @@ export type PeriodicNotePathPreview = Readonly<
     path: null;
     reason: "unrecognized";
   }
-  | { status: "valid"; path: string }
+  | { status: "valid" | "conflict"; path: string }
 >;
 
 export interface PeriodicNotePathPreviewOptions {
   readonly locale: string;
   readonly pathLocale?: string | undefined;
   readonly weekStartDay: WeekStartDay;
+  readonly periodicRules?: readonly PeriodicNotePathRule[];
 }
 
 const DEFAULT_FILENAME_PATTERNS: Readonly<Record<PeriodicNoteType, string>> = Object.freeze({
@@ -66,18 +68,30 @@ export function createPeriodicNotePathPreview(
     return Object.freeze({ status: "empty", path: null });
   }
 
-  const rule = { noteType, pattern, pathLocale: options.pathLocale } as const;
-  const path = formatPeriodicNotePath(date, rule, options);
-  const parsed = path === null ? null : parsePeriodicNotePath(path, rule, options);
-  if (path === null || parsed === null ||
-    !isSamePeriod(date, parsed, noteType, options.weekStartDay)) {
+  const rule = {
+    noteType, pattern, pathLocale: options.pathLocale,
+    ...(noteType === "weekly" ? { weekStartDay: options.weekStartDay } : {}),
+  };
+  const enabled = options.periodicRules ?? [];
+  const result = resolvePeriodicNotePath(date, rule, options, enabled);
+  if (result.status === "unavailable") {
     return Object.freeze({
       status: "invalid",
       path: null,
       reason: "unrecognized",
     });
   }
-  return Object.freeze({ status: "valid", path });
+  if (result.status === "valid") {
+    // The other rule may own a different date in its period, e.g. a month start.
+    for (const other of enabled) {
+      if (other.noteType === noteType) continue;
+      const path = formatPeriodicNotePath(date, other, options);
+      if (path !== null && parsePeriodicNotePath(path, rule, options) !== null) {
+        return Object.freeze({ status: "conflict", path });
+      }
+    }
+  }
+  return Object.freeze(result);
 }
 
 function getDefaultPeriodicNoteFilenamePattern(noteType: PeriodicNoteType): string {

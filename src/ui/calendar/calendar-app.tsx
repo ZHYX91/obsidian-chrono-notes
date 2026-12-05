@@ -30,6 +30,7 @@ import {
   type PeriodicNoteType,
   type WeekStartDay,
 } from "../../core/periodic/periodic-date";
+import { getEnabledPeriodicNotePathRules } from "../../core/periodic/periodic-note-path";
 import type { StatisticDisplayDimension } from "../../core/statistics/heatmap";
 import type { NoteTask } from "../../core/note/note-tasks";
 import { normalizeIntervalNoteFolder } from "../../core/note/interval-note-spec";
@@ -93,6 +94,7 @@ export interface CalendarAppProps {
   readonly pickerModalHost?: CalendarPickerModalHost;
   readonly bindPickerEscape: (anchor: HTMLElement, dismiss: () => void) => () => void;
   readonly noteIndex: NoteIndex;
+  readonly requestNoteIndex?: () => void;
   readonly icsEventIndex: IcsEventIndex;
   readonly getSettings: () => ChronoNotesSettings;
   readonly getTranslator: () => Translator;
@@ -101,6 +103,7 @@ export interface CalendarAppProps {
     noteType: PeriodicNoteType,
     target: NoteOpenTarget,
   ) => Promise<void>;
+  readonly onSetupDaily: (date: LocalDate) => void;
   readonly onSetYearHeatmap: (enabled: boolean) => Promise<void>;
   readonly onSetStatisticDimension: (
     dimension: StatisticDisplayDimension,
@@ -129,6 +132,7 @@ export interface CalendarAppProps {
 }
 
 export interface CalendarNavigationRequest {
+  /** Increases for each new navigation within one calendar pane. */
   readonly revision: number;
   readonly date: LocalDate;
   readonly noteType: PeriodicNoteType;
@@ -139,10 +143,12 @@ export function CalendarApp({
   pickerModalHost,
   bindPickerEscape,
   noteIndex,
+  requestNoteIndex,
   icsEventIndex,
   getSettings,
   getTranslator,
   onOpenPeriodic,
+  onSetupDaily,
   onSetYearHeatmap,
   onSetStatisticDimension,
   onOpenPath,
@@ -155,6 +161,7 @@ export function CalendarApp({
 }: CalendarAppProps) {
   const host = useHostEnvironment();
   const today = useLocalToday();
+  const lastNavigationRevision = useRef(Number.NEGATIVE_INFINITY);
   const [visibleMonth, setVisibleMonth] = useState(() => ({
     year: today.year,
     month: today.month,
@@ -195,11 +202,14 @@ export function CalendarApp({
     setViewMode("month");
   }, []);
   const settings = getSettings();
+  const weeklyNoteStartDay = settings.periodicNotes.weekly.weekStartDay ?? settings.weekStartDay;
+  const periodicRules = getEnabledPeriodicNotePathRules(settings.periodicNotes);
+  const periodicRulesKey = JSON.stringify(periodicRules);
   const selectPeriodicNote = useCallback((
     date: LocalDate,
     noteType: PeriodicNoteType,
   ) => {
-    const selectionDate = getInteractivePeriodicSelection(date, noteType, settings.weekStartDay);
+    const selectionDate = getInteractivePeriodicSelection(date, noteType, weeklyNoteStartDay);
     if (selectionDate === null) return false;
     setOpenPeriodPicker(null);
     setSelected(selectionDate);
@@ -211,7 +221,7 @@ export function CalendarApp({
       month: selectionDate.month,
     });
     return true;
-  }, [revealCenturyYear, settings.weekStartDay]);
+  }, [revealCenturyYear, weeklyNoteStartDay]);
   const openPeriodic = useCallback((
     date: LocalDate,
     noteType: PeriodicNoteType,
@@ -232,7 +242,6 @@ export function CalendarApp({
     dismissOnDisable: true,
   });
   const calendarExtensionKey = settings.calendarExtensions.join("\u0000");
-  const observanceKey = settings.observances.join("\u0000");
   const holidayRegionKey = settings.holidayRegions.join("\u0000");
   const rangeCreationConfigured =
     normalizeIntervalNoteFolder(settings.rangeNotes.folder).length > 0;
@@ -249,9 +258,9 @@ export function CalendarApp({
       target: Object.freeze({ ...visibleMonth }),
       options: Object.freeze({
         locale,
+        periodicRules,
         weekStartDay: settings.weekStartDay,
         calendarExtensions: Object.freeze([...settings.calendarExtensions]),
-        observances: Object.freeze([...settings.observances]),
         holidayRegions: Object.freeze([...settings.holidayRegions]),
         heatmap: monthHeatmapEnabled
           ? Object.freeze({
@@ -271,7 +280,7 @@ export function CalendarApp({
       monthHeatmapEnabled,
       calendarExtensionKey,
       holidayRegionKey,
-      observanceKey,
+      periodicRulesKey,
       settings.periodicNotes.daily.enabled,
       settings.periodicNotes.daily.pattern,
       settings.periodicNotes.daily.pathLocale,
@@ -304,10 +313,10 @@ export function CalendarApp({
       selectedDate: selectedWeek.start,
       options: Object.freeze({
         locale,
+        periodicRules,
         weekStartDay: settings.weekStartDay,
         today: Object.freeze({ ...today }),
         calendarExtensions: Object.freeze([...settings.calendarExtensions]),
-        observances: Object.freeze([...settings.observances]),
         holidayRegions: Object.freeze([...settings.holidayRegions]),
         daily: Object.freeze({ ...settings.periodicNotes.daily }),
         weekly: Object.freeze({ ...settings.periodicNotes.weekly }),
@@ -319,8 +328,8 @@ export function CalendarApp({
       decorationCache,
       calendarExtensionKey,
       holidayRegionKey,
-      observanceKey,
       selectedWeek,
+      periodicRulesKey,
       settings.periodicNotes.daily.enabled,
       settings.periodicNotes.daily.pattern,
       settings.periodicNotes.daily.pathLocale,
@@ -343,6 +352,7 @@ export function CalendarApp({
       heatmap: settings.yearViewHeatmap,
       options: Object.freeze({
         locale,
+        periodicRules,
         weekStartDay: settings.weekStartDay,
         statisticDisplayDimension: settings.statisticDisplayDimension,
         statisticValueStep: settings.statisticValueStep,
@@ -352,6 +362,7 @@ export function CalendarApp({
       }),
     }), [
       locale,
+      periodicRulesKey,
       settings.periodicNotes.daily.enabled,
       settings.periodicNotes.daily.pattern,
       settings.periodicNotes.daily.pathLocale,
@@ -371,12 +382,12 @@ export function CalendarApp({
     kind: "century",
     year: Math.max(1, Math.min(9999, visibleMonth.year)),
     options: {
-      locale, weekStartDay: settings.weekStartDay,
+      locale, periodicRules, weekStartDay: settings.weekStartDay,
       yearly: { ...settings.periodicNotes.yearly },
       decadal: { ...settings.periodicNotes.decadal },
       century: { ...settings.periodicNotes.century },
     },
-  }), [locale, settings.weekStartDay, visibleMonth.year,
+  }), [locale, periodicRulesKey, settings.weekStartDay, visibleMonth.year,
     settings.periodicNotes.yearly.enabled, settings.periodicNotes.yearly.pattern,
     settings.periodicNotes.yearly.pathLocale,
     settings.periodicNotes.decadal.enabled, settings.periodicNotes.decadal.pattern,
@@ -389,6 +400,10 @@ export function CalendarApp({
     : viewMode === "year"
       ? yearQueryRequest
       : monthQueryRequest;
+  const needsNoteIndex = calendarQueryNeedsNoteIndex(queryRequest);
+  useEffect(() => {
+    if (needsNoteIndex) requestNoteIndex?.();
+  }, [needsNoteIndex, requestNoteIndex, viewMode]);
   const queryStore = useMemo(
     () => new CalendarQueryStore(noteIndex, icsEventIndex, queryRequest),
     [icsEventIndex, noteIndex, queryRequest],
@@ -455,7 +470,8 @@ export function CalendarApp({
   }, [longPress, viewMode]);
   useEffect(() => setOpenPeriodPicker(null), [viewMode]);
   useEffect(() => {
-    if (navigationRequest === null) return;
+    if (navigationRequest === null || navigationRequest.revision <= lastNavigationRevision.current) return;
+    lastNavigationRevision.current = navigationRequest.revision;
     if (navigationRequest.mode === "jump" && navigationRequest.noteType !== "decadal" &&
       navigationRequest.noteType !== "century") jumpToDate(navigationRequest.date);
     else selectPeriodicNote(navigationRequest.date, navigationRequest.noteType);
@@ -933,6 +949,7 @@ export function CalendarApp({
           selectedDate={selected}
           today={today}
           weekStartDay={settings.weekStartDay}
+          weeklyNoteStartDay={weeklyNoteStartDay}
           showNoteIndicators={settings.showNoteIndicators}
           showTaskProgress={settings.showTaskProgress}
           activePreviewKey={activePreviewKey}
@@ -962,6 +979,7 @@ export function CalendarApp({
           weekdayLabels={weekdayLabels}
           selection={{ kind: selectionKind, date: selected }}
           weekStartDay={settings.weekStartDay}
+          weeklyNoteStartDay={weeklyNoteStartDay}
           heatmapEnabled={heatmapEnabled}
           showNoteIndicators={settings.showNoteIndicators}
           showTaskProgress={settings.showTaskProgress}
@@ -977,6 +995,7 @@ export function CalendarApp({
           onSelect={selectMonthItem}
           onMoveSelection={moveMonthSelection}
           onOpenPeriodic={openPeriodic}
+          onSetupDaily={onSetupDaily}
           onOpenPath={onOpenPath}
           onCreateRange={onCreateRange}
           onOpenDateContextMenu={onOpenDateContextMenu}
@@ -991,6 +1010,24 @@ export function CalendarApp({
       )}
     </div>
   );
+}
+
+function calendarQueryNeedsNoteIndex(request: CalendarQueryRequest): boolean {
+  const configured = (rule: Readonly<{ enabled: boolean; pattern: string }>): boolean =>
+    rule.enabled && rule.pattern.trim().length > 0;
+
+  switch (request.kind) {
+    case "week":
+      return true;
+    case "month":
+      return (request.options.heatmap === null && request.options.rangeNotes.showInCalendar) ||
+        [request.options.daily, request.options.weekly].some(configured);
+    case "year":
+      return [request.options.monthly, request.options.quarterly].some(configured) ||
+        (request.heatmap && configured(request.options.daily));
+    case "century":
+      return [request.options.yearly, request.options.decadal, request.options.century].some(configured);
+  }
 }
 
 function getInteractivePeriodicSelection(

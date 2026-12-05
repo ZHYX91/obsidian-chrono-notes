@@ -39,6 +39,7 @@ export interface ChronoRuntimeHost {
   readonly app: App;
   readonly vault: Vault;
   readonly workspace: Workspace;
+  requestNoteIndex(): void;
   getSettings(): Readonly<ChronoNotesSettings>;
   getTranslator(): Translator;
   openPeriodicNote(
@@ -167,6 +168,7 @@ export function createChronoRuntime(host: ChronoRuntimeHost): ChronoRuntime {
     );
     const noteNavbar = new NoteNavbarManager(host.app, {
       noteIndex,
+      requestNoteIndex: () => host.requestNoteIndex(),
       getSettings: () => host.getSettings(),
       getTranslator: () => host.getTranslator(),
       openPeriodic: (date, noteType, target) => host.openPeriodicNote(date, noteType, target),

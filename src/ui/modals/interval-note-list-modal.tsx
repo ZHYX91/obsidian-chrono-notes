@@ -1,10 +1,11 @@
-import { CalendarPlus, FileText, Search, Settings2 } from "lucide-react";
+import { CalendarPlus, CircleAlert, FileText, Search, Settings2 } from "lucide-react";
 import { Modal, type App } from "obsidian";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import type { LocalDate } from "../../core/periodic/periodic-date";
 import {
+  filterIntervalNoteIssues,
   filterIntervalNoteItems,
   type IntervalListScope,
   type IntervalListSort,
@@ -28,6 +29,7 @@ import { useLocalToday } from "../use-local-today";
 import {
   formatIntervalListCount,
   formatIntervalListDuration,
+  formatIntervalListIssue,
   getIntervalListEmptyState,
   getIntervalListMessages,
   type IntervalListEmptyState,
@@ -239,6 +241,7 @@ function IntervalNoteListContent({
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<IntervalListScope>("all");
   const [sort, setSort] = useState<IntervalListSort>("start-asc");
+  const [showIssues, setShowIssues] = useState(false);
   const [requestedPage, setPage] = useState(0);
   const previousButton = useRef<HTMLButtonElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
@@ -253,6 +256,11 @@ function IntervalNoteListContent({
     [host.noteIndex],
   );
   const intervals = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const getReadiness = useCallback(
+    () => host.noteIndex.getSnapshot().readiness,
+    [host.noteIndex],
+  );
+  const readiness = useSyncExternalStore(subscribe, getReadiness, getReadiness);
   const subscribeSettings = useCallback(
     (listener: () => void) => host.subscribeSettings(listener),
     [host],
@@ -277,10 +285,20 @@ function IntervalNoteListContent({
     () => filterIntervalNoteItems(allItems, { query, scope, sort, referenceDate }),
     [allItems, query, referenceDate, scope, sort],
   );
-  const lastPage = Math.max(0, Math.ceil(items.length / RANGE_NOTES_PER_PAGE) - 1);
+  const issues = intervals.issues;
+  const issueItems = useMemo(
+    () => showIssues && issues !== undefined ? filterIntervalNoteIssues(issues, query) : null,
+    [issues, query, showIssues],
+  );
+  const itemCount = issueItems?.length ?? items.length;
+  const awaitingResults = itemCount === 0 && readiness !== "ready";
+  const showingIssues = issueItems !== null;
+  const lastPage = Math.max(0, Math.ceil(itemCount / RANGE_NOTES_PER_PAGE) - 1);
   const page = Math.min(requestedPage, lastPage);
   const pageStart = page * RANGE_NOTES_PER_PAGE;
-  const visibleItems = items.slice(pageStart, pageStart + RANGE_NOTES_PER_PAGE);
+  const pageEnd = pageStart + RANGE_NOTES_PER_PAGE;
+  const visibleItems = showingIssues ? [] : items.slice(pageStart, pageEnd);
+  const visibleIssues = issueItems?.slice(pageStart, pageEnd);
   useEffect(() => {
     if (requestedPage !== page) setPage(page);
   }, [page, requestedPage]);
@@ -296,9 +314,9 @@ function IntervalNoteListContent({
     }
     setPage(target);
   };
-  const emptyState = getIntervalListEmptyState(
-    allItems.length,
-    items.length,
+  const emptyState = awaitingResults ? null : getIntervalListEmptyState(
+    showingIssues ? issues?.length ?? 0 : allItems.length,
+    itemCount,
     setup,
   );
 
@@ -339,7 +357,7 @@ function IntervalNoteListContent({
     <div className="chrono-notes-interval-list" dir={translator.direction}>
       <div className="chrono-notes-interval-list-toolbar">
         <span className="chrono-notes-interval-list-count">
-          {formatIntervalListCount(items.length, t)}
+          {awaitingResults ? null : formatIntervalListCount(itemCount, t)}
         </span>
         <label className="chrono-notes-interval-list-search">
           <Search size={15} aria-hidden="true" />
@@ -353,6 +371,7 @@ function IntervalNoteListContent({
         </label>
         <select
           value={scope}
+          disabled={showingIssues}
           aria-label={messages.scopeAria}
           onChange={(event) => { setScope(event.currentTarget.value as IntervalListScope); setPage(0); }}
         >
@@ -362,6 +381,7 @@ function IntervalNoteListContent({
         </select>
         <select
           value={sort}
+          disabled={showingIssues}
           aria-label={messages.sortAria}
           onChange={(event) => { setSort(event.currentTarget.value as IntervalListSort); setPage(0); }}
         >
@@ -384,6 +404,16 @@ function IntervalNoteListContent({
             : <Settings2 size={16} aria-hidden="true" />}
         </button>
       </div>
+      {issues !== undefined && (
+        <button
+          type="button"
+          className="chrono-notes-interval-list-issue-toggle"
+          aria-pressed={showingIssues}
+          onClick={() => { setShowIssues(!showingIssues); setPage(0); }}
+        >
+          {t("intervalList.issueCount", { count: issues.length })}
+        </button>
+      )}
       {lastPage > 0 && (
         <div className="chrono-notes-interval-list-pages">
           <button type="button" ref={previousButton} disabled={page === 0}
@@ -391,7 +421,7 @@ function IntervalNoteListContent({
             {t("intervalList.previousPage")}
           </button>
           <span role="status">{t("common.resultPage", {
-            start: pageStart + 1, end: pageStart + visibleItems.length, count: items.length,
+            start: pageStart + 1, end: Math.min(pageEnd, itemCount), count: itemCount,
           })}</span>
           <button type="button" ref={nextButton} disabled={page === lastPage}
             onClick={(event) => changePage(page + 1, event.currentTarget)}>
@@ -399,7 +429,9 @@ function IntervalNoteListContent({
           </button>
         </div>
       )}
-      {emptyState !== null ? (
+      {awaitingResults ? (
+        <p className="chrono-notes-interval-list-empty" role="status">{t("common.indexingNotes")}</p>
+      ) : emptyState !== null ? (
         <div className="chrono-notes-interval-list-empty" data-empty-state={emptyState.kind}>
           <span>{emptyMessage}</span>
           <button
@@ -410,7 +442,29 @@ function IntervalNoteListContent({
           </button>
         </div>
       ) : (
-        <div key={page} className="chrono-notes-interval-list-results">
+        <div key={`${showingIssues}-${page}`} className="chrono-notes-interval-list-results">
+          {visibleIssues?.map((item, index) => {
+            const id = `${listId}-issue-${index}`;
+            const reason = formatIntervalListIssue(item.issue, t);
+            return (
+              <button
+                type="button"
+                className="chrono-notes-interval-list-item"
+                key={item.path}
+                aria-label={t("intervalList.openItem", { title: item.title })}
+                aria-describedby={`${id}-reason ${id}-path`}
+                title={`${item.title}\n${reason}\n${item.path}`}
+                onClick={() => { onRequestClose(); void host.openPath(item.path, "tab"); }}
+              >
+                <CircleAlert size={16} aria-hidden="true" />
+                <span className="chrono-notes-interval-list-main">
+                  <strong>{item.title}</strong>
+                  <span id={`${id}-reason`}>{reason}</span>
+                  <small id={`${id}-path`}>{item.path}</small>
+                </span>
+              </button>
+            );
+          })}
           {visibleItems.map((item, index) => {
             const id = `${listId}-${index}`;
             const duration = formatIntervalListDuration(item.dayCount, t);

@@ -8,8 +8,8 @@ Esta es una **guía breve** para tareas habituales. Los ajustes y límites detal
 
 **Abre tu primera nota diaria** · [Instalación](#instalación)
 
-1. En los ajustes de Chrono Notes, abre **Notas periódicas**, activa **Notas diarias** y escribe `[Daily]/YYYY-MM-DD` en **Patrón de ruta**. Si ya tienes notas diarias, usa un patrón que coincida con su carpeta y sus nombres de archivo.
-2. Ejecuta **Abrir la nota diaria actual** desde la paleta de comandos. Revisa la ruta y confirma la creación. Si la nota de hoy ya existe, se abrirá directamente.
+1. Abre el calendario de Chrono Notes, selecciona una fecha en la vista mensual y elige **Configurar las notas diarias** debajo de la cuadrícula. Usa el patrón sugerido `[Daily]/YYYY-MM-DD` o el de tus notas diarias existentes. Revisa la vista previa y elige **Guardar los ajustes de las notas diarias**.
+2. Elige **Crear nota diaria** y revisa la ruta de destino, o elige **Abrir nota diaria** si la nota ya existe.
 
 ## Funciones
 
@@ -24,7 +24,7 @@ Vista previa del calendario en un panel ancho y en uno estrecho.
 - Notas diarias, semanales, mensuales, trimestrales, anuales, de década y de siglo, con plantillas integradas o Templater.
 - Navegación entre notas, progreso de tareas, mapas de calor y notas para un intervalo de fechas.
 - Calendarios lunar chino, Ganzhi, persa, etíope, hebreo, indio e islámico.
-- Puedes elegir hasta tres de los 22 calendarios regionales de festivos. [Cobertura por región](../holiday-data.md) Si faltan datos de festivos, las vistas de mes y semana indican el año y las regiones afectadas. Los festivos ya registrados siguen visibles.
+- Puedes seleccionar hasta tres calendarios o celebraciones, y elegir por separado hasta tres de los 22 calendarios regionales de festivos. [Cobertura por región](../holiday-data.md) Si faltan datos de festivos, las vistas de mes y semana indican el año y las regiones afectadas. Los festivos ya registrados siguen visibles.
 - Archivos ICS locales de solo lectura y formatos de fecha personalizables sin alterar los valores YAML.
 
 ## Requisitos y compatibilidad
@@ -53,7 +53,7 @@ El calendario principal, los selectores de mes y los diálogos de fecha siempre 
 
 Para ir directamente a un día, elige **Ir a una fecha** en la paleta de comandos e introduce una fecha del calendario gregoriano, por ejemplo `2026-07-19`.
 
-**Antes de añadir ICS:** Chrono Notes lee archivos locales, pero no descarga suscripciones remotas ni desarrolla los eventos repetidos con `RRULE` o `RDATE`. Cuenta los eventos omitidos; por eso un calendario basado en recurrencias puede parecer incompleto. Las rutas fuera del Vault solo funcionan en escritorio.
+**Antes de añadir ICS**, ten en cuenta que Chrono Notes muestra los eventos puntuales de los archivos locales. Omite y cuenta las series recurrentes (`RRULE` y `RDATE`) y sus excepciones (`RECURRENCE-ID`). Por eso un calendario que dependa de las recurrencias puede parecer incompleto. Las rutas fuera del Vault solo funcionan en escritorio.
 
 En **Extensiones e integraciones**, activa **Mostrar eventos ICS**. En **Fuentes ICS locales**, escribe una ruta de archivo por línea (por ejemplo, `Calendars/team.ics`) y pulsa **Actualizar ahora**.
 
@@ -115,13 +115,13 @@ En **General**, pulsa **Ver guía** en la fila **Guía de uso**. Para comunicar 
 
 Elige idioma, inicio de semana, formato de fecha, rutas y plantillas. Cambiar el idioma usado en las rutas no cambia los nombres de los archivos existentes: comprueba primero la vista previa. Hay ajustes específicos para apariencia, tareas, estadísticas y notas de intervalo.
 
-En **Chrono Notes → Notas periódicas** puedes desactivar **Crear notas periódicas que falten al abrir un enlace**. La opción está activada de forma predeterminada. Abre el enlace como de costumbre en la vista de lectura o en la vista previa en vivo. Editar el texto del enlace no crea una nota. Si Folder Nodes también gestiona enlaces sin destino, Chrono Notes tiene prioridad para las notas periódicas que coincidan. Los archivos existentes se abren como siempre. Si falta el archivo, solo se crea una nota si el nombre o los últimos segmentos completos de su ruta coinciden con un único patrón habilitado. Se conserva el alias. Obsidian sigue gestionando los tipos desactivados, los destinos incompletos o ambiguos y las rutas explícitamente relativas.
+En **Chrono Notes → General → Acciones al hacer clic en Obsidian**, activa **Crear notas periódicas que falten a partir de enlaces de fecha**. La opción está desactivada en los Vaults nuevos. Al actualizar, se conserva el ajuste anterior. Abre el enlace como de costumbre en la vista de lectura o en la vista previa en vivo. Editar el texto del enlace no crea una nota. Si Folder Nodes también gestiona enlaces sin destino, Chrono Notes tiene prioridad para las notas periódicas que coincidan. Los archivos existentes se abren como siempre. Si falta el archivo, solo se crea una nota si el nombre o los últimos segmentos completos de su ruta coinciden con un único patrón habilitado. Se conserva el alias. Obsidian sigue gestionando los tipos desactivados, los destinos incompletos o ambiguos y las rutas explícitamente relativas.
 
 Con el patrón diario `[Journal]/YYYY-MM-DD/YYYY-MM-DD`, tanto `[[2026-11-19|Hoy]]` como `[[2026-11-19/2026-11-19]]` pueden crear la nota diaria. `[[Meetings/2026-11-19]]` sigue siendo un enlace normal. `[[2026-11-19#Plan]]` y `[[2026-11-19#^todo]]` crean la nota correspondiente y pasan a Obsidian la referencia al encabezado o al bloque. `[[#Plan]]` apunta dentro de la nota actual.
 
 ## Limitaciones
 
-- Los archivos ICS son locales y de solo lectura; no se descargan suscripciones remotas. De forma predeterminada, se leen como máximo 32 fuentes por actualización y se informa de las fuentes omitidas por superar ese límite. Los eventos recurrentes con `RRULE` o `RDATE` se omiten y contabilizan.
+- Los archivos ICS son locales y de solo lectura; no se descargan suscripciones remotas. De forma predeterminada, se leen como máximo 32 fuentes por actualización y se informa de las fuentes omitidas por superar ese límite. Las series recurrentes (`RRULE` y `RDATE`) y sus excepciones (`RECURRENCE-ID`) se omiten y contabilizan.
 - Las zonas horarias incluidas en el archivo admiten fechas de cambio de hora explícitas y un conjunto limitado de reglas anuales (`FREQ=YEARLY`). Si una definición es inválida, no está admitida o es demasiado compleja, se omiten los eventos que dependen de ella y se informa de ello. Consulta las reglas y los límites en la [documentación sobre fechas y zonas horarias](../calendar-boundaries.md), en inglés.
 - No se predicen festivos que aún no se hayan publicado oficialmente. Los calendarios alternativos solo cambian la visualización: los nombres de notas, la navegación y las fechas de tareas siguen usando el calendario gregoriano. Las extensiones que el entorno no admita se ocultan.
 

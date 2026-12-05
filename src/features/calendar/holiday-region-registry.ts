@@ -106,33 +106,36 @@ export function combineRegionalHolidayDays(
 ): SelectedRegionalHolidayDay {
   const holidays: RegionalHoliday[] = [];
   let workday: RegionalWorkday | null = null;
-  let marker: RegionalMarker | null = null;
   const active: RegionalHolidayProviderDay[] = [];
 
   for (const day of selected) {
     if (day.holidays.length === 0 && day.workday === null) continue;
     active.push(day);
-    const id = day.region;
     holidays.push(...day.holidays);
     if (day.workday && (!workday || (!workday.isWorkday && day.workday.isWorkday))) {
       workday = day.workday;
-    }
-
-    if (day.workday?.isWorkday === true && marker?.kind !== "work") {
-      marker = Object.freeze({ kind: "work", region: id });
-    } else if (marker === null && day.workday?.isWorkday === false) {
-      marker = Object.freeze({ kind: "rest", region: id });
-    } else if (marker === null && day.holidays.some(holiday => !holiday.conditional)) {
-      marker = Object.freeze({ kind: "holiday", region: id });
     }
   }
 
   return Object.freeze({
     holidays: holidays.length === 0 ? EMPTY_HOLIDAYS : Object.freeze(holidays),
     workday,
-    marker,
+    marker: selectPrimaryRegionMarker(selected[0]),
     regionalDays: active.length > 0 ? Object.freeze(active) : EMPTY_REGIONAL_DAYS,
   });
+}
+
+function selectPrimaryRegionMarker(primary: RegionalHolidayProviderDay | undefined): RegionalMarker | null {
+  if (primary === undefined) return null;
+
+  const { region, workday, holidays } = primary;
+  if (workday !== null) {
+    return Object.freeze({ kind: workday.isWorkday ? "work" : "rest", region });
+  }
+  if (holidays.some((holiday) => !holiday.conditional)) {
+    return Object.freeze({ kind: "holiday", region });
+  }
+  return null;
 }
 
 export function updateHolidayRegionSlot(

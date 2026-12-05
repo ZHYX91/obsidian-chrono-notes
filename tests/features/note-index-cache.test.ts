@@ -682,6 +682,32 @@ describe("persistent NoteIndex cache", () => {
     index.stop();
   });
 
+  it("restores marked range issues from cache without treating the note as unreadable", async () => {
+    const snapshot = cached("---\nchrono-notes: interval\nstart: 2026-07-01\n---\nbody");
+    const entry = snapshot.entries[0]!;
+    expect(entry.note.interval).toBeNull();
+    expect(entry.note.intervalIssue).toEqual({ reason: "missing-boundary", field: "end" });
+    expect(parsePersistedNoteIndexSnapshot(snapshot)).toEqual(snapshot);
+    expect(parsePersistedNoteIndexSnapshot({
+      ...snapshot,
+      entries: [{
+        ...entry,
+        note: { ...entry.note, intervalIssue: { reason: "reversed-range", field: "end" } },
+      }],
+    })).toBeNull();
+
+    const source = new MetadataNoteSource();
+    source.files = [FILE];
+    const index = new NoteIndex(source, { cache: new MemoryNoteIndexCache(snapshot) });
+    await index.start();
+    expect(source.read).not.toHaveBeenCalled();
+    expect(index.get(FILE.path)?.kind).toBe("parsed");
+    expect(index.getSnapshot().intervals.issues).toMatchObject([{
+      path: FILE.path, issue: { reason: "missing-boundary", field: "end" },
+    }]);
+    index.stop();
+  });
+
   it("rejects cached intervals whose derived fields contradict their source values", () => {
     const snapshot = cached([
       "---",

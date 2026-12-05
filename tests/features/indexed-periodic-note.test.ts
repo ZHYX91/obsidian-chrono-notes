@@ -27,6 +27,21 @@ describe("indexed periodic note", () => {
     expect(getIndexedPeriodicNoteExistence("error")).toBe(true);
   });
 
+  it("keeps an ambiguous file out of indexed note previews and actions", () => {
+    const date = { ...DATE, day: 1 };
+    const path = "Daily/2026-07-01.md";
+    const snapshot = createParsedNoteIndexSnapshot({ [path]: "ambiguous content" }, 1);
+    const note = selectIndexedPeriodicNote(date, "daily", snapshot, {
+      ...CONTEXT,
+      periodicRules: [{ noteType: "monthly", pattern: RULE.pattern }],
+    }, RULE);
+    expect(note).toMatchObject({
+      noteState: "path-conflict", errorMessage: path, preview: null, notePath: null,
+    });
+    expect(canOpenOrCreateIndexedPeriodicNote(note.noteState)).toBe(false);
+    expect(getIndexedPeriodicNoteExistence(note.noteState)).toBeNull();
+  });
+
   it("uses a stable extension preference when several physical notes coexist", () => {
     const stem = "Daily/2026-07-20";
     const extensions = [".md", ".MD", ".Md", ".mD"];

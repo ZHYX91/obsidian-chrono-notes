@@ -89,6 +89,49 @@ for (const [width, fontSize, locale] of [
   });
 }
 
+for (const hasRange of [false, true]) {
+  test(`waits for index readiness before an empty range result, eventual range: ${hasRange}`, async ({ page }) => {
+    const { html, script } = await fixture;
+    await page.setContent(html);
+    await page.addScriptTag({ content: script });
+    await page.evaluate((range) => window.mountChronoIndexingIntervalList(range), hasRange);
+
+    const loading = page.getByRole("status").filter({ hasText: "Indexing notes…" });
+    const emptyState = page.locator(".chrono-notes-interval-list-empty[data-empty-state]");
+    await expect(loading).toBeVisible();
+    await expect(emptyState).toHaveCount(0);
+
+    const projectionUnchanged = await page.evaluate(() => window.finishChronoIntervalIndex());
+    expect(projectionUnchanged).toBe(!hasRange);
+    await expect(loading).toHaveCount(0);
+    if (hasRange) {
+      await expect(page.getByRole("button", { name: "Open range note: Delayed note", exact: false }))
+        .toBeVisible();
+      await expect(emptyState).toHaveCount(0);
+    } else {
+      await expect(emptyState).toHaveAttribute("data-empty-state", "empty-scope");
+    }
+  });
+}
+
+test("finds and opens a marked range with a missing property", async ({ page }) => {
+  const { html, script } = await fixture;
+  await page.setContent(html);
+  await page.addStyleTag({ content: ".chrono-notes-interval-list-modal { width:320px; }" });
+  await page.addScriptTag({ content: script });
+  await page.evaluate(() => window.mountChronoIntervalList("en", 1, true));
+
+  const issueFilter = page.getByRole("button", { name: "Needs attention (1)" });
+  await expect(issueFilter).toHaveAttribute("aria-pressed", "false");
+  await issueFilter.click();
+  await expect(issueFilter).toHaveAttribute("aria-pressed", "true");
+  const issue = page.getByRole("button", { name: "Open range note: Marked range" });
+  await expect(issue).toHaveAccessibleDescription("Missing property: end. Unsorted/Marked range.md");
+  await expect(page.locator(".chrono-notes-interval-list-item")).toHaveCount(1);
+  await issue.press("Enter");
+  expect(await page.evaluate(() => window.chronoOpenedPath)).toBe("Unsorted/Marked range.md");
+});
+
 test("pages range notes while searching and sorting the complete index", async ({ page }) => {
   const { html, script } = await fixture;
   await page.setContent(html);

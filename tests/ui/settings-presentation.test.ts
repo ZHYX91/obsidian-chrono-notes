@@ -151,12 +151,13 @@ describe("settings presentation", () => {
     ]).toEqual(["第一个地区", "第二个地区", "第三个地区"]);
   });
 
-  it("names calendar slots by calendar rather than generic extension", () => {
+  it("names three ordered mixed calendar and observance slots", () => {
     const t = createTranslator("zh-CN", "en").t;
 
     expect([
       t("settings.extensions.calendarSlot1"),
       t("settings.extensions.calendarSlot2"),
-    ]).toEqual(["第一个历法", "第二个历法"]);
+      t("settings.extensions.calendarSlot3"),
+    ]).toEqual(["第一项", "第二项", "第三项"]);
   });
 });

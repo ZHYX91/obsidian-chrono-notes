@@ -7,9 +7,15 @@ import {
   type PeriodicNoteType,
   type WeekStartDay,
 } from "../../core/periodic/periodic-date";
-import { formatPeriodicNotePath } from "../../core/periodic/periodic-note-path";
+import {
+  getEnabledPeriodicNotePathRules,
+  resolvePeriodicNotePath,
+  type PeriodicNotePathResolution,
+  type PeriodicNotePathRule,
+} from "../../core/periodic/periodic-note-path";
 import {
   getOperationErrorDetails,
+  OperationError,
   type OperationErrorDetails,
 } from "../../shared/operation-error";
 import type { PeriodicNoteSettings, TemplateEngine } from "../../shared/settings";
@@ -122,7 +128,11 @@ export class PeriodicNoteCommands {
     const snapshot = snapshotSettings(settings);
     const date = Object.freeze({ ...request.date });
     const noteType = request.noteType;
-    const path = resolvePath(date, noteType, snapshot);
+    const rules = getEnabledPeriodicNotePathRules(snapshot.periodicNotes);
+    const { status, path } = resolvePath(date, noteType, snapshot, rules);
+    if (status === "conflict") {
+      throw new OperationError("periodicPathConflict", "The note path has multiple owners.", { path });
+    }
     if (path === null) {
       return Object.freeze({ status: "not-configured", noteType });
     }
@@ -143,7 +153,10 @@ export class PeriodicNoteCommands {
     // Resolve every authorized path and template before the first await. Runtime
     // settings can change while confirmation, rendering or workspace.open waits.
     const primary = createTemplateContext(date, noteType, path, snapshot);
-    const cascadePlan = request.cascade ? this.largerNotePlan(date, noteType, snapshot) : [];
+    const cascadeConflicts: CascadeResult[] = [];
+    const cascadePlan = request.cascade
+      ? this.largerNotePlan(date, noteType, snapshot, rules, cascadeConflicts)
+      : [];
     if (pendingCreation !== undefined) {
       await pendingCreation;
       assertNoteCreationActive(this.creator.signal);
@@ -191,7 +204,7 @@ export class PeriodicNoteCommands {
       status: "opened",
       path: actual,
       created: primaryStatus === "created" && actual === path,
-      cascade: Object.freeze(cascade),
+      cascade: Object.freeze([...cascade, ...cascadeConflicts]),
     });
   }
 
@@ -231,11 +244,26 @@ export class PeriodicNoteCommands {
     date: LocalDate,
     triggerType: PeriodicNoteType,
     settings: PeriodicNoteCommandSettings,
+    rules: readonly PeriodicNotePathRule[],
+    conflicts: CascadeResult[],
   ): readonly PeriodicNoteTemplateContext[] {
     const result: PeriodicNoteTemplateContext[] = [];
     for (const noteType of PERIODIC_NOTE_TYPES.slice(PERIODIC_NOTE_TYPES.indexOf(triggerType) + 1)) {
-      const path = resolvePath(date, noteType, settings);
-      if (path !== null) result.push(createTemplateContext(date, noteType, path, settings));
+      const { status, path } = resolvePath(date, noteType, settings, rules);
+      if (status === "conflict") {
+        conflicts.push(Object.freeze({
+          noteType,
+          path,
+          status: "failed",
+          error: Object.freeze({
+            name: "OperationError",
+            message: "The note path has multiple owners.",
+            details: Object.freeze({ code: "periodicPathConflict", path }),
+          }),
+        }));
+      } else if (path !== null) {
+        result.push(createTemplateContext(date, noteType, path, settings));
+      }
     }
     return Object.freeze(result);
   }
@@ -290,10 +318,11 @@ function createTemplateContext(
   path: string,
   settings: PeriodicNoteCommandSettings,
 ): PeriodicNoteTemplateContext {
+  const weekStartDay = settings.periodicNotes[noteType].weekStartDay ?? settings.weekStartDay;
   return Object.freeze({
     kind: "periodic",
-    range: getPeriodRange(selectedDate, noteType, settings.weekStartDay),
-    date: getPeriodAnchor(selectedDate, noteType, settings.weekStartDay),
+    range: getPeriodRange(selectedDate, noteType, weekStartDay),
+    date: getPeriodAnchor(selectedDate, noteType, weekStartDay),
     locale: settings.locale,
     noteType,
     path,
@@ -307,14 +336,12 @@ function resolvePath(
   date: LocalDate,
   noteType: PeriodicNoteType,
   settings: PeriodicNoteCommandSettings,
-): string | null {
-  const config = settings.periodicNotes[noteType];
-  if (!config.enabled || config.pattern.trim().length === 0) return null;
-  return formatPeriodicNotePath(
-    date,
-    { noteType, pattern: config.pattern, pathLocale: config.pathLocale },
-    { locale: settings.locale, weekStartDay: settings.weekStartDay },
-  );
+  rules: readonly PeriodicNotePathRule[],
+): PeriodicNotePathResolution {
+  const rule = rules.find((candidate) => candidate.noteType === noteType);
+  return rule === undefined
+    ? { status: "unavailable", path: null }
+    : resolvePeriodicNotePath(date, rule, settings, rules);
 }
 
 function getNoteTitle(path: string): string {

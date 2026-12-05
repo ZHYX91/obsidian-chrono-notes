@@ -97,6 +97,7 @@ describe("NoteNavbarManager", () => {
 
   it("unmounts when the active periodic note is renamed outside its configured path", () => {
     const settings = createDefaultSettings();
+    const requestNoteIndex = vi.fn();
     settings.periodicNotes.daily = {
       enabled: true,
       pattern: "[Daily]/YYYY-MM-DD",
@@ -117,6 +118,7 @@ describe("NoteNavbarManager", () => {
           getSnapshot: () => EMPTY_NOTE_SNAPSHOT,
           subscribe: () => () => undefined,
         },
+        requestNoteIndex,
         getSettings: () => settings,
         getTranslator: () => createTranslator(settings.locale, "en"),
         openPeriodic: vi.fn(),
@@ -129,6 +131,7 @@ describe("NoteNavbarManager", () => {
 
     manager.update();
     expect(mocks.createRoot).toHaveBeenCalledOnce();
+    expect(requestNoteIndex).not.toHaveBeenCalled();
     expect(content.parentElement?.createDiv).toHaveBeenCalledOnce();
     expect(document.createElement).not.toHaveBeenCalled();
     expect(mocks.roots[0]?.render).toHaveBeenCalledOnce();

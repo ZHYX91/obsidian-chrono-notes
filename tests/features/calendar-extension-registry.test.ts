@@ -58,7 +58,7 @@ describe("calendar extension registry", () => {
     const extended = selectCalendarExtensionDays(
       { year: 2026, month: 9, day: 25 }, "ko", ["korean-lunar", "vietnamese-lunar"],
     );
-    expect(mergeCalendarExtensionEvents(extended).map(({ id }) => id))
+    expect(mergeCalendarExtensionEvents(extended.map(({ events }) => events)).map(({ id }) => id))
       .toEqual(["festival:kr-autumn", "festival:vn-mid-autumn"]);
     const leap = { year: 2033, month: 12, day: 22 };
     expect(selectCalendarExtensionDay(leap, "ja", "japanese-lunisolar")?.dateText).toContain("閏11");
@@ -157,7 +157,7 @@ describe("calendar extension registry", () => {
       ["chinese-lunar", "ganzhi"],
     );
 
-    expect(mergeCalendarExtensionEvents(extensions)).toEqual([{
+    expect(mergeCalendarExtensionEvents(extensions.map(({ events }) => events))).toEqual([{
       id: "solar-term:小暑",
       kind: "solar-term",
       text: "小暑",
@@ -175,7 +175,7 @@ describe("calendar extension registry", () => {
       ["chinese-lunar", "ganzhi"],
     );
 
-    expect(mergeCalendarExtensionEvents(extensions)).toEqual([{
+    expect(mergeCalendarExtensionEvents(extensions.map(({ events }) => events))).toEqual([{
       id: "solar-term:大暑",
       kind: "solar-term",
       text: "大暑",
@@ -217,7 +217,7 @@ describe("calendar extension registry", () => {
       }),
     ]);
 
-    expect(mergeCalendarExtensionEvents(extensions).map(({ id }) => id)).toEqual([
+    expect(mergeCalendarExtensionEvents(extensions.map(({ events }) => events)).map(({ id }) => id)).toEqual([
       "festival:first",
       "festival:second",
     ]);
@@ -241,5 +241,7 @@ describe("calendar extension registry", () => {
     ]);
     expect(updateCalendarExtensionSlot(["chinese-lunar", "ganzhi"], 1, "chinese-lunar"))
       .toEqual(["chinese-lunar"]);
+    expect(updateCalendarExtensionSlot(["chinese-lunar", "western"], 2, "japanese-lunisolar"))
+      .toEqual(["chinese-lunar", "western", "japanese-lunisolar"]);
   });
 });

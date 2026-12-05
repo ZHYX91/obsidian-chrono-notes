@@ -5,6 +5,7 @@ import { createTranslator } from "../../src/shared/i18n";
 import {
   formatIntervalListCount,
   formatIntervalListDuration,
+  formatIntervalListIssue,
   getIntervalListEmptyState,
   getIntervalListMessages,
 } from "../../src/ui/modals/interval-list-presentation";
@@ -49,6 +50,16 @@ describe("interval list presentation", () => {
   it("formats localized inclusive durations", () => {
     const t = createTranslator("zh-CN", "en").t;
     expect(formatIntervalListDuration(7, t)).toBe("7 天");
+  });
+
+  it("explains which marked boundary needs attention", () => {
+    const t = createTranslator("en", "en").t;
+    expect(formatIntervalListIssue({ reason: "missing-boundary", field: "end" }, t))
+      .toContain("end");
+    expect(formatIntervalListIssue({ reason: "invalid-value", field: "start" }, t))
+      .toContain("start");
+    expect(formatIntervalListIssue({ reason: "reversed-range", field: "both" }, t))
+      .toMatch(/start.*end/iu);
   });
 
   it("selects one actionable empty state without conflating setup and filtering", () => {

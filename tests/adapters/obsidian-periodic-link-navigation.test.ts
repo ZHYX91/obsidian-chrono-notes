@@ -25,6 +25,7 @@ function deferred<T>() {
 
 function fixture() {
   const settings = createDefaultSettings();
+  settings.createMissingPeriodicNotesFromLinks = true;
   settings.periodicNotes.daily = {
     enabled: true, pattern: "日记/YYYY/YYYY-MM/YYYY-MM-DD/YYYY-MM-DD", templatePath: "Templates/Daily.md",
   };
@@ -271,6 +272,22 @@ describe("workspace link navigation for missing periodic notes", () => {
     settings.createMissingPeriodicNotesFromLinks = false;
     await workspace.openLinkText("2026-11-20", source);
     expect(native).toHaveBeenLastCalledWith("2026-11-20", source);
+    expect(notes.size).toBe(0);
+  });
+
+  it("reports an overlapping configured path before native or periodic creation can run", async () => {
+    const { router, native, workspace, notes, settings, reportError, prepare } = fixture();
+    settings.periodicNotes.daily.pattern = "[Notes]/YYYY-MM-DD";
+    settings.periodicNotes.monthly = { ...settings.periodicNotes.daily };
+    router.setEnabled(true);
+
+    await workspace.openLinkText("Notes/2026-11-01", source);
+
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      details: { code: "periodicPathConflict", path: "Notes/2026-11-01.md" },
+    }));
+    expect(native).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
     expect(notes.size).toBe(0);
   });
 

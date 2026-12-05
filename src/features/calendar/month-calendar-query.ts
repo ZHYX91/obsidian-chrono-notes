@@ -1,12 +1,10 @@
-import type { ObservanceGroup } from "../../core/calendar/observance-groups";
-import { buildMonthGrid } from "../../core/calendar/month-grid";
-import type {
-  LocalDate,
-  WeekStartDay,
-} from "../../core/periodic/periodic-date";
+import type { CalendarSelection } from "../../core/calendar/calendar-extension";
+import { buildMonthGrid, type MonthGrid } from "../../core/calendar/month-grid";
+import type { LocalDate } from "../../core/periodic/periodic-date";
+import { getCalendarWeekNoteAnchor } from "../../core/periodic/calendar-week";
+import type { PeriodicNotePathResolution } from "../../core/periodic/periodic-note-path";
 import type { StatisticDisplayDimension } from "../../core/statistics/heatmap";
 import type {
-  CalendarExtension,
   HolidayRegion,
   RangeNoteSettings,
 } from "../../shared/settings";
@@ -19,17 +17,16 @@ import { selectCalendarDay, type CalendarDay } from "./calendar-day-query";
 import type { CalendarDecorationCache } from "./calendar-decoration-cache";
 import type { IcsEventIndexSnapshot } from "./ics-event-index";
 import {
-  selectIndexedPeriodicNote,
+  resolveIndexedPeriodicNoteTarget,
+  selectIndexedPeriodicNoteAtTarget,
   type IndexedPeriodicNote,
   type PeriodicNoteRule,
+  type PeriodicNotePathContext,
 } from "./indexed-periodic-note";
 
-export interface MonthCalendarQueryOptions {
-  readonly locale: string;
-  readonly weekStartDay: WeekStartDay;
-  readonly calendarExtensions: readonly CalendarExtension[];
+export interface MonthCalendarQueryOptions extends PeriodicNotePathContext {
+  readonly calendarExtensions: readonly CalendarSelection[];
   readonly holidayRegions: readonly HolidayRegion[];
-  readonly observances?: readonly ObservanceGroup[];
   readonly heatmap: Readonly<{
     dimension: StatisticDisplayDimension;
     valueStep: number;
@@ -61,50 +58,79 @@ export interface MonthCalendarQuery {
   readonly weeks: readonly MonthCalendarWeek[];
 }
 
+export interface MonthCalendarLayout {
+  readonly grid: MonthGrid;
+  readonly weeks: readonly Readonly<{
+    weekStart: LocalDate;
+    weekYear: number;
+    weekNumber: number;
+    weeklyNoteDate: LocalDate;
+    weeklyTarget: PeriodicNotePathResolution;
+    days: readonly Readonly<{
+      day: MonthGrid["days"][number];
+      target: PeriodicNotePathResolution;
+    }>[];
+  }>[];
+}
+
+export function buildMonthCalendarLayout(
+  target: Readonly<{ year: number; month: number }>,
+  options: MonthCalendarQueryOptions,
+): MonthCalendarLayout {
+  const grid = buildMonthGrid(target.year, target.month, options.weekStartDay);
+  const weeks = grid.weeks.map((week) => {
+    const weekStart = week.days[0]?.date;
+    if (weekStart === undefined) throw new Error("Month calendar layout received an empty week");
+    const weeklyNoteDate = getCalendarWeekNoteAnchor(
+      weekStart, options.weekStartDay, options.weekly.weekStartDay ?? options.weekStartDay,
+    );
+    return Object.freeze({
+      weekStart,
+      weekYear: week.weekYear,
+      weekNumber: week.weekNumber,
+      weeklyNoteDate,
+      weeklyTarget: resolveIndexedPeriodicNoteTarget(weeklyNoteDate, "weekly", options, options.weekly),
+      days: Object.freeze(week.days.map((day) => Object.freeze({
+        day,
+        target: resolveIndexedPeriodicNoteTarget(day.date, "daily", options, options.daily),
+      }))),
+    });
+  });
+  return Object.freeze({ grid, weeks: Object.freeze(weeks) });
+}
+
 export function selectMonthCalendar(
   target: Readonly<{ year: number; month: number }>,
   noteSnapshot: NoteIndexSnapshot,
   icsSnapshot: IcsEventIndexSnapshot,
   options: MonthCalendarQueryOptions,
+  layout = buildMonthCalendarLayout(target, options),
 ): MonthCalendarQuery {
-  const grid = buildMonthGrid(target.year, target.month, options.weekStartDay);
   const rangeNotes = options.heatmap === null
     ? options.rangeNotes
     : { ...options.rangeNotes, showInCalendar: false };
   const intervalRows = selectMonthIntervalRowsForGrid(
-    grid,
+    layout.grid,
     noteSnapshot,
     rangeNotes,
   );
-  const weeks = grid.weeks.map((week, weekIndex): MonthCalendarWeek => {
-    const weekStart = week.days[0]?.date;
+  const weeks = layout.weeks.map((week, weekIndex): MonthCalendarWeek => {
     const intervals = intervalRows.rows[weekIndex]?.data;
-    if (weekStart === undefined || intervals === undefined) {
+    if (intervals === undefined) {
       throw new Error("Month calendar query received an incomplete week grid");
     }
     const days = week.days.map(
-      (gridDay): MonthCalendarDay =>
+      ({ day, target }): MonthCalendarDay =>
         Object.freeze({
-          ...gridDay,
-          ...selectCalendarDay(
-            gridDay.date,
-            noteSnapshot,
-            icsSnapshot,
-            options,
-          ),
+          ...day,
+          ...selectCalendarDay(day.date, noteSnapshot, icsSnapshot, options, target),
         }),
     );
     return Object.freeze({
-      weekStart,
+      weekStart: week.weekStart,
       weekNumber: week.weekNumber,
       weekYear: week.weekYear,
-      weeklyNote: selectIndexedPeriodicNote(
-        weekStart,
-        "weekly",
-        noteSnapshot,
-        options,
-        options.weekly,
-      ),
+      weeklyNote: selectIndexedPeriodicNoteAtTarget(week.weeklyNoteDate, week.weeklyTarget, noteSnapshot),
       days: Object.freeze(days),
       intervals,
     });

@@ -124,7 +124,8 @@ const monthQuery = vi.hoisted(() => {
   });
 });
 
-vi.mock("../../src/features/calendar/month-calendar-query", () => ({
+vi.mock("../../src/features/calendar/month-calendar-query", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/features/calendar/month-calendar-query")>(),
   selectMonthCalendar: vi.fn(() => monthQuery),
 }));
 vi.mock("../../src/ui/use-local-today", () => ({
@@ -274,6 +275,7 @@ function createProps(): CalendarAppProps {
     getTranslator: () => createTranslator(settings.locale, "en"),
     bindPickerEscape: () => () => undefined,
     onOpenPeriodic: async () => undefined,
+    onSetupDaily: () => undefined,
     onSetYearHeatmap: async () => undefined,
     onSetStatisticDimension: async () => undefined,
     onOpenPath: async () => undefined,

@@ -4,7 +4,7 @@ import { installObsidianDomFactories } from "../setup/obsidian-dom";
 import { createSettingsGuide } from "../../src/ui/settings/settings-guide";
 import { ChronoNotesSettingTab } from "../../src/ui/settings/settings-tab";
 import type { SettingsHost } from "../../src/ui/settings/settings-section-context";
-import { createDefaultSettings, type PluginLocale } from "../../src/shared/settings";
+import { createDefaultSettings, migrateSettings, normalizeSettings, type PluginLocale } from "../../src/shared/settings";
 import { createTranslator } from "../../src/shared/i18n";
 
 interface SettingsBrowserSnapshot {
@@ -23,7 +23,8 @@ declare global {
     chronoSettingsPending: Promise<unknown>;
     beforeChronoSettingsSave?: () => Promise<void>;
     mountSettingsGuide: () => void;
-    mountChronoSettings: (locale: PluginLocale, width: number) => void;
+    mountChronoSettings: (locale: PluginLocale, width: number, savedSettings?: unknown) => void;
+    redrawChronoSettingsWithLocale: (locale: PluginLocale) => void;
     captureChronoSettings: () => SettingsBrowserSnapshot;
   }
 }
@@ -46,13 +47,15 @@ let tab: ChronoNotesSettingTab | null = null;
 let saves = 0;
 let settings = createDefaultSettings();
 
-window.mountChronoSettings = (locale, width) => {
+window.mountChronoSettings = (locale, width, savedSettings) => {
   tab?.hide();
   const root = document.getElementById("settings-fixture");
   if (root === null) throw new Error("Missing settings fixture root");
   root.replaceChildren();
   root.style.width = `${width}px`;
-  settings = createDefaultSettings();
+  settings = savedSettings === undefined
+    ? createDefaultSettings()
+    : normalizeSettings(migrateSettings(savedSettings));
   settings.locale = locale;
   settings.holidayRegions = ["cn"];
   saves = 0;
@@ -73,6 +76,11 @@ window.mountChronoSettings = (locale, width) => {
   tab = new ChronoNotesSettingTab(app, host);
   root.appendChild(tab.containerEl);
   tab.display();
+};
+
+window.redrawChronoSettingsWithLocale = (locale) => {
+  settings.locale = locale;
+  tab?.display();
 };
 
 window.captureChronoSettings = () => {

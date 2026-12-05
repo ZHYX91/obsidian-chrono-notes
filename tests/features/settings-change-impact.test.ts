@@ -21,7 +21,7 @@ describe("getSettingsChangeImpact", () => {
     const candidates = [
       (() => {
         const next = createDefaultSettings();
-        next.createMissingPeriodicNotesFromLinks = false;
+        next.createMissingPeriodicNotesFromLinks = true;
         return next;
       })(),
       (() => {

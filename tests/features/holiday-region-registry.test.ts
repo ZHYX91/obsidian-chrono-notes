@@ -21,7 +21,7 @@ describe("holiday region registry", () => {
     expect(updateHolidayRegionSlot(["cn", "sg"], 2, "cn")).toEqual(["cn", "sg"]);
   });
 
-  it("uses slot order for holiday markers but always prioritizes adjusted workdays", () => {
+  it("uses only the first selected region for the date-cell marker", () => {
     const date = { year: 2026, month: 1, day: 1 };
 
     expect(selectRegionalHolidayDay(date, "en-US", ["sg", "cn"]).marker).toEqual({
@@ -32,25 +32,41 @@ describe("holiday region registry", () => {
       kind: "rest",
       region: "cn",
     });
-    expect(selectRegionalHolidayDay(
-      { year: 2026, month: 2, day: 28 },
-      "zh-CN",
-      ["sg", "cn"],
-    ).marker).toEqual({ kind: "work", region: "cn" });
   });
 
-  it("keeps each region’s work status and uses the first adjusted workday for both summaries", () => {
+  it("retains a secondary makeup workday without overriding the primary marker", () => {
+    const date = { year: 2026, month: 2, day: 28 };
+
+    const holiday = selectRegionalHolidayDay(date, "zh-CN", ["tw", "cn"]);
+    expect(holiday.marker).toEqual({ kind: "holiday", region: "tw" });
+    expect(holiday.regionalDays).toMatchObject([
+      { region: "tw", holidays: [{ name: "和平纪念日" }] },
+      { region: "cn", workday: { isWorkday: true, name: "春节" } },
+    ]);
+
+    const ordinary = selectRegionalHolidayDay(date, "zh-CN", ["sg", "cn"]);
+    expect(ordinary.marker).toBeNull();
+    expect(ordinary.regionalDays).toMatchObject([
+      { region: "cn", workday: { isWorkday: true, name: "春节" } },
+    ]);
+  });
+
+  it("keeps individual work status and an aggregate workday summary", () => {
     const rest = { region: "tw", name: "Substitute holiday", isWorkday: false } as const;
     const firstWork = { region: "ru", name: "Working Saturday", isWorkday: true } as const;
     const secondWork = { region: "vn", name: "Working Saturday", isWorkday: true } as const;
-    for (const workdays of [[rest, firstWork, secondWork], [firstWork, secondWork, rest]]) {
+    for (const workdays of [[rest, firstWork, secondWork], [firstWork, secondWork, rest]] as const) {
       const combined = combineRegionalHolidayDays(workdays.map((workday) => ({
         region: workday.region,
         holidays: workday.isWorkday ? [] : [{ region: workday.region, name: workday.name }],
         workday,
       })));
       expect(combined.workday).toBe(firstWork);
-      expect(combined.marker).toEqual({ kind: "work", region: "ru" });
+      const primary = workdays[0];
+      expect(combined.marker).toEqual({
+        kind: primary.isWorkday ? "work" : "rest",
+        region: primary.region,
+      });
       expect(combined.regionalDays.map((day) => day.workday)).toEqual(workdays);
       expect(Object.isFrozen(combined.regionalDays)).toBe(true);
     }

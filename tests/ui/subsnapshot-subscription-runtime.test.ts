@@ -105,10 +105,12 @@ describe("React sub-snapshot subscriptions", () => {
       contentEl: content,
     });
     const leaf = { view };
+    const requestNoteIndex = vi.fn();
     const manager = new NoteNavbarManager(
       { workspace: { getLeavesOfType: () => [leaf] } } as never,
       {
         noteIndex: noteIndex as unknown as NoteIndex,
+        requestNoteIndex,
         getSettings: () => settings,
         getTranslator: () => createTranslator(settings.locale, "en"),
         openPeriodic: vi.fn(async () => undefined),
@@ -120,6 +122,7 @@ describe("React sub-snapshot subscriptions", () => {
     );
 
     await act(async () => manager.update());
+    expect(requestNoteIndex).toHaveBeenCalledOnce();
     const initialSelectorCalls = selectorSpies.navbar.mock.calls.length;
     expect(initialSelectorCalls).toBeGreaterThan(0);
     expect(noteIndex.listenerCount).toBe(1);
@@ -142,11 +145,14 @@ describe("React sub-snapshot subscriptions", () => {
     expect(selectorSpies.navbar).toHaveBeenCalledTimes(callsAfterUnmount);
   });
 
-  it("does not recompute the interval list for an ordinary note and unsubscribes on close", async () => {
+  it("tracks interval list readiness without recomputing its interval projection and unsubscribes on close", async () => {
     const settings = createDefaultSettings();
     settings.rangeNotes.folder = "Ranges";
     settings.rangeNotes.scanScope = "entire-vault";
-    const noteIndex = new MutableNoteIndex(createNoteIndexSnapshot({}, 1));
+    const noteIndex = new MutableNoteIndex({
+      ...createNoteIndexSnapshot({}, 1),
+      readiness: "indexing",
+    });
     const settingsListeners = new Set<() => void>();
     const modal = new IntervalNoteListModal(
       {} as never,
@@ -169,8 +175,10 @@ describe("React sub-snapshot subscriptions", () => {
     await act(async () => modal.onOpen());
     const initialSelectorCalls = selectorSpies.intervalList.mock.calls.length;
     expect(initialSelectorCalls).toBeGreaterThan(0);
-    expect(noteIndex.listenerCount).toBe(1);
+    expect(noteIndex.listenerCount).toBe(2);
     expect(settingsListeners.size).toBe(1);
+    expect(modal.contentEl.querySelector('[role="status"]')?.textContent).toBe("Indexing notes…");
+    expect(modal.contentEl.querySelector("[data-empty-state]")).toBeNull();
 
     await act(async () => noteIndex.publish(createOrdinaryNoteSnapshot(
       noteIndex.getSnapshot(),
@@ -178,8 +186,18 @@ describe("React sub-snapshot subscriptions", () => {
     )));
 
     expect(selectorSpies.intervalList).toHaveBeenCalledTimes(initialSelectorCalls);
+    expect(modal.contentEl.querySelector('[role="status"]')?.textContent).toBe("Indexing notes…");
 
-    await act(async () => noteIndex.publish(createIntervalSnapshot(3)));
+    await act(async () => noteIndex.publish({
+      ...noteIndex.getSnapshot(),
+      version: 3,
+      readiness: "ready",
+    }));
+    expect(modal.contentEl.querySelector('[data-empty-state="empty-scope"]')).not.toBeNull();
+    expect(modal.contentEl.querySelector('[role="status"]')).toBeNull();
+    expect(selectorSpies.intervalList).toHaveBeenCalledTimes(initialSelectorCalls);
+
+    await act(async () => noteIndex.publish(createIntervalSnapshot(4)));
     expect(selectorSpies.intervalList.mock.calls.length).toBeGreaterThan(initialSelectorCalls);
 
     await act(async () => modal.onClose());
@@ -187,7 +205,7 @@ describe("React sub-snapshot subscriptions", () => {
     expect(noteIndex.listenerCount).toBe(0);
     expect(settingsListeners.size).toBe(0);
 
-    noteIndex.publish(createIntervalSnapshot(4));
+    noteIndex.publish(createIntervalSnapshot(5));
     expect(selectorSpies.intervalList).toHaveBeenCalledTimes(callsAfterClose);
   });
 });
@@ -223,6 +241,7 @@ function createOrdinaryNoteSnapshot(
   }, version);
   return Object.freeze({
     ...next,
+    readiness: previous.readiness,
     intervals: previous.intervals,
   });
 }

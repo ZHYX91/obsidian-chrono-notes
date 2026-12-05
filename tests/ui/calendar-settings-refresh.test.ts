@@ -6,11 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatPeriodicNotePath } from "../../src/core/periodic/periodic-note-path";
 import { IcsEventIndex } from "../../src/features/calendar/ics-event-index";
+import type { NoteIndexSnapshot } from "../../src/features/notes/note-index";
 import { createTranslator } from "../../src/shared/i18n";
 import { createDefaultSettings, type ChronoNotesSettings } from "../../src/shared/settings";
 import { CalendarApp, type CalendarAppProps } from "../../src/ui/calendar/calendar-app";
 import { CalendarWeekPickerPopover } from "../../src/ui/calendar/calendar-week-picker-popover";
-import { createParsedNoteIndexSnapshot } from "../support/note-index-snapshot";
+import {
+  createNoteIndexSnapshot,
+  createParsedNoteIndexSnapshot,
+} from "../support/note-index-snapshot";
 
 vi.mock("../../src/ui/use-local-today", () => ({
   useLocalToday: () => TODAY,
@@ -33,6 +37,112 @@ describe("calendar settings refresh", () => {
     container.remove();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("waits to request body indexing until the active view needs note content", async () => {
+    const settings = createDefaultSettings();
+    settings.rangeNotes.showInCalendar = false;
+    const requestNoteIndex = vi.fn();
+    const props = { ...getProps(settings, {}), requestNoteIndex };
+    await render(props);
+    expect(container.querySelector(".chrono-notes-day")).not.toBeNull();
+    expect(requestNoteIndex).not.toHaveBeenCalled();
+
+    await render({ ...props, navigationRequest: {
+      revision: 1, date: { year: 2026, month: 12, day: 5 }, noteType: "daily", mode: "jump",
+    } });
+    expect(requestNoteIndex).not.toHaveBeenCalled();
+
+    const week = [...container.querySelectorAll<HTMLButtonElement>(".chrono-notes-view-mode button")]
+      .find((button) => button.textContent === props.getTranslator().t("calendar.view.week"));
+    expect(week).toBeDefined();
+    await act(async () => week!.click());
+    expect(requestNoteIndex).toHaveBeenCalledOnce();
+
+    // An earlier start may have failed. A different consumer can request it
+    // again without polling or tying requests to incoming index updates.
+    settings.rangeNotes.showInCalendar = true;
+    await render(props);
+    expect(requestNoteIndex).toHaveBeenCalledOnce();
+    const month = [...container.querySelectorAll<HTMLButtonElement>(".chrono-notes-view-mode button")]
+      .find((button) => button.textContent === props.getTranslator().t("calendar.view.month"));
+    expect(month).toBeDefined();
+    await act(async () => month!.click());
+    expect(requestNoteIndex).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows weekly agenda progress and keeps partial tasks until index readiness is known", async () => {
+    const settings = createDefaultSettings();
+    settings.locale = "en";
+    const listeners = new Set<() => void>();
+    let snapshot = createNoteIndexSnapshot({}, 1, "indexing");
+    const noteIndex = {
+      getSnapshot: () => snapshot,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    } as unknown as CalendarAppProps["noteIndex"];
+    const props = { ...getProps(settings, {}), noteIndex };
+    const agenda = () => container.querySelector(".chrono-notes-week-tasks");
+    const count = () => agenda()?.querySelector("header > span");
+    const publish = async (next: NoteIndexSnapshot) => act(async () => {
+      snapshot = next;
+      for (const listener of listeners) listener();
+    });
+
+    await render(props);
+    const week = [...container.querySelectorAll<HTMLButtonElement>(".chrono-notes-view-mode button")]
+      .find((button) => button.textContent === props.getTranslator().t("calendar.view.week"));
+    expect(week).toBeDefined();
+    await act(async () => week!.click());
+    expect(agenda()?.querySelector('[role="status"]')?.textContent).toBe("Indexing notes…");
+    expect(agenda()?.textContent).not.toContain("No dated tasks this week");
+    expect(count()).toBeNull();
+
+    const taskNote = { "Projects/Agenda.md": "- [ ] Check the agenda 📅 2026-10-17" };
+    const ready = createParsedNoteIndexSnapshot(taskNote, 3);
+    await publish({ ...ready, version: 2, readiness: "indexing" });
+    expect(agenda()?.querySelector(".chrono-notes-week-task-source")?.textContent).toBe("Check the agenda");
+    expect(agenda()?.querySelector('[role="status"]')?.textContent).toBe("Indexing notes…");
+    expect(count()).toBeNull();
+
+    await publish(ready);
+    expect(agenda()?.querySelector('[role="status"]')).toBeNull();
+    expect(count()?.textContent).toBe("1");
+
+    await publish(createNoteIndexSnapshot({}, 4));
+    expect(agenda()?.textContent).toContain("No dated tasks this week");
+    expect(count()?.textContent).toBe("0");
+  });
+
+  it("keeps a manually browsed date when a settings refresh retains an older follow request", async () => {
+    const settings = createDefaultSettings();
+    settings.periodicNotes.weekly.weekStartDay = "monday";
+    const props = getProps(settings, {});
+    const followed: CalendarAppProps = { ...props, navigationRequest: {
+      revision: 1, date: { year: 2026, month: 12, day: 7 }, noteType: "weekly", mode: "sync",
+    } };
+    await render(followed);
+    const browsed = container.querySelector<HTMLButtonElement>(
+      '.chrono-notes-day[aria-labelledby$="-2026-12-18-label"]',
+    );
+    expect(browsed).not.toBeNull();
+    await act(async () => browsed!.click());
+
+    const selectedDate = () => container.querySelector('.chrono-notes-day[aria-selected="true"]')
+      ?.getAttribute("aria-labelledby") ?? "";
+    expect(selectedDate()).toContain("2026-12-18");
+
+    // A pane that stops following retains the last request until the next explicit jump.
+    settings.periodicNotes.weekly.weekStartDay = "sunday";
+    await render(followed);
+    expect(selectedDate()).toContain("2026-12-18");
+
+    await render({ ...props, navigationRequest: {
+      revision: 2, date: { year: 2027, month: 1, day: 5 }, noteType: "daily", mode: "jump",
+    } });
+    expect(selectedDate()).toContain("2027-01-05");
   });
 
   it.each([
@@ -156,6 +266,7 @@ function getProps(settings: ChronoNotesSettings, contents: Record<string, string
     getTranslator: () => createTranslator(settings.locale, "en"),
     bindPickerEscape: () => () => undefined,
     onOpenPeriodic: async () => undefined,
+    onSetupDaily: () => undefined,
     onSetYearHeatmap: async () => undefined,
     onSetStatisticDimension: async () => undefined,
     onOpenPath: async () => undefined,

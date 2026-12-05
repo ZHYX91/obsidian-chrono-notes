@@ -408,7 +408,7 @@ describe("CalendarQueryStore", () => {
     ]);
   });
 
-  it("rebuilds a week when an epoch-earlier future date changes a visible lane", () => {
+  it("keeps earlier civil-date lanes and week references when later offset dates change", () => {
     const futureBlocker = [
       "---",
       "start: 2026-07-13T00:00:00+14:00",
@@ -432,7 +432,7 @@ describe("CalendarQueryStore", () => {
     );
     const firstWeek = findWeek(expectMonth(store.getSnapshot()), "2026-07-12");
     expect(firstWeek.intervals.items.find((item) => item.path === "Ranges/visible.md")?.lane)
-      .toBe(1);
+      .toBe(0);
     store.subscribe(() => undefined);
 
     noteSource.publish(removeIntervalWhileSharingOtherReferences(
@@ -442,9 +442,28 @@ describe("CalendarQueryStore", () => {
     ));
 
     const secondWeek = findWeek(expectMonth(store.getSnapshot()), "2026-07-12");
-    expect(secondWeek).not.toBe(firstWeek);
+    expect(secondWeek).toBe(firstWeek);
     expect(secondWeek.intervals.items.find((item) => item.path === "Ranges/visible.md")?.lane)
       .toBe(0);
+  });
+
+  it("tracks December 9999 ranges through a week ending in year 10000", () => {
+    const path = "Ranges/last day.md";
+    const initial = createParsedNoteIndexSnapshot({
+      [path]: "---\nstart: 9999-12-31\nend: 9999-12-31\n---",
+    }, 1);
+    const notes = new MutableSnapshotSource(initial);
+    const store = new CalendarQueryStore(notes, new MutableSnapshotSource(disabledIcs()), {
+      ...monthRequest(RANGE_NOTES_ON),
+      target: { year: 9999, month: 12 },
+    });
+    expect(findWeek(expectMonth(store.getSnapshot()), "9999-12-31").intervals.totalCount).toBe(1);
+    store.subscribe(() => undefined);
+
+    notes.publish(removeIntervalWhileSharingOtherReferences(initial, path, 2));
+
+    expect(findWeek(expectMonth(store.getSnapshot()), "9999-12-31").intervals.totalCount).toBe(0);
+    store.dispose();
   });
 
   it("rebuilds a later week when an earlier interval changes its global lane", () => {
@@ -480,10 +499,51 @@ describe("CalendarQueryStore", () => {
       .toBe(0);
   });
 
+  it.each(["month", "week"] as const)(
+    "resolves all configured path rules once per %s request",
+    (kind) => {
+      const periodicRules: readonly periodicPaths.PeriodicNotePathRule[] = [
+        { noteType: "daily", pattern: "[Daily]/YYYY-MM-DD" },
+        { noteType: "weekly", pattern: "[Weekly]/GGGG-WW" },
+        { noteType: "monthly", pattern: "[Monthly]/YYYY-MM" },
+        { noteType: "quarterly", pattern: "[Quarterly]/YYYY-[Q]Q" },
+        { noteType: "yearly", pattern: "[Yearly]/YYYY" },
+        { noteType: "decadal", pattern: "[Decadal]/DEC[s]" },
+        { noteType: "century", pattern: "[Century]/[C]CEN" },
+      ];
+      const month = monthRequest();
+      const week = weekRequest();
+      const request = kind === "month"
+        ? { ...month, options: { ...month.options, periodicRules } }
+        : { ...week, options: { ...week.options, periodicRules } };
+      const resolve = vi.spyOn(periodicPaths, "resolvePeriodicNotePath");
+      const notes = new MutableSnapshotSource(createParsedNoteIndexSnapshot({}, 1));
+      const ics = new MutableSnapshotSource(disabledIcs());
+      const store = new CalendarQueryStore(notes, ics, request);
+      try {
+        const before = store.getSnapshot();
+        expect(resolve).toHaveBeenCalledTimes(kind === "month" ? 40 : 8);
+        resolve.mockClear();
+        const listener = vi.fn();
+        store.subscribe(listener);
+        notes.publish(createParsedNoteIndexSnapshot({ "Other.md": "Outside query" }, 2));
+        expect(store.getSnapshot()).toBe(before);
+        expect(listener).not.toHaveBeenCalled();
+        notes.publish(createParsedNoteIndexSnapshot({ "Daily/2026-07-08.md": "Visible note" }, 3));
+        expect(store.getSnapshot()).not.toBe(before);
+        expect(listener).toHaveBeenCalledOnce();
+        expect(resolve).not.toHaveBeenCalled();
+      } finally {
+        store.dispose();
+        resolve.mockRestore();
+      }
+    },
+  );
+
   it.each([[2026, true, 381], [2024, true, 382], [2026, false, 16]] as const)(
     "formats each configured path once for year %i with heatmap %s",
     (year, heatmap, expectedPaths) => {
-      const format = vi.spyOn(periodicPaths, "formatPeriodicNotePath");
+      const format = vi.spyOn(periodicPaths, "resolvePeriodicNotePath");
       try {
         const notes = new MutableSnapshotSource(createNoteIndexSnapshot({}, 1));
         const ics = new MutableSnapshotSource(disabledIcs());

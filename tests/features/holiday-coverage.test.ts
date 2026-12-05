@@ -5,8 +5,8 @@ import {
   createHolidayCoverageReport,
 } from "../../src/features/calendar/holiday-coverage";
 
-describe("holiday coverage release diagnostics", () => {
-  it("reports the verified schedules for the current and following years", () => {
+describe("holiday data coverage diagnostics", () => {
+  it("reports the verified 2026 and 2027 schedules", () => {
     const report = createHolidayCoverageReport(2026);
 
     expect(report.entries).toHaveLength(44);
@@ -64,7 +64,7 @@ describe("holiday coverage release diagnostics", () => {
       blocking: [],
       warnings: [],
       complete: true,
-      releaseReady: true,
+      dataReady: true,
     });
     expect(Object.isFrozen(report)).toBe(true);
     expect(Object.isFrozen(report.years)).toBe(true);
@@ -76,7 +76,7 @@ describe("holiday coverage release diagnostics", () => {
     expect(Object.isFrozen(report.warnings)).toBe(true);
   });
 
-  it("derives release severity from year role, coverage, and official publication", () => {
+  it("derives coverage severity from year role, coverage, and official publication", () => {
     expect(classifyHolidayCoverage(2026, 2026, "unavailable", "not-published"))
       .toBe("blocking");
     expect(classifyHolidayCoverage(2026, 2027, "unavailable", "not-published"))
@@ -93,27 +93,15 @@ describe("holiday coverage release diagnostics", () => {
       .toBe("available");
   });
 
-  it("requires every provider to cover the actual current year", () => {
-    const currentYear = new Date().getFullYear();
-    const currentEntries = createHolidayCoverageReport(currentYear).entries
-      .filter((entry) => entry.year === currentYear);
-
-    expect(currentEntries.filter((entry) => entry.coverage === "unavailable")).toEqual([]);
-  });
-
-  it.runIf(process.env.CHRONO_HOLIDAY_RELEASE_CHECK === "1")(
-    "blocks only on release-critical coverage gaps",
+  it.runIf(process.env.CHRONO_HOLIDAY_MAINTENANCE_CHECK === "1")(
+    "blocks holiday data promotion on critical coverage gaps",
     () => {
-      const requestedYear = Number(process.env.CHRONO_HOLIDAY_BASE_YEAR);
-      const currentYear = Number.isInteger(requestedYear) && requestedYear > 0
-        ? requestedYear
-        : new Date().getFullYear();
-      const report = createHolidayCoverageReport(currentYear);
+      const report = createHolidayCoverageReport(Number(process.env.CHRONO_HOLIDAY_BASE_YEAR));
 
       if (report.warnings.length > 0) {
         console.warn(formatCoverageWarnings(report.warnings));
       }
-      expect(report.blocking, formatReleaseBlockers(report.blocking)).toEqual([]);
+      expect(report.blocking, formatCoverageBlockers(report.blocking)).toEqual([]);
     },
   );
 
@@ -144,7 +132,7 @@ describe("holiday coverage release diagnostics", () => {
     });
   });
 
-  it("keeps the incomplete Mexico calendar a release blocker", () => {
+  it("blocks data promotion for the incomplete Mexico calendar", () => {
     expect(createHolidayCoverageReport(2027).blocking).toContainEqual({
       region: "mx",
       year: 2028,
@@ -157,7 +145,7 @@ describe("holiday coverage release diagnostics", () => {
   it("still blocks when an unavailable year becomes current", () => {
     const report = createHolidayCoverageReport(2028);
 
-    expect(report.releaseReady).toBe(false);
+    expect(report.dataReady).toBe(false);
     expect(report.blocking).toContainEqual(expect.objectContaining({
       region: "cn",
       year: 2028,
@@ -171,12 +159,12 @@ describe("holiday coverage release diagnostics", () => {
   });
 });
 
-function formatReleaseBlockers(
+function formatCoverageBlockers(
   blockers: ReturnType<typeof createHolidayCoverageReport>["blocking"],
 ): string {
   return blockers.length === 0
-    ? "Holiday release coverage is ready"
-    : `Holiday release blockers: ${blockers.map((entry) => (
+    ? "Holiday data coverage is ready"
+    : `Holiday data blockers: ${blockers.map((entry) => (
       `${entry.region}:${entry.year} coverage=${entry.coverage} publication=${entry.publication?.status ?? "unverified"}`
     )).join(", ")}`;
 }

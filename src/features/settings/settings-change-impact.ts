@@ -24,7 +24,8 @@ export function getSettingsChangeImpact(
     const right = next.periodicNotes[noteType];
     return left.enabled !== right.enabled ||
       left.pattern !== right.pattern ||
-      left.pathLocale !== right.pathLocale;
+      left.pathLocale !== right.pathLocale ||
+      left.weekStartDay !== right.weekStartDay;
   });
   const intervalScopeChanged = !sameIntervalScope(
     previous.rangeNotes,
@@ -37,7 +38,6 @@ export function getSettingsChangeImpact(
       previous.locale !== next.locale ||
       previous.weekStartDay !== next.weekStartDay ||
       !sameArray(previous.calendarExtensions, next.calendarExtensions) ||
-      !sameArray(previous.observances, next.observances) ||
       !sameArray(previous.holidayRegions, next.holidayRegions) ||
       previous.showNoteIndicators !== next.showNoteIndicators ||
       previous.quarterNameMode !== next.quarterNameMode ||
@@ -76,7 +76,7 @@ function sameSettings(
     left.locale === right.locale &&
     left.weekStartDay === right.weekStartDay &&
     sameArray(left.calendarExtensions, right.calendarExtensions) &&
-    sameArray(left.observances, right.observances) &&
+    left.calendarSelectionNeedsReview === right.calendarSelectionNeedsReview &&
     sameArray(left.holidayRegions, right.holidayRegions) &&
     left.showNoteIndicators === right.showNoteIndicators &&
     left.quarterNameMode === right.quarterNameMode &&
@@ -116,7 +116,8 @@ function samePeriodicNote(
   return left.enabled === right.enabled &&
     left.pattern === right.pattern &&
     left.templatePath === right.templatePath &&
-    left.pathLocale === right.pathLocale;
+    left.pathLocale === right.pathLocale &&
+    left.weekStartDay === right.weekStartDay;
 }
 
 function sameRangeNotes(

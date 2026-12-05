@@ -9,7 +9,10 @@ import {
   type PeriodicNoteType,
   PERIODIC_NOTE_TYPES,
 } from "../core/periodic/periodic-date";
-import { findPeriodicNotePathMatch } from "../core/periodic/periodic-note-path";
+import {
+  findPeriodicNotePathMatch,
+  getEnabledPeriodicNotePathRules,
+} from "../core/periodic/periodic-note-path";
 import { normalizeIntervalNoteFolder } from "../core/note/interval-note-spec";
 import type { NoteTask } from "../core/note/note-tasks";
 import { IcsEventIndex, type IcsEventIndexSnapshot } from "../features/calendar/ics-event-index";
@@ -17,10 +20,10 @@ import { createFirstInstallSettings } from "../features/calendar/calendar-langua
 import { notifyListeners } from "../features/notify-listeners";
 import { resolveNoteCreationConfirmation } from "../features/notes/note-creation-confirmation";
 import { assertNoteCreationActive } from "../features/notes/note-creation-lifecycle";
-import {
+import type {
   NoteIndex,
-  type NoteIndexDiagnosticsSnapshot,
-  type NoteIndexStatus,
+  NoteIndexDiagnosticsSnapshot,
+  NoteIndexStatus,
 } from "../features/notes/note-index";
 import type { NoteIndexCacheStorageStatus } from "../features/notes/note-index-cache";
 import type { PeriodicNoteDestination } from "../features/periodic/periodic-note-commands";
@@ -39,7 +42,9 @@ import {
   type ChronoNotesSettings,
 } from "../shared/settings";
 import { ChronoNotesSettingTab } from "../ui/settings/settings-tab";
+import { createPeriodicNotePathPreview } from "../ui/settings/periodic-note-settings-presentation";
 import { ConfirmPeriodicNoteModal } from "../ui/modals/confirm-periodic-note-modal";
+import { SetupDailyNoteModal } from "../ui/modals/setup-daily-note-modal";
 import { ConfirmIntervalNoteModal } from "../ui/modals/confirm-interval-note-modal";
 import { CreateIntervalNoteModal } from "../ui/modals/create-interval-note-modal";
 import { IntervalNoteListModal } from "../ui/modals/interval-note-list-modal";
@@ -74,6 +79,7 @@ export default class ChronoNotesPlugin extends Plugin {
   settings: ChronoNotesSettings = createDefaultSettings();
   private runtime: ChronoRuntime | null = null;
   private settingsTab: ChronoNotesSettingTab | null = null;
+  private dailyNoteSetup: SetupDailyNoteModal | null = null;
   private readonly localizedCommands: Command[] = [];
   private ribbonElement: HTMLElement | null = null;
   private noteIndexCacheRebuild: Promise<void> | null = null;
@@ -137,7 +143,10 @@ export default class ChronoNotesPlugin extends Plugin {
         this.syncCalendarSelectionToPath(
           workspace.getActiveFile()?.path, workspace.getActiveViewOfType(FileView),
         );
-        void this.startDeferredIndexes(runtime.noteIndex, runtimeRevision);
+        if (!this.settingsReadOnly && this.settings.calendarSelectionNeedsReview) {
+          new Notice(this.getTranslator().t("settings.extensions.calendarMigrationNotice"));
+        }
+        void this.refreshIcs(false);
         void this.showFirstUseGuideOnce(runtimeRevision);
       });
       this.registerWorkspaceNoteSync(runtimeRevision);
@@ -260,6 +269,7 @@ export default class ChronoNotesPlugin extends Plugin {
       app: this.app,
       vault: this.app.vault,
       workspace: this.app.workspace,
+      requestNoteIndex: () => this.requestNoteIndex(),
       getSettings: () => this.settings,
       getTranslator: () => this.getTranslator(),
       openPeriodicNote: (date, noteType, target) =>
@@ -335,11 +345,14 @@ export default class ChronoNotesPlugin extends Plugin {
         const view = new ChronoNotesView(leaf, {
           noteIndex,
           icsEventIndex,
+          requestNoteIndex: () => this.requestNoteIndex(noteIndex),
           getSettings: () => this.settings,
           getTranslator: () => this.getTranslator(),
+          getActivePeriodicNote: () => this.getActivePeriodicNoteMatch(),
           bindPickerEscape: (anchor, dismiss) => bindObsidianPickerEscape(this.app, anchor, dismiss),
           openPeriodic: (date, noteType, target) =>
             this.openPeriodicNote(date, noteType, target),
+          setupDaily: (date) => this.openDailyNoteSetup(date),
           setYearHeatmap: async (enabled) => {
             this.settings.yearViewHeatmap = enabled;
             await this.saveSettings();
@@ -381,10 +394,6 @@ export default class ChronoNotesPlugin extends Plugin {
             });
           },
         });
-        const activeNote = this.getActivePeriodicNoteMatch();
-        if (activeNote !== null) {
-          view.syncToPeriodicNote(activeNote.date, activeNote.noteType);
-        }
         return view;
       },
     );
@@ -410,7 +419,7 @@ export default class ChronoNotesPlugin extends Plugin {
       const existing = workspace.getLeavesOfType(CHRONO_NOTES_VIEW_TYPE)[0];
       const leaf = existing ?? workspace.getRightLeaf(false) ?? workspace.getLeaf("tab");
       if (existing === undefined) {
-        await leaf.setViewState({ type: CHRONO_NOTES_VIEW_TYPE, active: true });
+        await leaf.setViewState({ type: CHRONO_NOTES_VIEW_TYPE, active: true, state: {} });
       }
       // Deferred calendar views are resolved by revealLeaf. Check the host's
       // view type first, then check the concrete view before changing its date.
@@ -426,6 +435,63 @@ export default class ChronoNotesPlugin extends Plugin {
 
   private async openCurrentPeriodicNote(noteType: PeriodicNoteType): Promise<void> {
     await this.openPeriodicNote(getCurrentLocalDate(), noteType, "default");
+  }
+
+  private openDailyNoteSetup(date: LocalDate): void {
+    const runtime = this.runtime;
+    if (runtime === null || this.dailyNoteSetup !== null) return;
+    const translator = this.getTranslator();
+    const { t } = translator;
+    if (this.settingsReadOnly) {
+      new Notice(t("settings.readOnly.futureSchema"));
+      return;
+    }
+    const initial = { ...this.settings.periodicNotes.daily };
+    const preview = (pattern: string) => {
+      const rendered = createPeriodicNotePathPreview(date, "daily", pattern, {
+        locale: this.getTranslator().locale,
+        pathLocale: this.settings.periodicNotes.daily.pathLocale,
+        weekStartDay: this.settings.weekStartDay,
+        periodicRules: getEnabledPeriodicNotePathRules(this.settings.periodicNotes),
+      });
+      if (rendered.status === "valid") return { path: rendered.path };
+      if (rendered.status === "conflict") {
+        return { path: null, message: t("operationError.periodicPathConflict", { path: rendered.path }) };
+      }
+      return {
+        path: null,
+        message: t(rendered.status === "empty" ? "settings.periodic.pathPatternEmpty" : "settings.periodic.pathPatternInvalid"),
+      };
+    };
+    const modal = new SetupDailyNoteModal(this.app, translator, {
+      initialPattern: initial.pattern,
+      signal: runtime.noteCreationSignal,
+      preview,
+      onSave: async (pattern, path) => {
+        assertNoteCreationActive(runtime.noteCreationSignal);
+        const current = this.settings.periodicNotes.daily;
+        if (current.enabled !== initial.enabled || current.pattern !== initial.pattern ||
+          current.pathLocale !== initial.pathLocale || preview(pattern).path !== path) {
+          throw new Error(t("dailySetup.settingsChanged"));
+        }
+        const next = { ...current, enabled: true, pattern };
+        this.settings.periodicNotes.daily = next;
+        try {
+          await this.saveSettings(runtime.noteCreationSignal);
+        } catch (error) {
+          if (this.settings.periodicNotes.daily === next && next.enabled && next.pattern === pattern) {
+            next.enabled = current.enabled;
+            next.pattern = current.pattern;
+          }
+          throw error;
+        }
+      },
+      onClosed: () => {
+        if (this.dailyNoteSetup === modal) this.dailyNoteSetup = null;
+      },
+    });
+    this.dailyNoteSetup = modal;
+    modal.open();
   }
 
   private async openPeriodicNote(
@@ -584,6 +650,7 @@ export default class ChronoNotesPlugin extends Plugin {
   openIntervalNoteList(): void {
     const runtime = this.runtime;
     if (runtime === null) return;
+    this.requestNoteIndex(runtime.noteIndex);
     new IntervalNoteListModal(
       this.app,
       {
@@ -667,8 +734,8 @@ export default class ChronoNotesPlugin extends Plugin {
       return;
     }
     const noteIndex = this.noteIndex;
-    if (noteIndex === null || !noteIndex.getStatus().active) {
-      throw new Error("NoteIndex is not active");
+    if (noteIndex === null) {
+      throw new Error("NoteIndex is unavailable");
     }
     const runtimeRevision = this.runtimeRevision;
     const rebuild = Promise.resolve().then(() =>
@@ -742,20 +809,17 @@ export default class ChronoNotesPlugin extends Plugin {
     });
   }
 
-  private async startDeferredIndexes(
-    noteIndex: NoteIndex,
-    runtimeRevision: number,
-  ): Promise<void> {
-    try {
-      await Promise.all([
-        noteIndex.start(),
-        this.refreshIcs(false),
-      ]);
-    } catch (error) {
-      if (!this.isRuntimeCurrent(runtimeRevision) || this.noteIndex !== noteIndex) return;
+  private requestNoteIndex(noteIndex = this.noteIndex): void {
+    if (noteIndex === null || noteIndex !== this.noteIndex ||
+      this.noteIndexCacheRebuild !== null || noteIndex.getStatus().active) return;
+
+    void noteIndex.start().catch((error: unknown) => {
+      if (noteIndex !== this.noteIndex || this.noteIndexCacheRebuild !== null) return;
       console.error("Chrono Notes: deferred indexing failed", error);
       new Notice(formatPluginErrorNotice(error, this.getTranslator().t));
-    }
+      notifyListeners(this.noteIndexStatusListeners);
+    });
+    notifyListeners(this.noteIndexStatusListeners);
   }
 
   private async performNoteIndexCacheRebuild(
@@ -906,13 +970,7 @@ export default class ChronoNotesPlugin extends Plugin {
     if (path === undefined) return null;
     return findPeriodicNotePathMatch(
       path,
-      PERIODIC_NOTE_TYPES
-        .filter((noteType) => this.settings.periodicNotes[noteType].enabled)
-        .map((noteType) => ({
-          noteType,
-          pattern: this.settings.periodicNotes[noteType].pattern,
-          pathLocale: this.settings.periodicNotes[noteType].pathLocale,
-        })),
+      getEnabledPeriodicNotePathRules(this.settings.periodicNotes),
       {
         locale: this.getTranslator().locale,
         weekStartDay: this.settings.weekStartDay,

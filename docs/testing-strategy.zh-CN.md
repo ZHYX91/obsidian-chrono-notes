@@ -74,7 +74,7 @@ readiness 回归还必须固定：初始完成前为 `indexing`，原子启动�
 
 实际 `ObsidianNoteSource` 与可控 fake Vault 的组合回归让 `cachedRead()` 乱序完成，分别覆盖 initial→modify、pending modify→rename 和 pending modify→delete，证明较新结果发布或旧路径失效后，旧读取不能覆盖或复活。该测试只固定 adapter 事件映射与 NoteIndex revision 屏障，不能证明真实 Obsidian 内部缓存对外部同步的失效时序；改动影响这些集成边界时，桌面和移动端快速修改/同步须进行代表性宿主回归。`refresh()` 遇到 queued missing 时先提交删除屏障，再以新 revision 执行显式重读；测试固定 listener 先看到 missing，再看到该重读的 parsed 或 error 终态。
 
-设置契约逐项覆盖 Chrono Notes schema v1–v20 的顺序迁移、无版本与非法版本按 v1 处理、未来版本不降级、已有合法值保留、未知字段最终剔除、重复迁移幂等，以及输入、默认数组和嵌套对象不共享可变引用。schema v15 必须证明共享确认字段被删除、不映射旧值，周期与区间两个严格布尔开关独立归一化；schema v16 必须证明旧待办标注的 `none` 映射为关闭、`color` 与 `hole` 映射为开启，删除旧字段，并严格归一化新的布尔值；schema v17 使用真实已发布 schema v15 形态的夹具，证明有序 `calendarOverlays` 迁移为 `calendarExtensions`，五类文档化 Luxon 周期路径转换为 Moment，模板及无关的节假日/ICS 值保持不变，合法 Moment 与无法识别的自定义格式不被改写，两个旧字段被删除，并让五种 Note Navbar 重新识别既有路径；schema v18 证明旧配置新增日期/时间 `system` 选择与合法的自定义默认 pattern，且已有合法四字段不被替换；schema v19 固定各周期路径的语言，UI 语言变化不得改变已有路径身份。schema v20 升级后默认开启从链接创建周期笔记，保留已保存的 false。测试覆盖与另一链接创建器的两种加载顺序、取消、模板失败及卸载。链接测试覆盖已有目标、显示别名、连续路径后缀、停用类型、匹配歧义及缺少日期字段的后缀。真实 Obsidian 验收向隔离 Vault 注入代表性旧版本与非法数据，完整重载后检查五个设置 tab 的保留/回退，再保存为当前 schema 并证明数组配置互不串改。
+设置契约逐项覆盖 Chrono Notes schema v1–v22 的顺序迁移、无版本与非法版本按 v1 处理、未来版本不降级、已有合法值保留、未知字段最终剔除、重复迁移幂等，以及输入、默认数组和嵌套对象不共享可变引用。schema v15 必须证明共享确认字段被删除、不映射旧值，周期与区间两个严格布尔开关独立归一化；schema v16 必须证明旧待办标注的 `none` 映射为关闭、`color` 与 `hole` 映射为开启，删除旧字段，并严格归一化新的布尔值；schema v17 使用真实已发布 schema v15 形态的夹具，证明有序 `calendarOverlays` 迁移为 `calendarExtensions`，五类文档化 Luxon 周期路径转换为 Moment，模板及无关的节假日/ICS 值保持不变，合法 Moment 与无法识别的自定义格式不被改写，两个旧字段被删除，并让五种 Note Navbar 重新识别既有路径；schema v18 证明旧配置新增日期/时间 `system` 选择与合法的自定义默认 pattern，且已有合法四字段不被替换；schema v19 固定各周期路径的语言，UI 语言变化不得改变已有路径身份。schema v20 升级后默认开启从链接创建周期笔记，保留已保存的 false。测试覆盖与另一链接创建器的两种加载顺序、取消、模板失败及卸载。链接测试覆盖已有目标、显示别名、连续路径后缀、停用类型、匹配歧义及缺少日期字段的后缀。真实 Obsidian 验收向隔离 Vault 注入代表性旧版本与非法数据，完整重载后检查五个设置 tab 的保留/回退，再保存为当前 schema 并证明数组配置互不串改。
 
 周期笔记命令测试覆盖未配置、已有文件、创建确认、统一锚点模板上下文、父目录创建、内置模板目标日期、创建前模板失败不产生文件、Templater 延后渲染失败后保留已创建目标、级联跳过/失败/继续，以及打开视图失败不删除成功文件。内置模板必须断言最终正文只进入一次 `create` 且不调用 `finalize`；同一路径并发回归必须让创建/模板保持一次，证明首请求与等待者的 `created` 结果、各自 open target 和各自 cascade 不串联，并固定失败后可重试。Obsidian 文件端口另以周期与区间两个实例同时创建同一公共父目录，证明只调用一次 `createFolder`、两份笔记都成功；注入失败后必须清除共享 promise 并允许下一次重试，外部参与者在竞争期间完成目录创建时也应重新检查后成功。共享确认编排契约必须证明取消不保存、未选中时确认不保存、只有选中“不再确认”并确认创建才持久化，并且级联不重复调用确认。Obsidian adapter 用结构化 Vault/Workspace 测试事件边界，人工验收再覆盖真实 Modal、命令面板和主题行为。
 
@@ -134,11 +134,11 @@ Templater 生命周期回归以离线结构化替身固定上游 pending-file �
 
 移动端长按使用注入时钟的纯 gesture 契约固定 500ms 阈值、阈值前 move/end/cancel 取消、重复 start 替换、卸载清理、仅一次合成 click 抑制，以及新触摸开始时清除未投递的旧 click 抑制。日期格回归分别验证菜单优先取消打开、无菜单时松手后的下一任务打开，以及合成 click 不重复打开；周期入口仍在达到阈值时直接打开。首次使用提示必须区分这两种目标。Obsidian 移动端或输入层触摸模拟人工验收继续覆盖可信 touch/pointer 事件、实际滚动、焦点、双击、选择、月/周/年可打开目标、coarse pointer 尺寸和长按打开不冲突；纯 DOM `dispatchEvent` 不能替代该验收。
 
-历法注册表契约固定全部已注册 provider 的顺序、唯一 ID、按槽位顺序查询、递归冻结和未知 ID 拒绝；设置归一化验证只接收已实现 ID、去重并最多保留两项，schema v17 迁移仅在当前字段缺失时读取旧 `calendarOverlays` 字段；运行时归一化不再使用旧字段，槽位更新验证清空前移与重复排除。设置呈现契约固定“第一个历法 / 第二个历法”，节假日槽位仍为“第一个地区 / 第二个地区 / 第三个地区”。中国农历契约使用真实公历日期固定 2026 春节、中秋节、清明、普通日和 2025 闰六月，验证一个主要日期表达与冻结的零到多个节日/节气事件数组、换月/闰月、所有本地化节日名称完整保留、繁体消息和全局语言恢复。干支契约固定普通日柱、立春跨年/月、惊蛰换月、结构化交节时间和冻结值。共享事件契约以 2026 年 7 月 7 日证明“小暑”按稳定 ID 在中国农历与干支历之间去重且保留两个来源，以 7 月 23 日证明“大暑”只保留中国农历来源；即使本地化文字相同，不同 ID 也必须全部保留。基于 `Intl` 的 provider 在 Node 24 固定运行时支持探针、普通日/换月/换年压缩、完整无障碍文本、非法 locale 英文回退，以及同一公历日伊斯兰民用历与乌姆库拉历结果不同；宿主不支持时必须 fail open。月 selector 必须证明按设置顺序附加统一 `calendarExtensions`，关闭时为空数组，且不依赖任何节假日地区设置。人工 Obsidian 验收覆盖零/单/双扩展、两种顺序、单选居中、宽格日期并排、窄格日期纵排、整格居中的共享事件行、设置热刷新与持久化，并在实际 Electron/Android WebView 中确认全部已注册且基于 Intl 的运行时历法可用。
+历法注册表契约固定全部已注册 provider 的顺序、唯一 ID、按槽位顺序查询、递归冻结和未知 ID 拒绝；设置归一化按顺序接收并去重已知历法和节期。schema v22 升级保留超过三项的旧选择，直至用户保存新选择。schema v17 迁移仅在当前字段缺失时读取旧 `calendarOverlays` 字段；运行时归一化不再使用旧字段，槽位更新验证清空前移与重复排除。设置呈现契约固定「第一项 / 第二项 / 第三项」，节假日槽位仍为“第一个地区 / 第二个地区 / 第三个地区”。中国农历契约使用真实公历日期固定 2026 春节、中秋节、清明、普通日和 2025 闰六月，验证一个主要日期表达与冻结的零到多个节日/节气事件数组、换月/闰月、所有本地化节日名称完整保留、繁体消息和全局语言恢复。干支契约固定普通日柱、立春跨年/月、惊蛰换月、结构化交节时间和冻结值。共享事件契约以 2026 年 7 月 7 日证明“小暑”按稳定 ID 在中国农历与干支历之间去重且保留两个来源，以 7 月 23 日证明“大暑”只保留中国农历来源；即使本地化文字相同，不同 ID 也必须全部保留。基于 `Intl` 的 provider 在 Node 24 固定运行时支持探针、普通日/换月/换年压缩、完整无障碍文本、非法 locale 英文回退，以及同一公历日伊斯兰民用历与乌姆库拉历结果不同；宿主不支持时必须 fail open。月 selector 必须证明按设置顺序附加统一 `calendarExtensions`，关闭时为空数组，且不依赖任何节假日地区设置。人工 Obsidian 验收覆盖零/单/双扩展、两种顺序、单选居中、宽格日期并排、窄格日期纵排、整格居中的共享事件行、设置热刷新与持久化，并在实际 Electron/Android WebView 中确认全部已注册且基于 Intl 的运行时历法可用。
 
 中国大陆节假日契约使用真实 2026 日期固定法定假日、补班日、普通覆盖日和数据未覆盖年份，并验证繁体名称与递归冻结。月 selector 测试必须证明只有 `holidayRegions` 中的 `cn` 控制大陆元数据，且关闭中国农历扩展不影响节假日与调休结果。Obsidian 人工验收补充检查 `休/班` 标记、主题颜色、完整名称 tooltip/无障碍文本和窄侧边栏布局。
 
-新加坡公共假日契约使用官方 2026 与 2027 日期固定三语名称、周日后的星期一公共假日、普通覆盖日、数据未覆盖年份和递归冻结；中国大陆与新加坡 provider 测试显式证明阿拉伯语、波斯语、希伯来语、阿姆哈拉语和印地语回退英文节假日名称，不要求“地区 × 语言”矩阵。节假日注册表契约固定显式 provider 顺序、唯一 ID、未知 ID 拒绝、三个槽位的去重与清空前移；月 selector 必须证明 `sg` 不产生补班对象、多个地区按 `holidayRegions` 顺序合并、普通标记按槽位顺序而补班始终优先。呈现契约按解析后的插件语言映射语义标记，同日 DOM 只出现一个标记，未胜出的假日仍保留在完整 tooltip/ARIA；accessory 行使用物理 LTR 框架，即使标记自身文字为 RTL，状态/进度仍固定左上、地区标记固定右上。年度 release coverage 契约以运行时年份检查当前年与下一年，并把 runtime `available / unavailable` 与发布期 `通过 / 警告 / 阻断` 分离：当年 unavailable 无条件阻断；下一年 unavailable 且一手来源已核验为尚未发布时警告通过；下一年已发布但未补齐、来源未核验，或数据与“尚未发布”记录矛盾时阻断。Obsidian 人工验收补充检查三槽互斥/前移/持久化、语言切换、无外框标记、可截断名称，以及与历法和任务进度同时出现时不重叠。
+新加坡公共假日契约使用官方 2026 与 2027 日期固定三语名称、周日后的星期一公共假日、普通覆盖日、数据未覆盖年份和递归冻结；中国大陆与新加坡 provider 测试显式证明阿拉伯语、波斯语、希伯来语、阿姆哈拉语和印地语回退英文节假日名称，不要求“地区 × 语言”矩阵。节假日注册表契约固定显式 provider 顺序、唯一 ID、未知 ID 拒绝、三个槽位的去重与清空前移；月 selector 必须证明 `sg` 不产生补班对象、多个地区按 `holidayRegions` 顺序合并、日期格只显示第一个地区的角标，首选地区为普通日时，其他地区的补班仍可在详情查看。呈现契约按解析后的插件语言映射语义标记，同日 DOM 只出现一个标记，保留各地区完整的当天详情到 tooltip/ARIA；accessory 行使用物理 LTR 框架，即使标记自身文字为 RTL，状态/进度仍固定左上、地区标记固定右上。年度 release coverage 契约以运行时年份检查当前年与下一年，并把 runtime `available / unavailable` 与发布期 `通过 / 警告 / 阻断` 分离：当年 unavailable 无条件阻断；下一年 unavailable 且一手来源已核验为尚未发布时警告通过；下一年已发布但未补齐、来源未核验，或数据与“尚未发布”记录矛盾时阻断。Obsidian 人工验收补充检查三槽互斥/前移/持久化、语言切换、无外框标记、可截断名称，以及与历法和任务进度同时出现时不重叠。
 
 React 日历视图复用已测试的数据模型；纯交互测试固定方向键跨日/跨月移动。Obsidian 人工验收必须继续验证 ribbon/命令打开视图、设置热刷新、双击/中键/Ctrl-Cmd 打开、焦点移动、窄侧栏和状态 tooltip。
 
@@ -165,17 +165,17 @@ React 日历视图复用已测试的数据模型；纯交互测试固定方向�
 ## 自动化与发布门禁
 
 - `npm run lint` 在类型感知模式下执行官方 `eslint-plugin-obsidianmd` 推荐规则及项目 TypeScript 规则，覆盖 `main.ts`、`src/`、`tests/`、`benchmarks/` 与 `scripts/`。tests/benchmarks/scripts 使用独立类型感知规则集：关闭 unsafe-typing/binding 检查与插件源码专用 DOM/样式规则，Node scripts 单独使用 Node globals；少量关闭项必须在配置中以当前宿主/API 边界逐项解释，不能用目录级静默豁免。`npm run format:check` 固定 `src/`、`tests/`、`benchmarks/` 与 `scripts/` 的 BOM、尾换行、行尾空白和 tab 边界；`npm run check` 依次执行 lint、格式、README 与稳定文档 i18n 结构门禁、严格类型检查、完整 Vitest、生产 bundle 与产物契约。测试数量持续增长，证据中的最终数量以当次 `npm run check` 输出为准，不在稳定文档硬编码。
-- 架构测试用 TypeScript AST 固定分层方向、core 不依赖 Obsidian/React 及源码无循环。mocked plugin lifecycle 组合测试覆盖 onload/onunload、注册/释放、设置保存串行与 listener 隔离、布局就绪后的 NoteIndex/ICS 后台启动、可见的启动失败、读取/保存失败，以及 stop 后迟到工作不重新激活 UI；adapter 契约另行固定 Templater 最终写入必须持续验证原始 TFile、固定路径、未打开编辑器和初始内容。
+- 架构测试用 TypeScript AST 固定分层方向、core 不依赖 Obsidian/React 及源码无循环。mocked plugin lifecycle 组合测试覆盖 onload/onunload、注册/释放、设置保存串行与 listener 隔离、布局就绪后的 ICS 刷新、由实际功能触发的 NoteIndex 后台启动、直接导航不扫描笔记库、可见的启动失败、读取/保存失败，以及 stop 后迟到工作不重新激活 UI；adapter 契约另行固定 Templater 最终写入必须持续验证原始 TFile、固定路径、未打开编辑器和初始内容。
 - 日历查询 store 在构造时绑定不可变请求，`getSnapshot()` 不接收 render-time 请求；测试固定候选与已提交 store 隔离、无 concurrent tearing、来源 identity 快路径、相关更新通知正确、普通笔记更新不重算 Navbar/区间列表，以及所有 source/settings listener 在卸载后释放。独立第二 `Document` 的 UI 测试证明 tooltip portal、窗口监听、视口定位与清理绑定到 React root 的 owner 环境，而不是主窗口全局对象。通用发布 helper 另以订阅者在回调内增删 listener 的样本固定“本轮遍历发布开始时快照、变更从下一轮生效”，同时保持异常与异步拒绝隔离。
 - 设置影响纯契约从上次成功持久化的规范快照计算 calendar/Navbar/interval-list/ICS 四类影响；区间设置 revision 只随 interval-list 影响推进。保存失败不推进基线、不通知，首次引导与确认偏好等仅持久化字段不唤醒查询表面。
 - 生产产物门禁固定 browser/CJS、production define、UTF-8、JS/CSS 压缩、external 白名单、无 React development/process/buffer 残留、桌面 ICS CommonJS 分支、manifest/package/versions 一致、默认插件导出可由 mocked Obsidian 加载，以及 `main.js ≤ 1,900,000 B`。这是项目维护预算，不是 Obsidian 平台限制。预算容纳完整的 16 种语言目录和边界修复，并保留合理余量；依赖增长仍需按构建元数据审查。`npm run size` 输出产物大小、参考增量、预算余量、依赖包占比和主要输入。
 - 生产构建完成后，artifact check 使用与主构建共享的受控 esbuild JavaScript 配置进行第二次内存构建，不覆盖 `dist/main.js`，并要求两次 `main.js` 逐字节完全相同；单元测试固定 `write: false` 配置并证明一字节漂移会阻断。此可再生门与 1,900,000 B 预算同时生效。
 - 提交 PR、推送到 `main` 或推送标签时，GitHub 会自动运行 CI。想在建 PR 前检查功能分支，可到 **Actions → CI → Run workflow** 选择该分支。覆盖率测试使用 UTC 时区，随后再用纽约时区运行完整测试。
-- CI 与 release workflow 精确使用 `.node-version` / `package.json#engines.node` 固定的 Node 24.19.0，以及 `packageManager` 固定的 npm 11.17.0；两者在 frozen install 前验证运行时。普通 `npm run check` 执行 lint、格式、文档、类型、完整测试、bundle、产物与非 tag-aware release 校验；`npm run release:check` 再执行双时区、快速/10,000 篇更新基准、年度节假日门和 absent-or-exact 标签门。构建分析写入 `build/`，`dist/` 恰含三个公开 loose assets。
+- CI 与发布工作流使用 `.node-version` / `package.json#engines.node` 固定的 Node 24.19.0 和 `packageManager` 固定的 npm 11.17.0，在锁定安装前验证运行时。普通 `npm run check` 执行 lint、格式、文档、类型、完整测试、bundle、产物及常规发布校验。`npm run release:check` 再执行双时区测试、快速和 10,000 篇更新基准，以及标签核验。构建分析写入 `build/`，`dist/` 含三个公开独立文件。
 - 仓库内 release-core runtime 与薄适配器统一管理确定性的 Candidate Bundle 和生成的独立工作流。获授权的稳定版本 tag push 或该 tag 上的手动 publish 派发共用流水线；手动 verify 模式保持只读。CI 安装锁定依赖，执行一次 release:check，验证 Bundle 源码，并固定 artifact ID/digest。发布核对精确事件、源码、tag、传输字节和 SLSA 构建证明；先下载验证草稿，再发布 immutable Release，最后下载回验。产品验收按改动选择代表性场景并单独报告；影响本次发布的已确认严重产品缺陷应阻塞对应发布；宿主或工具缺项保留未验范围，按风险判断是否延后，不自动阻塞所有发布，也不增加一律再次确认的步骤。只有实际观察通过的范围可声称已验收。完整宿主矩阵不要求每版重跑，CI 不自动检查宿主覆盖，独立克隆无需外部编排。
 - 发布后重新读取 immutable 稳定 Release，核对四附件名称、metadata digest、下载字节、ZIP 内外一致性、远端标签和逐项 provenance；同标签只有全部一致时才是 no-op。标签 ruleset 与 immutable Releases 是管理员外部前置，workflow 不修改。候选、ZIP、发布边界与 post-verify 均调用同一锁定 core，不再在 YAML 中复制 Python 发布实现；workflow 合同测试另行固定 inputs、权限、action pins 和 publish-only 写边界。
 - `npm run bench:quick` 与 `npm run bench:large` 分别生成 1,000/10,000 篇确定性内存数据，记录 opt-in 的 list/read/document-parse/note-derivation/initial/live-commit/materialize/notify 阶段计时，以及 month/week/interval/year/heatmap、农历双扩展与 `Intl` 双扩展的冷/热月装饰、事件风暴、多订阅者和 ICS 状态/内容变化；计时报告 p50/p95/max。8/16/32 初扫矩阵使用受控释放并硬性比较峰值并发、逻辑完成轮次、在途内容量、单路径读取、初始发布次数，并深比较排序后的完整 note entry、task date bucket 与 interval 投影语义，不以聚合数量或墙钟代替正确性。单文件更新 guardrail 在两种规模下反复修改同一篇普通笔记：每次已结算更新固定 1 次读取、1 次物化、1 次发布与 1 次通知，计时统计只包含这些更新样本；p95 更新延迟预算为 1,000 篇 100ms、10,000 篇 250ms，snapshot 物化预算为 10/50ms，通知预算为 25ms；`--expose-gc` 可用时 GC 后 retained heap 增量上限为 64/128 MiB。CI 和发布门禁除快速基准外，还通过 `npm run bench:single-file:large` 单独执行 10,000 篇场景；这些阈值只用于稳定环境捕获数量级退化，不是精确剖析承诺。process `heapUsed` 只是可选 GC 下的 best-effort 同机线索，不能冒充真实宿主 heap snapshot；读取次数、发布次数、最终路径每批最多一次 read、访问 bucket 数和产物大小才适合硬门禁。
-- `npm run holiday:check` 检查当前年与下一年，要求每个 release verdict 都有一手来源核验记录；当年缺失、下一年已发布但未补齐、未核验或状态矛盾以非零状态退出，下一年官方尚未发布则保留 unavailable、输出警告并返回成功。`npm run release:check` 串联自动代码门禁、双时区、快速基准、10,000 篇单文件更新门禁和该节假日门禁；它不代替真实 Obsidian、真实移动端、React Profiler、长任务或 heap snapshot。发布说明必须如实区分自动证据、针对性真实宿主回归和未取得的设备或性能证据。
+- 普通节假日测试使用固定年份，验证内置资料和资料缺失时的行为。按实际年份核对覆盖范围见[节假日年度维护](#节假日年度维护)。自动发布检查和定向真实宿主回归分别提供证据。发布说明需记录已执行及尚未核验的设备和性能检查。
 
 ## 绑定候选包的验收物化
 
@@ -200,14 +200,14 @@ React 日历视图复用已测试的数据模型；纯交互测试固定方向�
 
 ## 节假日年度维护
 
-节假日发布数据只接受国务院办公厅、中国政府网政策文件库、新加坡人力部或政府公报等一手来源，不使用搜索摘要、商业日历或推算结果。[地区假期对照表](holiday-data.zh-CN.md)列出每个地区的主管机构和适用范围。发布检查覆盖所有已注册地区的当前年与下一年。
+节假日资料采用国务院办公厅、中国政府网政策文件库、新加坡人力部或政府公报等一手来源。[地区假期对照表](holiday-data.zh-CN.md)列出每个地区的主管机构和适用范围。年度资料检查覆盖所有已登记地区在所选年份和下一年的资料。
 
-1. 运行 `node scripts/check-holiday-coverage.mjs`，需要指定年度时使用 `--year YYYY`。
+1. 运行 `npm run holiday:check` 检查当前年与下一年。使用 `npm run holiday:check -- --year YYYY` 指定起始年份。
 2. 每次核验同步更新地区数据文件或 `holiday-coverage.ts` 历史记录中的官方发布状态、核验日期和一手来源。`unverified`、`available + not-published`、当前年缺失、下一年已发布但数据未补齐都必须阻断；下一年经一手来源确认尚未发布时保持 `unavailable` 并警告通过。
 3. 官方安排发布后，同一变更必须补齐 provider 日期、调休上班或依法顺延、普通覆盖日、未覆盖年、当地语言、简繁中文与英文名称，以及其他界面语言下的英文回退、递归冻结测试和发布状态，不能只改 coverage 或只改状态。
-4. 运行对应 provider 测试、`npm run holiday:check`、`npm run check` 和 `npm run release:check`。
+4. 更新地区日程或发布记录时，运行对应 provider 测试和 `npm run holiday:check`，随变更记录检查年份与结果。代码检查和候选核验按相应发布流程执行。
 
-当前数据状态由 `npm run holiday:check` 的输出与源码记录共同决定，不在稳定文档硬编码将来会过期的测试数量。现有门禁预期新加坡当前年与下一年可用；中国大陆下一年仅在一手来源确认正式安排尚未发布时允许以带来源警告的 `unavailable` 状态继续，绝不预测。
+当前资料状态由 `npm run holiday:check` 的输出与源码记录共同决定。报告分别记录覆盖缺口和代码候选结果。界面上的覆盖提示仍以插件实际内置的资料为准。
 
 ## 日历布局几何
 

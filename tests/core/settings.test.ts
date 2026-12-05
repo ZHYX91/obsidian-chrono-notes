@@ -10,6 +10,18 @@ import {
 } from "../../src/shared/settings";
 
 describe("settings", () => {
+  it("keeps the existing weekly note convention when changing calendar column order after upgrade", () => {
+    const weekly = { enabled: true, pattern: "[Weeks]/GGGG-[W]WW", templatePath: "" };
+    const legacy = { schemaVersion: 21, weekStartDay: "sunday", periodicNotes: { weekly } };
+    const upgraded = normalizeSettings(migrateSettings(legacy));
+    expect(upgraded).toMatchObject({
+      weekStartDay: "sunday", periodicNotes: { weekly: { ...weekly, weekStartDay: "sunday" } },
+    });
+    const reloaded = normalizeSettings({ ...upgraded, weekStartDay: "monday" });
+    expect(reloaded.periodicNotes.weekly).toEqual(upgraded.periodicNotes.weekly);
+    expect(createDefaultSettings().periodicNotes.weekly.weekStartDay).toBe("monday");
+  });
+
   it("adds disabled long-period defaults while preserving existing periodic settings", () => {
     const daily = { enabled: true, pattern: "[Journal]/YYYY-MM-DD", templatePath: "Templates/Daily.md" };
     const normalized = normalizeSettings({ schemaVersion: SETTINGS_SCHEMA_VERSION, periodicNotes: { daily } });
@@ -77,7 +89,43 @@ describe("settings", () => {
         "indian",
         "islamic-civil",
       ],
-    }).calendarExtensions).toEqual(["ethiopic", "hebrew"]);
+    }).calendarExtensions).toEqual(["ethiopic", "hebrew", "indian"]);
+  });
+
+  it("folds saved observances into the display order without changing complete choices", () => {
+    const migrated = migrateSettings({
+      schemaVersion: 21,
+      calendarExtensions: ["japanese-lunisolar", "chinese-lunar"],
+      observances: ["western"],
+    });
+    expect(migrated).not.toHaveProperty("observances");
+    expect(normalizeSettings(migrated)).toMatchObject({
+      calendarExtensions: ["japanese-lunisolar", "chinese-lunar", "western"],
+      calendarSelectionNeedsReview: false,
+    });
+    expect(normalizeSettings(migrateSettings({
+      schemaVersion: 21, calendarExtensions: [], observances: [],
+    })).calendarExtensions).toEqual([]);
+  });
+
+  it("keeps all legacy choices active across saves until the user finishes their selection", () => {
+    const settings = normalizeSettings(migrateSettings({
+      schemaVersion: 21,
+      calendarExtensions: ["chinese-lunar", "ganzhi"],
+      observances: ["western", "orthodox", "nowruz", "hebrew-feasts", "ethiopian-new-year"],
+    }));
+    const active = [
+      "chinese-lunar", "ganzhi", "western", "orthodox", "nowruz", "hebrew-feasts", "ethiopian-new-year",
+    ];
+    expect(settings.calendarSelectionNeedsReview).toBe(true);
+    expect(settings.calendarExtensions).toEqual(active);
+    const saved = JSON.stringify({ ...settings, holidayRegions: ["jp"] });
+    expect(normalizeSettings(migrateSettings(JSON.parse(saved)))).toMatchObject({
+      calendarExtensions: active, calendarSelectionNeedsReview: true, holidayRegions: ["jp"],
+    });
+    settings.calendarExtensions = ["hebrew-feasts", "chinese-lunar", "western"];
+    settings.calendarSelectionNeedsReview = false;
+    expect(normalizeSettings(migrateSettings(JSON.parse(JSON.stringify(settings))))).toEqual(settings);
   });
 
   it.each([
@@ -173,27 +221,39 @@ describe("settings", () => {
     expect(normalizeSettings({ showTaskProgress: null }).showTaskProgress).toBe(true);
   });
 
-  it("defaults Properties date interception on and accepts only booleans", () => {
-    expect(createDefaultSettings().interceptPropertyDateClicks).toBe(true);
+  it("defaults Properties date interception off and accepts only booleans", () => {
+    expect(createDefaultSettings().interceptPropertyDateClicks).toBe(false);
     expect(normalizeSettings({ interceptPropertyDateClicks: true }).interceptPropertyDateClicks)
       .toBe(true);
     expect(normalizeSettings({ interceptPropertyDateClicks: false }).interceptPropertyDateClicks)
       .toBe(false);
     expect(normalizeSettings({ interceptPropertyDateClicks: "true" }).interceptPropertyDateClicks)
-      .toBe(true);
+      .toBe(false);
   });
 
-  it("enables missing periodic links by default independently of Properties date clicks", () => {
-    expect(createDefaultSettings().createMissingPeriodicNotesFromLinks).toBe(true);
+  it("opts new vaults out of link creation and preserves both effective choices on upgrade", () => {
+    expect(createDefaultSettings().createMissingPeriodicNotesFromLinks).toBe(false);
     expect(migrateSettings({ schemaVersion: 19, interceptPropertyDateClicks: true }))
       .toMatchObject({ createMissingPeriodicNotesFromLinks: true, interceptPropertyDateClicks: true });
+    expect(normalizeSettings(migrateSettings({ schemaVersion: 21 })))
+      .toMatchObject({ createMissingPeriodicNotesFromLinks: true, interceptPropertyDateClicks: true });
+    expect(normalizeSettings(migrateSettings({
+      schemaVersion: 21,
+      interceptPropertyDateClicks: false,
+      createMissingPeriodicNotesFromLinks: true,
+    }))).toMatchObject({ createMissingPeriodicNotesFromLinks: true, interceptPropertyDateClicks: false });
+    expect(normalizeSettings(migrateSettings({
+      schemaVersion: 21,
+      interceptPropertyDateClicks: true,
+      createMissingPeriodicNotesFromLinks: false,
+    }))).toMatchObject({ createMissingPeriodicNotesFromLinks: false, interceptPropertyDateClicks: true });
     expect(normalizeSettings({
       schemaVersion: SETTINGS_SCHEMA_VERSION,
       interceptPropertyDateClicks: false,
       createMissingPeriodicNotesFromLinks: false,
     })).toMatchObject({ createMissingPeriodicNotesFromLinks: false, interceptPropertyDateClicks: false });
     expect(normalizeSettings({ createMissingPeriodicNotesFromLinks: "true" })
-      .createMissingPeriodicNotesFromLinks).toBe(true);
+      .createMissingPeriodicNotesFromLinks).toBe(false);
   });
 
   it("normalizes the Properties date display format independently of YAML", () => {
@@ -341,6 +401,7 @@ describe("settings", () => {
       enabled: false,
       pattern: "",
       templatePath: "",
+      weekStartDay: "monday",
     });
     expect(Object.keys(normalized.periodicNotes)).toEqual([
       "daily",
@@ -395,6 +456,10 @@ describe("settings", () => {
       const migrated = migrateSettings({ schemaVersion });
       expect(migrated.schemaVersion).toBe(SETTINGS_SCHEMA_VERSION);
       const expected = createDefaultSettings();
+      if (schemaVersion < 22) {
+        expected.interceptPropertyDateClicks = true;
+        expected.createMissingPeriodicNotesFromLinks = true;
+      }
       if (schemaVersion < 21) {
         expected.calendarExtensions = ["chinese-lunar"];
         expected.holidayRegions = ["cn", "sg"];

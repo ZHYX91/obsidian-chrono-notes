@@ -583,7 +583,8 @@
 }
 
 @container (max-width: 460px) {
-  .chrono-notes-calendar-extensions[data-count="2"] {
+  .chrono-notes-calendar-extensions[data-count="2"],
+  .chrono-notes-calendar-extensions[data-count="3"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }

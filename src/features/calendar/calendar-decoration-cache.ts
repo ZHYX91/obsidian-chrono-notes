@@ -1,8 +1,10 @@
-import type { ObservanceGroup } from "../../core/calendar/observance-groups";
+import { isObservanceGroup } from "../../core/calendar/observance-groups";
 import { selectObservanceEvents } from "./calendar-observances";
 import type {
   CalendarExtensionDay,
   CalendarExtensionEvent,
+  CalendarExtensionId,
+  CalendarSelection,
 } from "../../core/calendar/calendar-extension";
 import type {
   RegionalHoliday,
@@ -16,7 +18,7 @@ import {
   formatLocalDateKey,
   type LocalDate,
 } from "../../core/periodic/periodic-date";
-import type { CalendarExtension, HolidayRegion } from "../../shared/settings";
+import type { HolidayRegion } from "../../shared/settings";
 import {
   mergeCalendarExtensionEvents,
   selectCalendarExtensionDay,
@@ -64,13 +66,12 @@ export class CalendarDecorationCache {
   get(
     date: LocalDate,
     locale: string,
-    calendarExtensions: readonly CalendarExtension[],
+    calendarExtensions: readonly CalendarSelection[],
     holidayRegions: readonly HolidayRegion[],
-    observances: readonly ObservanceGroup[] = [],
   ): CalendarDecorations {
     const normalizedLocale = normalizeLocale(locale);
     const dateKey = formatLocalDateKey(date);
-    const key = JSON.stringify([dateKey, normalizedLocale, calendarExtensions, holidayRegions, observances]);
+    const key = JSON.stringify([dateKey, normalizedLocale, calendarExtensions, holidayRegions]);
     const existing = this.entries.get(key);
     if (existing !== undefined) {
       this.entries.delete(key);
@@ -78,15 +79,12 @@ export class CalendarDecorationCache {
       return existing;
     }
 
-    const extensions = Object.freeze(calendarExtensions.flatMap((id) => {
-      const extension = this.getCalendarExtension(date, dateKey, normalizedLocale, id);
-      return extension === null ? [] : [extension];
-    }));
+    const calendar = selectCalendarChoices(date, normalizedLocale, calendarExtensions, (id) =>
+      this.getCalendarExtension(date, dateKey, normalizedLocale, id));
     const regional = combineRegionalHolidayDays(holidayRegions.map((region) =>
       this.getRegionalDay(date, dateKey, normalizedLocale, region)));
     const result = Object.freeze({
-      calendarExtensions: extensions,
-      calendarEvents: mergeCalendarExtensionEvents(extensions, selectObservanceEvents(date, normalizedLocale, observances)),
+      ...calendar,
       regionalDays: regional.regionalDays,
       holidays: regional.holidays,
       workday: regional.workday,
@@ -112,7 +110,7 @@ export class CalendarDecorationCache {
     date: LocalDate,
     dateKey: string,
     locale: string,
-    id: CalendarExtension,
+    id: CalendarExtensionId,
   ): CalendarExtensionDay | null {
     const key = JSON.stringify([dateKey, locale, id]);
     const existing = touchEntry(this.calendarExtensionEntries, key);
@@ -160,20 +158,51 @@ export class CalendarDecorationCache {
 export function selectCalendarDecorations(
   date: LocalDate,
   locale: string,
-  calendarExtensions: readonly CalendarExtension[],
+  calendarExtensions: readonly CalendarSelection[],
   holidayRegions: readonly HolidayRegion[],
-  observances: readonly ObservanceGroup[] = [],
 ): CalendarDecorations {
-  const extensions = selectCalendarExtensionDays(date, locale, calendarExtensions);
+  const extensions = selectCalendarExtensionDays(
+    date,
+    locale,
+    calendarExtensions.filter((choice) => !isObservanceGroup(choice)),
+  );
+  const calendar = selectCalendarChoices(date, locale, calendarExtensions, (id) =>
+    extensions.find((extension) => extension.id === id) ?? null);
   const regional = selectRegionalHolidayDay(date, locale, holidayRegions);
   return Object.freeze({
-    calendarExtensions: extensions,
-    calendarEvents: mergeCalendarExtensionEvents(extensions, selectObservanceEvents(date, locale, observances)),
+    ...calendar,
     regionalDays: regional.regionalDays,
     holidays: regional.holidays,
     workday: regional.workday,
     regionalMarker: regional.marker,
   });
+}
+
+function selectCalendarChoices(
+  date: LocalDate,
+  locale: string,
+  choices: readonly CalendarSelection[],
+  getExtension: (id: CalendarExtensionId) => CalendarExtensionDay | null,
+): Pick<CalendarDecorations, "calendarExtensions" | "calendarEvents"> {
+  // Resolve coincident observance names together before inserting them in slot order.
+  const observances = selectObservanceEvents(date, locale, choices.filter(isObservanceGroup));
+  const extensions: CalendarExtensionDay[] = [];
+  const eventGroups: (readonly CalendarExtensionEvent[])[] = [];
+  for (const choice of choices) {
+    if (isObservanceGroup(choice)) {
+      const event = observances.find(({ sources }) => sources[0]?.id === choice);
+      if (event !== undefined) eventGroups.push([event]);
+    } else {
+      const extension = getExtension(choice);
+      if (extension === null) continue;
+      extensions.push(extension);
+      eventGroups.push(extension.events);
+    }
+  }
+  return {
+    calendarExtensions: Object.freeze(extensions),
+    calendarEvents: mergeCalendarExtensionEvents(eventGroups),
+  };
 }
 
 function touchEntry<T>(entries: Map<string, T>, key: string): T | undefined {

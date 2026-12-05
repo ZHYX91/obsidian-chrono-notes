@@ -226,6 +226,9 @@ function PreviewContent({ cell, t }: Readonly<{
         total: cell.statistics.taskTotal,
       }, t);
 
+  if (cell.noteState === "path-conflict") {
+    return <p>{t("calendar.noteState.pathConflict", { path: cell.errorMessage ?? "" })}</p>;
+  }
   if (cell.noteState === "error") {
     return (
       <div className="chrono-notes-calendar-preview-error">

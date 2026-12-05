@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseNote } from "../../src/core/note/parsed-note";
+import { createIndexedNote } from "../../src/features/notes/indexed-note";
 import { NoteIndexProjections } from "../../src/features/notes/note-index-projections";
 
 describe("NoteIndexProjections", () => {
@@ -123,6 +124,36 @@ describe("NoteIndexProjections", () => {
     expect(projections.intervals).not.toBe(firstInterval);
     expect(projections.intervals.revision).toBe(firstInterval.revision + 1);
     expect(projections.taskDates).toBe(taskAfter);
+  });
+
+  it("reports explicitly marked invalid dates and removes the issue after correction", () => {
+    const projections = new NoteIndexProjections();
+    const path = "Elsewhere/sprint.md";
+    const unrelated = "Projects/unmarked.md";
+    const invalid = "---\nchrono-notes: interval\nstart: 2026-02-30\nend: 2026-03-04\n---";
+    const missingEnd = "---\nchrono-notes: interval\nstart: 2026-03-01\n---";
+    const corrected = "---\nchrono-notes: interval\nstart: 2026-03-01\nend: 2026-03-04\n---";
+
+    projections.replaceBatch([
+      [path, createIndexedNote(parseNote(path, invalid))],
+      [unrelated, createIndexedNote(parseNote(unrelated, "---\nstart: 2026-02-30\n---"))],
+    ]);
+    const invalidSnapshot = projections.intervals;
+    expect(invalidSnapshot.items).toEqual([]);
+    expect(invalidSnapshot.issues).toEqual([{
+      path, title: "sprint", issue: { reason: "invalid-value", field: "start" },
+    }]);
+
+    projections.replace(path, createIndexedNote(parseNote(path, missingEnd)));
+    expect(projections.intervals.items).toBe(invalidSnapshot.items);
+    expect(projections.intervals.issues?.[0]?.issue).toEqual({
+      reason: "missing-boundary", field: "end",
+    });
+
+    projections.replace(path, createIndexedNote(parseNote(path, corrected)));
+    expect(projections.intervals.issues).toBeUndefined();
+    expect(projections.intervals.items).toMatchObject([{ path, dayCount: 4 }]);
+    expect(invalidSnapshot.issues?.[0]?.issue.field).toBe("start");
   });
 
   it("removes old contributions without mutating older snapshots", () => {

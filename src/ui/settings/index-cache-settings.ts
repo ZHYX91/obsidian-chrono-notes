@@ -90,7 +90,6 @@ export function configureNoteIndexCacheSetting(
       buttonDisabled = context.host.isSettingsReadOnly()
         || rebuilding
         || status === null
-        || !status.active
         || !status.cacheConfigured;
       button
         .setButtonText(rebuilding

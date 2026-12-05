@@ -17,6 +17,7 @@ export function getFirstUseGuideMessages(
     intro: t("firstUse.intro"),
     hints: Object.freeze([
       t("firstUse.selectionHint"),
+      t("dailySetup.guideHint"),
       t("firstUse.openHint", { modifier }),
       t("firstUse.contextMenuHint"),
       t("firstUse.markerHint"),

@@ -49,7 +49,9 @@ declare global {
     chronoCalendarOpenTargets: string[];
     mountChronoTaskLayout: (width: number, locale: PluginLocale) => Promise<void>;
     chronoTaskActions: string[];
-    mountChronoIntervalList: (locale: PluginLocale, count?: number) => Promise<void>;
+    mountChronoIntervalList: (locale: PluginLocale, count?: number, withIssue?: boolean) => Promise<void>;
+    mountChronoIndexingIntervalList: (hasRange: boolean) => void;
+    finishChronoIntervalIndex: () => Promise<boolean>;
     mountChronoMiniCalendar: (locale: PluginLocale, mobile: boolean) => void;
     chronoOpenedPath: string;
   }
@@ -120,7 +122,7 @@ window.mountChronoMiniCalendar = (locale, mobile) => {
   }).open();
 };
 
-window.mountChronoIntervalList = async (locale, count = 13) => {
+window.mountChronoIntervalList = async (locale, count = 13, withIssue = false) => {
   const fixture = sourceFixture(0);
   const folder = "Projects/MonthlyReviewsOfAllOngoingProjectsAndLongTermActivities";
   for (let index = 0; index < count; index++) {
@@ -128,8 +130,41 @@ window.mountChronoIntervalList = async (locale, count = 13) => {
     const path = index === 0 ? "Projects/Explicit range.md" : `${folder}/Plan-${index + 10}.md`;
     fixture.add(path, `---\nstart: 2026-11-${day}\nend: 2026-12-01\n---\n- [x] One\n- [ ] Two`);
   }
+  if (withIssue) {
+    fixture.add("Unsorted/Marked range.md", "---\nchrono-notes: interval\nstart: 2026-11-10\n---");
+    fixture.add("Projects/Unmarked range.md", "---\nstart: 2026-11-10\n---");
+  }
   const noteIndex = new NoteIndex(fixture.source);
   await noteIndex.start();
+  openIntervalListFixture(noteIndex, locale);
+};
+
+window.mountChronoIndexingIntervalList = (hasRange) => {
+  const fixture = sourceFixture(0);
+  fixture.add("Projects/Delayed note.md", hasRange
+    ? "---\nstart: 2026-11-10\nend: 2026-11-11\n---"
+    : "# Ordinary note");
+  let finishRead!: () => void;
+  const pendingRead = new Promise<void>((resolve) => { finishRead = resolve; });
+  const noteIndex = new NoteIndex({
+    ...fixture.source,
+    read: async (path) => {
+      await pendingRead;
+      return fixture.source.read(path);
+    },
+  });
+
+  const completion = noteIndex.start();
+  openIntervalListFixture(noteIndex, "en");
+  window.finishChronoIntervalIndex = async () => {
+    const oldProjection = noteIndex.getSnapshot().intervals;
+    finishRead();
+    await completion;
+    return noteIndex.getSnapshot().intervals === oldProjection;
+  };
+};
+
+function openIntervalListFixture(noteIndex: NoteIndex, locale: PluginLocale): void {
   const settings = createDefaultSettings();
   settings.rangeNotes.folder = "Projects";
   settings.rangeNotes.scanScope = "entire-vault";
@@ -141,7 +176,7 @@ window.mountChronoIntervalList = async (locale, count = 13) => {
   }, createTranslator(locale, "en-US"));
   document.body.appendChild(modal.modalEl);
   modal.onOpen();
-};
+}
 
 window.runChronoBrowserBenchmark = async (count) => {
   const container = rootContainer(840);
@@ -249,6 +284,7 @@ window.mountChronoCalendar = async (locale, width, options = {}) => {
     getSettings={() => settings} getTranslator={() => createTranslator(locale, "en-US")}
     bindPickerEscape={() => () => undefined}
     onOpenPeriodic={async (_date, noteType, target) => { window.chronoCalendarOpenTargets.push(`${noteType}:${target}`); }}
+    onSetupDaily={() => undefined}
     onSetYearHeatmap={noAction} onSetStatisticDimension={noAction}
     onOpenPath={noAction} onCreateRange={() => undefined} onToggleTask={noAction}
     onRescheduleTask={noAction} onOpenTaskSource={noAction} onOpenDateContextMenu={() => undefined}
@@ -305,9 +341,10 @@ window.mountMovableChronoView = async () => {
   const settings = createDefaultSettings();
   const view: ChronoNotesView = new ChronoNotesView({} as WorkspaceLeaf, {
     noteIndex, icsEventIndex: new IcsEventIndex({ read: async () => "" }),
+    requestNoteIndex: () => undefined, getActivePeriodicNote: () => null,
     getSettings: () => settings, getTranslator: () => createTranslator("en", "en-US"),
     bindPickerEscape: (anchor, dismiss) => bindObsidianPickerEscape(view.app, anchor, dismiss),
-    openPeriodic: noAction, setYearHeatmap: noAction, setStatisticDimension: noAction,
+    openPeriodic: noAction, setupDaily: () => undefined, setYearHeatmap: noAction, setStatisticDimension: noAction,
     openPath: noAction, createRange: () => undefined, toggleTask: noAction, rescheduleTask: noAction,
     openTaskSource: noAction, openDateContextMenu: () => undefined,
   });

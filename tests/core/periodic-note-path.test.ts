@@ -112,14 +112,14 @@ describe("periodic note paths", () => {
     expect(Object.isFrozen(match)).toBe(true);
   });
 
-  it("preserves explicit priority when multiple complete rules match", () => {
+  it("declines an ambiguous file regardless of rule order", () => {
     const options = { locale: "en-US", weekStartDay: "monday" as const };
     const daily = { noteType: "daily", pattern: "[Notes]/YYYY-MM-DD" } as const;
     const monthly = { noteType: "monthly", pattern: "[Notes]/YYYY-MM-DD" } as const;
-    expect(findPeriodicNotePathMatch("Notes/2026-05-01.md", [daily, monthly], options)
-      ?.noteType).toBe("daily");
-    expect(findPeriodicNotePathMatch("Notes/2026-05-01.md", [monthly, daily], options)
-      ?.noteType).toBe("monthly");
+    expect(findPeriodicNotePathMatch("Notes/2026-05-01.md", [daily, monthly], options)).toBeNull();
+    expect(findPeriodicNotePathMatch("Notes/2026-05-01.md", [monthly, daily], options)).toBeNull();
+    expect(findPeriodicNotePathMatch("Notes/2026-05-02.md", [monthly, daily], options))
+      .toMatchObject({ noteType: "daily", date: { year: 2026, month: 5, day: 2 } });
   });
 
   it.each<PeriodicNotePathRule>([

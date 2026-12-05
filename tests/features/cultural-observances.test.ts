@@ -27,8 +27,8 @@ describe("cultural and religious observances", () => {
     const cache = new CalendarDecorationCache();
     const date = { year: 2025, month: 4, day: 20 };
     expect(cache.get(date, "en", [], []).calendarEvents).toEqual([]);
-    const withBoth = cache.get(date, "en", [], [], ["western", "orthodox"]);
-    expect(withBoth).toEqual(selectCalendarDecorations(date, "en", [], [], ["western", "orthodox"]));
+    const withBoth = cache.get(date, "en", ["western", "orthodox"], []);
+    expect(withBoth).toEqual(selectCalendarDecorations(date, "en", ["western", "orthodox"], []));
     expect(withBoth.calendarExtensions).toEqual([]);
     expect(withBoth.holidays).toEqual([]);
     expect(withBoth.regionalMarker).toBeNull();
@@ -44,14 +44,31 @@ describe("cultural and religious observances", () => {
       const date = { year: 2025, month: 4, day: 20 };
       const cache = new CalendarDecorationCache();
       for (const groups of [["western", "orthodox"], ["orthodox", "western"]] as const) {
-        const days = cache.get(date, locale, [], [], groups);
+        const days = cache.get(date, locale, groups, []);
         expect(days.calendarEvents).toMatchObject([{
           id: "observance:easter", text: name, sources: groups.map(id => ({ id })),
         }]);
-        expect(selectCalendarDecorations(date, locale, [], [], groups).calendarEvents).toEqual(days.calendarEvents);
+        expect(selectCalendarDecorations(date, locale, groups, []).calendarEvents).toEqual(days.calendarEvents);
       }
     },
   );
+
+  it("places observance events and calendar events in mixed slot order", () => {
+    const date = { year: 2026, month: 4, day: 5 };
+    const cache = new CalendarDecorationCache();
+    const first = ["western", "chinese-lunar", "julian"] as const;
+    const second = ["julian", "chinese-lunar", "western"] as const;
+    const earlier = cache.get(date, "en", first, []);
+    const later = cache.get(date, "en", second, []);
+    expect(earlier.calendarExtensions.map(({ id }) => id)).toEqual(["chinese-lunar", "julian"]);
+    expect(later.calendarExtensions.map(({ id }) => id)).toEqual(["julian", "chinese-lunar"]);
+    expect(earlier.calendarEvents[0]?.id).toBe("observance:easter");
+    expect(later.calendarEvents.at(-1)?.id).toBe("observance:easter");
+    expect(later.calendarEvents.slice(0, -1)).toEqual(earlier.calendarEvents.slice(1));
+    expect(later.calendarEvents.length).toBeGreaterThan(1);
+    expect(earlier).toEqual(selectCalendarDecorations(date, "en", first, []));
+    expect(later).toEqual(selectCalendarDecorations(date, "en", second, []));
+  });
 
   it("keeps the Julian Paschal table distinct and shifts fixed feasts after 2100", () => {
     expect(getObservance({year: 2026, month: 4, day: 5}, "western")).toBe("easter");

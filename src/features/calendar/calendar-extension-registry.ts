@@ -4,6 +4,7 @@ import {
   type CalendarExtensionEvent,
   type CalendarExtensionEventSource,
   type CalendarExtensionId,
+  type CalendarSelection,
   type CalendarExtensionProvider,
   type CalendarExtensionResult,
 } from "../../core/calendar/calendar-extension";
@@ -208,8 +209,7 @@ export function selectCalendarExtensionDay(
 }
 
 export function mergeCalendarExtensionEvents(
-  extensions: readonly CalendarExtensionDay[],
-  extraEvents: readonly CalendarExtensionEvent[] = [],
+  groups: readonly (readonly CalendarExtensionEvent[])[],
 ): readonly CalendarExtensionEvent[] {
   const merged = new Map<string, {
     kind: CalendarExtensionEvent["kind"];
@@ -217,8 +217,6 @@ export function mergeCalendarExtensionEvents(
     sources: CalendarExtensionEventSource[];
   }>();
 
-  const groups = extensions.map(extension => extension.events);
-  if (extraEvents.length > 0) groups.push(extraEvents);
   for (const group of groups) {
     for (const event of group) {
       const existing = merged.get(event.id);
@@ -259,16 +257,17 @@ export function usesLunarCalendarContext(id: CalendarExtensionId): boolean {
 }
 
 export function updateCalendarExtensionSlot(
-  selected: readonly CalendarExtensionId[],
-  slot: 0 | 1,
-  nextId: CalendarExtensionId | null,
-): readonly CalendarExtensionId[] {
-  const slots: [CalendarExtensionId | null, CalendarExtensionId | null] = [
+  selected: readonly CalendarSelection[],
+  slot: 0 | 1 | 2,
+  nextId: CalendarSelection | null,
+): readonly CalendarSelection[] {
+  const slots = [
     selected[0] ?? null,
     selected[1] ?? null,
+    selected[2] ?? null,
   ];
   slots[slot] = nextId;
   return Object.freeze(slots.filter(
-    (id, index): id is CalendarExtensionId => id !== null && slots.indexOf(id) === index,
+    (id, index): id is CalendarSelection => id !== null && slots.indexOf(id) === index,
   ));
 }

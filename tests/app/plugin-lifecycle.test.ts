@@ -399,6 +399,10 @@ vi.mock("../../src/ui/modals/confirm-periodic-note-modal", () => ({
   ConfirmPeriodicNoteModal: mocks.MockModal,
 }));
 
+vi.mock("../../src/ui/modals/setup-daily-note-modal", () => ({
+  SetupDailyNoteModal: mocks.MockModal,
+}));
+
 vi.mock("../../src/ui/modals/confirm-interval-note-modal", () => ({
   ConfirmIntervalNoteModal: mocks.MockModal,
 }));
@@ -703,6 +707,8 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     mocks.state.layoutReadyCallbacks[0]?.();
     mocks.state.workspaceCallbacks.get("active-leaf-change")?.[0]?.();
     expect(navbar.update).toHaveBeenCalledTimes(2);
+    expect(mocks.state.noteListPaths).not.toHaveBeenCalled();
+    plugin.openIntervalNoteList();
 
     plugin.unload();
 
@@ -903,7 +909,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     const japanese = createPlugin();
     await japanese.onload();
     expect(mocks.state.saveData).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-      calendarExtensions: ["japanese-lunisolar"], holidayRegions: ["jp"], observances: [],
+      calendarExtensions: ["japanese-lunisolar"], holidayRegions: ["jp"],
     }));
     expect(dayInVault(japanese)).toMatchObject({
       calendarExtensions: [{ id: "japanese-lunisolar", dateText: "12" }],
@@ -1042,7 +1048,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     plugin.unload();
   });
 
-  it("defers indexing until layout-ready and reports a startup failure without blocking UI", async () => {
+  it("starts indexing only on demand and reports a startup failure without blocking UI", async () => {
     const plugin = createPlugin();
     mocks.state.noteListPaths.mockImplementation(() => {
       throw new Error("list failed");
@@ -1055,6 +1061,12 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     expect(mocks.state.commands).not.toHaveLength(0);
 
     mocks.state.layoutReadyCallbacks[0]?.();
+    await Promise.resolve();
+    expect(mocks.state.noteListPaths).not.toHaveBeenCalled();
+    expect(plugin.getNoteIndexStatus()?.active).toBe(false);
+
+    plugin.openIntervalNoteList();
+    plugin.openIntervalNoteList();
     await vi.waitFor(() => expect(mocks.state.noteListPaths).toHaveBeenCalledOnce());
     expect(mocks.state.noteSourceUnsubscribes[0]).toHaveBeenCalledOnce();
     await vi.waitFor(() => expect(error).toHaveBeenCalledWith(
@@ -1076,7 +1088,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     await plugin.onload();
     const index = plugin.noteIndex!;
     const start = vi.spyOn(index, "start");
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     await vi.waitFor(() => expect(mocks.state.noteRead).toHaveBeenCalledOnce());
     const firstStart = start.mock.results[0]!.value;
     try {
@@ -1103,7 +1115,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     mocks.state.noteRead.mockResolvedValue("# Ready");
     const plugin = createPlugin();
     await plugin.onload();
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     const index = plugin.noteIndex;
     if (index === null) throw new Error("Expected a NoteIndex.");
     await vi.waitFor(() => expect(index.getSnapshot().readiness).toBe("ready"));
@@ -1181,13 +1193,28 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
         periodicNotes: plugin.settings.periodicNotes,
       }),
     );
+    expect(mocks.state.noteListPaths).not.toHaveBeenCalled();
+    plugin.unload();
+  });
+
+  it("allows an explicit cache rebuild before any feature starts the index", async () => {
+    const plugin = createPlugin();
+    await plugin.onload();
+    expect(plugin.getNoteIndexStatus()?.active).toBe(false);
+
+    await plugin.rebuildNoteIndexCache();
+
+    expect(mocks.state.noteListPaths).toHaveBeenCalledOnce();
+    expect(plugin.getNoteIndexStatus()).toMatchObject({
+      active: true, readiness: "ready", rebuildingCache: false,
+    });
     plugin.unload();
   });
 
   it("restores the source subscription when clearing the cache fails", async () => {
     const plugin = createPlugin();
     await plugin.onload();
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     const index = plugin.noteIndex;
     if (index === null) throw new Error("Expected a NoteIndex.");
     await vi.waitFor(() => expect(index.getSnapshot().readiness).toBe("ready"));
@@ -1210,7 +1237,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
   it("normalizes a non-Error cache failure while restoring the index", async () => {
     const plugin = createPlugin();
     await plugin.onload();
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     const index = plugin.noteIndex;
     if (index === null) throw new Error("Expected a NoteIndex.");
     await vi.waitFor(() => expect(index.getSnapshot().readiness).toBe("ready"));
@@ -1229,7 +1256,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
   it("retries one failed rebuild start and restores the source subscription", async () => {
     const plugin = createPlugin();
     await plugin.onload();
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     const index = plugin.noteIndex;
     if (index === null) throw new Error("Expected a NoteIndex.");
     await vi.waitFor(() => expect(index.getSnapshot().readiness).toBe("ready"));
@@ -1256,7 +1283,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
   it("keeps the rebuilt index active while surfacing an immediate cache-save failure", async () => {
     const plugin = createPlugin();
     await plugin.onload();
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     const index = plugin.noteIndex;
     if (index === null) throw new Error("Expected a NoteIndex.");
     await vi.waitFor(() => expect(index.getSnapshot().readiness).toBe("ready"));
@@ -1273,7 +1300,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
   it("does not restart a cache rebuild after plugin unload", async () => {
     const plugin = createPlugin();
     await plugin.onload();
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     const index = plugin.noteIndex;
     if (index === null) throw new Error("Expected a NoteIndex.");
     await vi.waitFor(() => expect(index.getSnapshot().readiness).toBe("ready"));
@@ -1310,10 +1337,11 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     const view = registration.creator({}) as InstanceType<
       typeof mocks.MockChronoNotesView
     >;
-    expect(view.syncToPeriodicNote).toHaveBeenCalledWith(
-      { year: 2026, month: 7, day: 22 },
-      "daily",
-    );
+    expect((view.host as { getActivePeriodicNote(): unknown }).getActivePeriodicNote()).toMatchObject({
+      date: { year: 2026, month: 7, day: 22 },
+      noteType: "daily",
+    });
+    expect(view.syncToPeriodicNote).not.toHaveBeenCalled();
     mocks.state.workspaceLeaves.push({ view });
 
     mocks.state.workspaceCallbacks.get("file-open")?.[0]?.({
@@ -1336,7 +1364,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     mocks.state.workspaceCallbacks.get("file-open")?.[0]?.({
       path: "Other/note.md",
     });
-    expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(3);
+    expect(view.syncToPeriodicNote).toHaveBeenCalledTimes(2);
     plugin.unload();
   });
 
@@ -1356,10 +1384,11 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
     const view = registration.creator({}) as InstanceType<typeof mocks.MockChronoNotesView>;
     const calendarLeaf = { view, getViewState: () => ({ type: registration.type }) };
     mocks.state.workspaceLeaves.push(calendarLeaf);
-    expect(view.syncToPeriodicNote).toHaveBeenCalledExactlyOnceWith(
-      { year: 0, month: 1, day: 1 }, "decadal",
-    );
-    view.syncToPeriodicNote.mockClear();
+    expect((view.host as { getActivePeriodicNote(): unknown }).getActivePeriodicNote()).toMatchObject({
+      date: { year: 0, month: 1, day: 1 },
+      noteType: "decadal",
+    });
+    expect(view.syncToPeriodicNote).not.toHaveBeenCalled();
 
     const command = mocks.state.commands.find(({ id }) => id === "jump-to-date") as {
       id: string; name: string; callback(): void;
@@ -1450,7 +1479,7 @@ describe("ChronoNotesPlugin lifecycle composition", () => {
 
     await plugin.onload();
     expect(mocks.state.noteRead).not.toHaveBeenCalled();
-    mocks.state.layoutReadyCallbacks[0]?.();
+    plugin.openIntervalNoteList();
     await vi.waitFor(() => expect(mocks.state.noteRead).toHaveBeenCalledWith("slow.md"));
     plugin.unload();
     read.resolve("# Late note");

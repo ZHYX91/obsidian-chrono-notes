@@ -51,8 +51,8 @@ vi.mock("obsidian", () => ({
     }
 
     addDropdown(configure: (dropdown: unknown) => void): this {
-      const dropdown = createChainableControl();
       const select = document.createElement("select");
+      const dropdown = createChainableControl({ selectEl: select });
       this.controlEl.append(select);
       dropdown.addOption = (value: string, label: string) => {
         const option = document.createElement("option");
@@ -119,7 +119,10 @@ import { type App, Setting } from "obsidian";
 
 import { createTranslator } from "../../src/shared/i18n";
 import { createDefaultSettings } from "../../src/shared/settings";
-import { configurePropertyFormatSetting } from "../../src/ui/settings/general-settings-section";
+import {
+  configurePropertyFormatSetting,
+  renderGeneralSettingsSection,
+} from "../../src/ui/settings/general-settings-section";
 import { renderPeriodicSettingsSection } from "../../src/ui/settings/periodic-settings-section";
 import { renderTemplateSyntaxGuide } from "../../src/ui/settings/template-guide";
 import { renderRangeSettingsSection } from "../../src/ui/settings/range-settings-section";
@@ -251,27 +254,31 @@ describe("imperative settings cleanup", () => {
     )).toBe(true);
   });
 
-  it("saves the missing-link switch beside creation confirmation independently of date properties", () => {
+  it("groups the two opt-in click actions and saves each independently", () => {
     const context = createContext();
-    const saved: boolean[] = [];
+    const saved: [boolean, boolean][] = [];
     vi.mocked(context.persistSettings).mockImplementation(async () => {
-      saved.push(context.host.settings.createMissingPeriodicNotesFromLinks);
+      saved.push([
+        context.host.settings.interceptPropertyDateClicks,
+        context.host.settings.createMissingPeriodicNotesFromLinks,
+      ]);
     });
     const root = document.body.appendChild(document.createElement("div"));
-    const cleanup = renderPeriodicSettingsSection(root, context);
+    const cleanup = renderGeneralSettingsSection(root, context);
     try {
-      const labels = Array.from(root.querySelectorAll(".setting-item-name"));
-      const label = labels.find((item) => item.textContent === "Create missing periodic notes from links")!;
-      const row = label.parentElement!;
-      expect(row.previousElementSibling?.querySelector(".setting-item-name")?.textContent)
-        .toBe("Confirm periodic-note creation");
-      const checkbox = row.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-      expect(checkbox.checked).toBe(true);
-      checkbox.click();
-      expect(context.host.settings.interceptPropertyDateClicks).toBe(true);
-      checkbox.click();
-      expect(saved).toEqual([false, true]);
-      expect(context.host.settings.interceptPropertyDateClicks).toBe(true);
+      const section = root.querySelector('[aria-labelledby="chrono-notes-obsidian-click-actions"]')!;
+      expect(section.querySelector("h3")?.textContent).toBe("Obsidian click actions");
+      const labels = Array.from(section.querySelectorAll(".setting-item-name"));
+      expect(labels.map(label => label.textContent)).toEqual([
+        "Open daily note from the date property icon",
+        "Create missing periodic notes from date links",
+      ]);
+      const toggles = Array.from(section.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+      expect(toggles.map(toggle => toggle.checked)).toEqual([false, false]);
+      toggles[0]!.click();
+      toggles[1]!.click();
+      toggles[0]!.click();
+      expect(saved).toEqual([[true, false], [true, true], [false, true]]);
     } finally {
       cleanup();
       root.remove();
@@ -443,6 +450,7 @@ function createChainableControl(extra: object = {}): Record<string, unknown> {
     "onChange",
     "onClick",
     "setButtonText",
+    "setDisabled",
     "setPlaceholder",
     "setValue",
   ]) {
@@ -456,6 +464,12 @@ function createContext(): SettingsSectionContext {
   const host = {
     settings,
     openIntervalNoteList: vi.fn(),
+    getNoteIndexStatus: vi.fn(() => null),
+    getNoteIndexDiagnostics: vi.fn(() => null),
+    getNoteIndexCacheStatus: vi.fn(async () => null),
+    isSettingsReadOnly: vi.fn(() => false),
+    subscribeNoteIndex: vi.fn(() => vi.fn()),
+    subscribeNoteIndexDiagnostics: vi.fn(() => vi.fn()),
   } as unknown as SettingsHost;
 
   return {
@@ -463,6 +477,7 @@ function createContext(): SettingsSectionContext {
     host,
     translator: createTranslator("en", "en"),
     vaultPathSuggestionCatalog: {} as SettingsSectionContext["vaultPathSuggestionCatalog"],
+    calendarSelectionReviewDraft: { choices: null },
     persistSettings: vi.fn(async () => undefined),
     scheduleSettingsSave: vi.fn(),
     flushSettingsSave: vi.fn(),
