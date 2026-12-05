@@ -4,6 +4,8 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 
 ## Unreleased
 
+- Preserve the text displayed in Reading view when toggling or rescheduling a calendar task. Bind the same note to an editor before writing, and stop if the note, pane, or operation changes during that transition.
+
 ## 0.11.0
 
 ### Upgrading

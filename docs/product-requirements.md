@@ -73,6 +73,8 @@ On first installation, the original language tag can select an available daily c
 
 ## 5. Documents, tasks, and statistics
 
+When a task note is open in Reading view, a calendar checkbox or due-date edit first switches that same pane to the source editor and verifies that its text equals the displayed note. Cancellation, a closed or replaced pane, multiple panes, or a concurrent text change stops the write. Editing a task never publishes the hidden Reading-view editor buffer.
+
 - Month displays persistent details for the selected day below the grid, including note status, task progress, configured calendar expressions, calendar events, regional holidays and all ICS events. Touch and keyboard users can read these details with hover previews disabled.
 - Week shows dated tasks in pages of at most 100 occurrences. While the index starts, it shows progress beside any available tasks. The final task count or empty state appears when indexing is ready. Changing weeks starts on the first page. Each task displays pending or failure feedback beside its controls; an applied edit whose save request cannot be confirmed is a warning. The UI waits for indexed state and never automatically repeats an uncertain edit.
 

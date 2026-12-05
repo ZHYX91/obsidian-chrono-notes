@@ -23,7 +23,7 @@ function fixture(initial: string) {
     }),
   };
   const requestSave = vi.fn();
-  const leaf = { view: { file, editor, requestSave } };
+  const leaf = { view: { file, editor, requestSave, getMode: () => "source" } };
   const workspace = { getLeavesOfType: vi.fn(() => [leaf]) };
   return {
     port: new ObsidianTaskFilePort(vault as never, workspace as never),

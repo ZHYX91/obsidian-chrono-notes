@@ -93,7 +93,8 @@ export class ObsidianTaskFilePort implements TaskFilePort {
     this.signal?.throwIfAborted();
     const file = this.vault.getAbstractFileByPath(path);
     if (!isMarkdownFile(file)) throw new Error(`Markdown note not found: ${path}`);
-    const openEditor = findOpenTaskEditor(this.workspace, path);
+    const target = findOpenTaskEditor(this.vault, this.workspace, file, path, this.signal);
+    const openEditor = target instanceof Promise ? await target : target;
     if (openEditor !== null) {
       const current = openEditor.editor.getValue();
       const next = update(current);
@@ -189,6 +190,8 @@ interface OpenTaskPane {
   readonly view: unknown;
   readonly editor: Editor | null | undefined;
   readonly requestSave: unknown;
+  readonly mode: unknown;
+  readonly getViewData: (() => string) | undefined;
 }
 
 interface OpenTaskEditor extends OpenTaskPane {
@@ -196,21 +199,62 @@ interface OpenTaskEditor extends OpenTaskPane {
   readonly requestSave: () => void;
 }
 
-function findOpenTaskEditor(workspace: Workspace, path: string): OpenTaskEditor | null {
+function findOpenTaskEditor(
+  vault: Vault,
+  workspace: Workspace,
+  file: TFile,
+  path: string,
+  signal?: AbortSignal,
+): OpenTaskEditor | null | Promise<OpenTaskEditor> {
   const matches = getOpenTaskPanes(workspace, path);
   if (matches.length > 1) {
     throw new Error(`Cannot update task while Markdown note is open in multiple editors: ${path}`);
   }
   const match = matches[0];
   if (match === undefined) return null;
+  if (match.mode === "preview") {
+    return bindReadingTaskEditor(vault, workspace, file, path, match, signal);
+  }
   if (!isWritableTaskEditor(match)) {
     throw new Error(`Cannot update task while the open Markdown editor is unavailable: ${path}`);
   }
   return match;
 }
 
+async function bindReadingTaskEditor(
+  vault: Vault,
+  workspace: Workspace,
+  file: TFile,
+  path: string,
+  reading: OpenTaskPane,
+  signal?: AbortSignal,
+): Promise<OpenTaskEditor> {
+  assertTaskFileIdentity(vault, file, path);
+  if (reading.file !== file || reading.getViewData === undefined) {
+    throw new Error(`Cannot read the current Markdown reading view: ${path}`);
+  }
+  signal?.throwIfAborted();
+  const displayed = reading.getViewData();
+  const state = reading.leaf.getViewState();
+  // Reading view owns its displayed text separately from its hidden editor.
+  // Bind the same pane to that text before submitting an undoable edit.
+  await reading.leaf.setViewState({ ...state, state: { ...state.state, file: path, mode: "source" } });
+  signal?.throwIfAborted();
+  assertTaskFileIdentity(vault, file, path);
+  const current = getOpenTaskPanes(workspace, path);
+  const editor = current[0];
+  if (current.length !== 1 || editor === undefined || editor.leaf !== reading.leaf ||
+    editor.file !== file || !isWritableTaskEditor(editor)) {
+    throw new Error(`Markdown reading view changed before task update: ${path}`);
+  }
+  if (editor.editor.getValue() !== displayed) {
+    throw new Error(`Markdown note changed while opening its task editor: ${path}`);
+  }
+  return editor;
+}
+
 function isWritableTaskEditor(pane: OpenTaskPane): pane is OpenTaskEditor {
-  return pane.editor != null && typeof pane.editor.getValue === "function" &&
+  return pane.mode === "source" && pane.editor != null && typeof pane.editor.getValue === "function" &&
     typeof pane.editor.offsetToPos === "function" && typeof pane.editor.transaction === "function" &&
     typeof pane.requestSave === "function";
 }
@@ -236,9 +280,12 @@ function getOpenTaskPanes(workspace: Workspace, path: string): OpenTaskPane[] {
       file?: { path?: unknown } | null;
       editor?: Editor | null;
       requestSave?: unknown;
+      getMode?: () => string;
+      getViewData?: () => string;
     };
     if (view.file?.path === path) {
-      matches.push({ leaf, file: view.file, view, editor: view.editor, requestSave: view.requestSave });
+      matches.push({ leaf, file: view.file, view, editor: view.editor, requestSave: view.requestSave,
+        mode: view.getMode?.(), getViewData: view.getViewData?.bind(view) });
     }
   }
   return matches;
