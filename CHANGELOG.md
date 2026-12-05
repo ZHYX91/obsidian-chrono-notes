@@ -18,6 +18,7 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 - Set up, open or create a daily note from the selected date in Month view. The setup previews the file path before saving.
 - Detect shared periodic-note paths so that the calendar and creation commands report an ambiguous file instead of assigning it to a period.
 - Choose whether each calendar pane follows the active note. Pinned panes keep their browse position.
+- Show a single formatted date in Android Properties and retain the native date editor and daily-note icon.
 - Arrange range notes by the dates written in the note. The range list's Needs attention filter explains invalid dates in explicitly marked notes.
 - Show one-off events from local ICS files and skip recurring series along with their changed occurrences.
 - Start the shared Markdown index when a view or command needs note contents.

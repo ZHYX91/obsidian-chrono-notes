@@ -43,6 +43,12 @@
     opacity: 0 !important;
   }
 
+  /* Mobile date controls can paint outside the desktop edit pseudo-element. */
+  body.is-mobile .metadata-properties .chrono-notes-property-date-display-active
+    > input.chrono-notes-property-date-native-input:not(:focus):not(:active) {
+    opacity: 0;
+  }
+
   .metadata-properties .chrono-notes-property-date-display-active
     > input.chrono-notes-property-date-native-input:is(:focus, :active)
     ~ .chrono-notes-property-date-display-value {
