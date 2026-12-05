@@ -229,28 +229,35 @@ async function bindReadingTaskEditor(
   reading: OpenTaskPane,
   signal?: AbortSignal,
 ): Promise<OpenTaskEditor> {
-  assertTaskFileIdentity(vault, file, path);
-  if (reading.file !== file || reading.getViewData === undefined) {
-    throw new Error(`Cannot read the current Markdown reading view: ${path}`);
+  try {
+    assertTaskFileIdentity(vault, file, path);
+    if (reading.file !== file || reading.getViewData === undefined) {
+      throw new Error(`Cannot read the current Markdown reading view: ${path}`);
+    }
+    signal?.throwIfAborted();
+    const displayed = reading.getViewData();
+    const state = reading.leaf.getViewState();
+    // Reading view owns its displayed text separately from its hidden editor.
+    // Bind the same pane to that text before submitting an undoable edit.
+    await reading.leaf.setViewState({ ...state, state: { ...state.state, file: path, mode: "source" } });
+    signal?.throwIfAborted();
+    assertTaskFileIdentity(vault, file, path);
+    const current = getOpenTaskPanes(workspace, path);
+    const editor = current[0];
+    if (current.length !== 1 || editor === undefined || editor.leaf !== reading.leaf ||
+      editor.file !== file || !isWritableTaskEditor(editor)) {
+      throw new Error(`Markdown reading view changed before task update: ${path}`);
+    }
+    if (editor.editor.getValue() !== displayed) {
+      throw new Error(`Markdown note changed while opening its task editor: ${path}`);
+    }
+    return editor;
+  } catch (cause) {
+    signal?.throwIfAborted();
+    // No task transaction has run. Reuse translated recovery feedback while
+    // retaining the host diagnostic; cancellation keeps its original meaning.
+    throw new TaskWriteError("not-applied", path, { cause });
   }
-  signal?.throwIfAborted();
-  const displayed = reading.getViewData();
-  const state = reading.leaf.getViewState();
-  // Reading view owns its displayed text separately from its hidden editor.
-  // Bind the same pane to that text before submitting an undoable edit.
-  await reading.leaf.setViewState({ ...state, state: { ...state.state, file: path, mode: "source" } });
-  signal?.throwIfAborted();
-  assertTaskFileIdentity(vault, file, path);
-  const current = getOpenTaskPanes(workspace, path);
-  const editor = current[0];
-  if (current.length !== 1 || editor === undefined || editor.leaf !== reading.leaf ||
-    editor.file !== file || !isWritableTaskEditor(editor)) {
-    throw new Error(`Markdown reading view changed before task update: ${path}`);
-  }
-  if (editor.editor.getValue() !== displayed) {
-    throw new Error(`Markdown note changed while opening its task editor: ${path}`);
-  }
-  return editor;
 }
 
 function isWritableTaskEditor(pane: OpenTaskPane): pane is OpenTaskEditor {

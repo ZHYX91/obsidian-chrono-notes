@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ObsidianTaskFilePort } from "../../src/adapters/obsidian/obsidian-note-file-ports";
 import { parseNote } from "../../src/core/note/parsed-note";
 import { TaskCommands } from "../../src/features/tasks/task-commands";
+import { TaskWriteError } from "../../src/features/tasks/task-write-feedback";
 
 const displayed = "- [ ] Review 📅 2026-12-06\n\nCurrent reading-view text 😀\n";
 const hidden = "- [ ] Review 📅 2026-12-06\n\nOld hidden editor text\n";
@@ -83,7 +84,13 @@ describe("calendar task commands with a Reading view", () => {
         if (change === "cancelled") value.controller.abort();
         if (change === "failed-switch") throw new Error("Host rejected the mode change");
       });
-      await expect(value.commands.toggle(value.task)).rejects.toThrow();
+      const result = value.commands.toggle(value.task);
+      if (change === "cancelled") {
+        await expect(result).rejects.toMatchObject({ name: "AbortError" });
+      } else {
+        await expect(result).rejects.toBeInstanceOf(TaskWriteError);
+        await expect(result).rejects.toMatchObject({ outputState: "not-applied", cause: expect.any(Error) });
+      }
       expect(value.editor.transaction).not.toHaveBeenCalled();
       expect(value.requestSave).not.toHaveBeenCalled();
       expect(value.vault.process).not.toHaveBeenCalled();
