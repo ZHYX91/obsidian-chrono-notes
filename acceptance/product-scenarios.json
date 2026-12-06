@@ -656,6 +656,26 @@
         "Exact saved settings from the published plugin still resolve the existing daily note.",
         "Both views show one legible 31/08/2026 outside focus, with no overlaid date digits. Native editing is available on focus. The separate open icon reaches the same existing day, and the source note bytes remain unchanged."
       ]
+    },
+    {
+      "id": "release-reading-task-writes",
+      "title": "Reading view task edits preserve source text and undo",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Open the seeded Audit task rescheduling.md as the only pane for that note. Keep it in Reading view. In Chrono Notes, open Week for November 2–8, 2026 and find Check the URL under November 5. Record the original task and surrounding text.",
+        "Toggle the checkbox in the calendar. Verify the same note switches to the editor, the checkbox is checked, and the embedded URL, header and tail are unchanged. Undo once in the source editor and verify the original task and surrounding text.",
+        "Return the same note to Reading view, then move the task from November 5 to November 6 using its calendar due-date control. Verify the URL still contains 2026-11-01 and only the deadline changes. Undo once in the source editor and compare the final saved file with the seeded fixture."
+      ],
+      "expected": [
+        "The task checkbox and due date each use the current note in the same pane. Each edit has a single undo that restores the original contents, including the date inside the URL and the unrelated text."
+      ]
     }
   ]
 }
