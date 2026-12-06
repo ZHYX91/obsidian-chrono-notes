@@ -4,8 +4,6 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 
 ## Unreleased
 
-- Preserve the text displayed in Reading view when toggling or rescheduling a calendar task. Bind the same note to an editor before writing, and stop if the note, pane, or operation changes during that transition.
-
 ## 0.11.0
 
 ### Upgrading
@@ -21,6 +19,7 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 - Detect shared periodic-note paths so that the calendar and creation commands report an ambiguous file instead of assigning it to a period.
 - Choose whether each calendar pane follows the active note. Pinned panes keep their browse position.
 - Show a single formatted date in Android Properties and retain the native date editor and daily-note icon.
+- Preserve the text displayed in Reading view when toggling or rescheduling a calendar task. Bind the same note to an editor before writing, and stop if the note, pane, or operation changes during that transition.
 - Arrange range notes by the dates written in the note. The range list's Needs attention filter explains invalid dates in explicitly marked notes.
 - Show one-off events from local ICS files and skip recurring series along with their changed occurrences.
 - Start the shared Markdown index when a view or command needs note contents.
