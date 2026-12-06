@@ -127,6 +127,7 @@ import { renderPeriodicSettingsSection } from "../../src/ui/settings/periodic-se
 import { renderTemplateSyntaxGuide } from "../../src/ui/settings/template-guide";
 import { renderRangeSettingsSection } from "../../src/ui/settings/range-settings-section";
 import { combineSettingsCleanups } from "../../src/ui/settings/settings-cleanup";
+import { SettingsSaveCoordinator } from "../../src/ui/settings/settings-save-coordinator";
 import type {
   SettingsHost,
   SettingsSectionContext,
@@ -234,6 +235,80 @@ describe("imperative settings cleanup", () => {
     expect(input.getAttribute("aria-invalid")).toBe("false");
     expect(feedback.textContent).toContain(preview);
     expect(guide.open).toBe(false);
+  });
+
+  it.each([
+    ["daily", "debounce"],
+    ["daily", "blur"],
+    ["range", "debounce"],
+    ["range", "blur"],
+  ] as const)("persists the latest %s template path after %s", async (kind, completion) => {
+    const context = createContext();
+    context.host.settings.periodicNotes.daily.enabled = true;
+    context.host.settings.periodicNotes.daily.templatePath = "Templates/Daily.md";
+    context.host.settings.rangeNotes.templatePath = "Templates/Range.md";
+    const saved: Array<{ daily: string; range: string }> = [];
+    const scheduled = new Map<number, () => void>();
+    let nextTimer = 0;
+    const coordinator = new SettingsSaveCoordinator(async () => {
+      saved.push({
+        daily: context.host.settings.periodicNotes.daily.templatePath,
+        range: context.host.settings.rangeNotes.templatePath,
+      });
+    }, {
+      delayMs: 300,
+      onError: (error) => { throw error; },
+      clock: {
+        setTimeout: (callback) => {
+          const handle = ++nextTimer;
+          scheduled.set(handle, callback);
+          return handle;
+        },
+        clearTimeout: (handle) => { scheduled.delete(handle); },
+      },
+    });
+    const persistedContext: SettingsSectionContext = {
+      ...context,
+      scheduleSettingsSave: () => coordinator.schedule(),
+      flushSettingsSaveOnBlur: (input) => {
+        input.addEventListener("blur", () => coordinator.flushInBackground());
+      },
+    };
+    const root = document.createElement("div");
+    const cleanup = kind === "daily"
+      ? renderPeriodicSettingsSection(root, persistedContext)
+      : renderRangeSettingsSection(root, persistedContext);
+    try {
+      const selector = kind === "daily"
+        ? '[aria-labelledby="chrono-notes-daily-settings-heading"] .chrono-notes-template-path-setting input'
+        : ".chrono-notes-template-path-setting input";
+      const input = root.querySelector<HTMLInputElement>(selector)!;
+      expect(input.value).toBe(kind === "daily" ? "Templates/Daily.md" : "Templates/Range.md");
+      expect(saved).toEqual([]);
+      for (const value of ["Templates/Draft.md", "Templates/Final.md"]) {
+        input.value = value;
+        input.dispatchEvent(new window.Event("input"));
+        expect(saved).toEqual([]);
+        expect(scheduled.size).toBe(1);
+      }
+      if (completion === "blur") {
+        input.dispatchEvent(new window.Event("blur"));
+      } else {
+        const [handle, callback] = [...scheduled.entries()][0]!;
+        scheduled.delete(handle);
+        callback();
+      }
+      await Promise.resolve();
+      expect(saved).toEqual([{
+        daily: kind === "daily" ? "Templates/Final.md" : "Templates/Daily.md",
+        range: kind === "range" ? "Templates/Final.md" : "Templates/Range.md",
+      }]);
+      expect(scheduled.size).toBe(0);
+      expect(coordinator.getStatus()).toEqual({ state: "idle" });
+    } finally {
+      cleanup();
+      coordinator.close();
+    }
   });
 
   it("closes every periodic folder and template suggestion exactly once", () => {
