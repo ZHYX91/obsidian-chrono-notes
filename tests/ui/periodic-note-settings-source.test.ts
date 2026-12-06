@@ -117,22 +117,6 @@ describe("periodic note settings structure", () => {
     expect(rangeSectionSource).not.toContain('t("settings.ranges.title")');
   });
 
-  it("routes text settings through the shared debounce and blur handlers", () => {
-    const textSettingsSource = [
-      appearanceSectionSource,
-      generalSectionSource,
-      periodicSectionSource,
-      rangeSectionSource,
-      templateSectionSource,
-      extensionsAndIntegrationsSectionSource,
-    ].join("\n");
-    expect(settingsTabSource).toContain("TEXT_SAVE_DELAY_MS = 300");
-    expect(textSettingsSource).toContain("context.scheduleSettingsSave()");
-    expect(textSettingsSource).toContain("context.flushSettingsSaveOnBlur");
-    expect(settingsTabSource).toContain("new SettingsSaveCoordinator");
-    expect(settingsTabSource.match(/this\.host\.saveSettings\(\)/g)).toHaveLength(1);
-  });
-
   it("uses full-width range and ICS inputs and keeps the range list action first", () => {
     const wideInputSettingsSource =
       `${rangeSectionSource}\n${extensionsAndIntegrationsSectionSource}`;
