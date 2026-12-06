@@ -4,6 +4,8 @@
 
 Chrono Notes bổ sung cho Obsidian một không gian lịch để quản lý ghi chú định kỳ, công việc, ngày lễ khu vực, sự kiện trên máy và ghi chú theo khoảng ngày.
 
+> **Hướng dẫn theo phiên bản.** Trang này mô tả **mã nguồn phiên bản 0.11.0**. Nếu đã cài **bản phát hành 0.10.2**, hãy dùng [hướng dẫn 0.10.2](https://github.com/ZHYX91/obsidian-chrono-notes/blob/0.10.2/docs/i18n/README.vi-VN.md). Trong 0.10.2, hãy thiết lập ghi chú hằng ngày đầu tiên tại **Ghi chú định kỳ → Ghi chú hằng ngày**; **Tạo ghi chú định kỳ còn thiếu khi mở liên kết** được bật mặc định. Mã nguồn 0.11.0 thêm **Thiết lập ghi chú hằng ngày** bên dưới lịch tháng và chuyển việc tự tạo từ liên kết sang **Chung → Thao tác khi nhấp trong Obsidian**. Tùy chọn này mặc định tắt trong kho mới; nâng cấp vẫn giữ các lựa chọn đã lưu.
+
 Đây là **hướng dẫn ngắn** cho các thao tác thường dùng. Cách thiết lập và các giới hạn chi tiết có trong tài liệu đầy đủ bằng [tiếng Anh](../../README.md) và [tiếng Trung giản thể](README.zh-CN.md).
 
 **Mở ghi chú hằng ngày đầu tiên** · [Cài đặt](#cài-đặt)
