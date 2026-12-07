@@ -506,10 +506,10 @@
       "steps": [
         "Open Projects/Periodic link navigation.md. Keep the provided daily pattern, built-in template and creation confirmation. Confirm that creation from missing date links is enabled in Obsidian click actions. When testing alongside a second missing-link handler, enable its handling as well.",
         "In Reading view follow Periodic reading, confirm, and inspect Daily/2029-01-20.md. Return to the source. In Live Preview place the caret in the Periodic editing link text without following it, then use the normal platform open-link gesture, confirm, and inspect Daily/2029-01-21.md. On desktop also exercise a native new-tab open.",
-        "Follow Cancel creation and cancel the confirmation. Follow Existing note and check its original content. Return and follow Ordinary target to check native navigation or the other enabled handler. Turn off the Chrono link option and follow Cancel creation again to verify fallback."
+        "Follow Existing note and check its original content. Return and follow Ordinary target to check native navigation or the other enabled handler. Turn off the Chrono link option, open Projects/Periodic link fallback.md, and follow Fallback date to verify fallback."
       ],
       "expected": [
-        "Only the two confirmed links create daily notes in Daily with the acceptance-template property. Editing the link text does not create a file; the native new-tab gesture preserves the source pane. Cancellation creates no file or folder anywhere for 2029-01-22, even with a second creator enabled.",
+        "Only the two confirmed links create daily notes in Daily with the acceptance-template property. Editing the link text does not create a file, and the native new-tab gesture preserves the source pane.",
         "The existing note opens without a creation prompt. The ordinary target and the link followed after switching Chrono off are handled by Obsidian or the other enabled creator. The source keeps its original links and aliases."
       ]
     },
@@ -552,7 +552,7 @@
         "Save an unrelated setting and reopen the settings. The five original choices must remain pending. In Month, jump to 2026-03-21 and verify that Nowruz from the original fifth choice is visible. Return to the settings and select 中国农历, 日本旧历 and 东正教主要节期 in order, then expressly save the choices. After disabling and re-enabling Chrono Notes through Community plugins, confirm the same three choices and no pending choice. On 2026-04-12 verify the Orthodox observance and both calendar dates; on 2026-03-21 Nowruz is no longer shown.",
         "With the seeded Taiwan and Mainland China region order, jump to 2026-02-28. Inspect the top-right 公假 mark and both named regional results in the date details. Temporarily choose Singapore first and Mainland China second. On the same date there is no corner badge, while the Mainland adjusted workday remains in details.",
         "Change the calendar display week start from Sunday to Monday without editing the weekly-note convention. Select 2025-12-28 in Month and open the existing daily note from its date details. Use the daily note navigation bar's larger-period action for the weekly note. Check that Weekly/2026-W01.md opens with its existing sentinel. Weekly/2025-W52.md is also seeded to make a wrong date mapping observable.",
-        "Open Chrono Acceptance.md and check that its date renders as 31/08/2026. Use the icon next to the date in Properties to reach the existing Daily/2026-08-31.md. Open Projects/Periodic link navigation.md in Reading view, click Periodic reading, approve the creation target, and verify Daily/2029-01-20.md includes the configured acceptance template. Verify the source fixture notes are unchanged."
+        "Open Chrono Acceptance.md and check that its date renders as 31/08/2026. Use the icon next to the date in Properties to reach the existing Daily/2026-08-31.md. With larger-period cascading disabled by the saved fixture, open Projects/Periodic link navigation.md in Reading view and follow Periodic reading. Confirm that the dialog lists only Daily/2029-01-20.md, then approve it and verify its configured acceptance template. Verify the source fixture notes are unchanged."
       ],
       "expected": [
         "The registered candidate reads the saved schema-21 fixture. Unrelated saves retain the complete pending selection and its calendar behavior. The candidate persists an expressly chosen ordered list across reopening. This scenario observes settings migration. A prior runtime swap requires separately bound evidence.",
@@ -675,6 +675,26 @@
       ],
       "expected": [
         "The task checkbox and due date each use the current note in the same pane. Each edit has a single undo that restores the original contents, including the date inside the URL and the unrelated text."
+      ]
+    },
+    {
+      "id": "periodic-link-cancellation",
+      "title": "Cancel a periodic link without creating a file or directory",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Run this scenario alone or last. Use the Chrono Notes acceptance provider to load Prepare saved settings from 0.10.2. In Obsidian click actions enable creation from missing date links and turn on creation confirmation if needed. Then open Projects/Periodic link navigation.md in Reading view. If testing alongside another missing-link handler, enable it before following the link.",
+        "Follow Cancel creation and cancel the confirmation. Capture the confirmation and the return to the original note. End the session so its exact Vault inventory is archived before any fallback click or further write.",
+        "After native close, compare the retained source note with its fixture and check the retained archive-manifest.json for files and directories whose paths contain 2029-01-22, including hidden directories. Record the inventory readback alongside the UI observation."
+      ],
+      "expected": [
+        "The dialog is dismissed, the original note and its links stay intact, and the archived Vault contains no file or directory for 2029-01-22."
       ]
     }
   ]
