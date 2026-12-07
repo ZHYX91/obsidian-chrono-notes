@@ -516,7 +516,10 @@
     {
       "id": "periodic-link-cancellation",
       "title": "Cancel a periodic link without creating a file or directory",
-      "surfaces": ["desktop", "android-emulator"],
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
       "requiredCapabilities": {
         "desktop": [],
         "android-emulator": []
