@@ -506,31 +506,11 @@
       "steps": [
         "Open Projects/Periodic link navigation.md. Keep the provided daily pattern, built-in template and creation confirmation. Confirm that creation from missing date links is enabled in Obsidian click actions. When testing alongside a second missing-link handler, enable its handling as well.",
         "In Reading view follow Periodic reading, confirm, and inspect Daily/2029-01-20.md. Return to the source. In Live Preview place the caret in the Periodic editing link text without following it, then use the normal platform open-link gesture, confirm, and inspect Daily/2029-01-21.md. On desktop also exercise a native new-tab open.",
-        "Follow Existing note and check its original content. Return and follow Ordinary target to check native navigation or the other enabled handler. Turn off the Chrono link option and follow Cancel creation to verify fallback."
+        "Follow Existing note and check its original content. Return and follow Ordinary target to check native navigation or the other enabled handler. Turn off the Chrono link option, open Projects/Periodic link fallback.md, and follow Fallback date to verify fallback."
       ],
       "expected": [
         "Only the two confirmed links create daily notes in Daily with the acceptance-template property. Editing the link text does not create a file, and the native new-tab gesture preserves the source pane.",
         "The existing note opens without a creation prompt. The ordinary target and the link followed after switching Chrono off are handled by Obsidian or the other enabled creator. The source keeps its original links and aliases."
-      ]
-    },
-    {
-      "id": "periodic-link-cancellation",
-      "title": "Cancel a periodic link without creating a file or directory",
-      "surfaces": [
-        "desktop",
-        "android-emulator"
-      ],
-      "requiredCapabilities": {
-        "desktop": [],
-        "android-emulator": []
-      },
-      "steps": [
-        "Use a fresh Vault and run this as the final scenario. Open Projects/Periodic link navigation.md in Reading view. Verify that creation from missing date links and creation confirmation are enabled. If testing a second missing-link handler, enable it before following the link.",
-        "Follow Cancel creation and cancel the confirmation. Capture the confirmation and the return to the original note. End the session so its exact Vault inventory is archived before any fallback click or further write.",
-        "Check the retained archive-manifest.json for files and directories whose paths contain 2029-01-22, including hidden directories. Report the archived inventory separately if it only becomes available after operator input."
-      ],
-      "expected": [
-        "The dialog is dismissed, the original note and its links stay intact, and the archived Vault contains no file or directory for 2029-01-22."
       ]
     },
     {
@@ -695,6 +675,26 @@
       ],
       "expected": [
         "The task checkbox and due date each use the current note in the same pane. Each edit has a single undo that restores the original contents, including the date inside the URL and the unrelated text."
+      ]
+    },
+    {
+      "id": "periodic-link-cancellation",
+      "title": "Cancel a periodic link without creating a file or directory",
+      "surfaces": [
+        "desktop",
+        "android-emulator"
+      ],
+      "requiredCapabilities": {
+        "desktop": [],
+        "android-emulator": []
+      },
+      "steps": [
+        "Run this scenario alone or last. Use the Chrono Notes acceptance provider to load Prepare saved settings from 0.10.2. In Obsidian click actions enable creation from missing date links and turn on creation confirmation if needed. Then open Projects/Periodic link navigation.md in Reading view. If testing alongside another missing-link handler, enable it before following the link.",
+        "Follow Cancel creation and cancel the confirmation. Capture the confirmation and the return to the original note. End the session so its exact Vault inventory is archived before any fallback click or further write.",
+        "After native close, compare the retained source note with its fixture and check the retained archive-manifest.json for files and directories whose paths contain 2029-01-22, including hidden directories. Record the inventory readback alongside the UI observation."
+      ],
+      "expected": [
+        "The dialog is dismissed, the original note and its links stay intact, and the archived Vault contains no file or directory for 2029-01-22."
       ]
     }
   ]
