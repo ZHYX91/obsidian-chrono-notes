@@ -44,6 +44,7 @@ export class SetupDailyNoteModal extends Modal {
     this.options.signal.addEventListener("abort", this.closeForAbort, { once: true });
     const { t } = this.translator;
     this.titleEl.setText(t("dailySetup.title"));
+    this.modalEl.lang = this.translator.locale;
     this.modalEl.dir = this.translator.direction;
     this.contentEl.createEl("p", { text: t("dailySetup.description") });
     const field = this.contentEl.createDiv({ cls: "chrono-notes-wide-input-setting" });

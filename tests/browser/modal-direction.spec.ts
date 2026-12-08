@@ -36,6 +36,7 @@ for (const locale of ["ar", "fa", "he", "en"] as const) {
       if (locale === "ar" && (kind === "guide" || kind === "periodic" || kind === "setup")) {
         await dialog.screenshot({ path: testInfo.outputPath(`${kind}-${locale}.png`) });
       }
+      await expect(dialog).toHaveAttribute("lang", locale);
       await expect(dialog).toHaveCSS("direction", direction);
       await expect(dialog.locator(".audit-modal-title")).toHaveCSS("direction", direction);
       await expect(dialog.locator(".audit-modal-content")).toHaveCSS("direction", direction);

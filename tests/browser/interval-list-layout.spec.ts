@@ -26,6 +26,7 @@ for (const [width, fontSize, locale] of [
     await page.addScriptTag({ content: script });
     await page.evaluate((language) => window.mountChronoIntervalList(language), locale);
     const direction = ["ar", "fa", "he"].includes(locale) ? "rtl" : "ltr";
+    await expect(page.locator(".chrono-notes-interval-list-modal-container")).toHaveAttribute("lang", locale);
     await expect(page.locator(".chrono-notes-interval-list-modal-container")).toHaveCSS("direction", direction);
     await expect(page.locator(".chrono-notes-interval-list-modal")).toHaveCSS("direction", direction);
     const rows = page.locator(".chrono-notes-interval-list-item");

@@ -45,6 +45,7 @@ export class CreateIntervalNoteModal extends Modal {
       return;
     }
     this.signal?.addEventListener("abort", this.abort, { once: true });
+    this.modalEl.lang = this.translator.locale;
     this.modalEl.dir = this.translator.direction;
     const messages = getCreationModalMessages(this.translator.t);
     this.titleEl.setText(messages.createRangeTitle);
