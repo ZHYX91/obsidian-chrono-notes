@@ -204,7 +204,7 @@ export const HE_MESSAGES = Object.freeze({
   "monthView.regionalMarker.work": "עבודה",
   "monthView.regionalMarker.rest": "כבוי",
   "monthView.regionalMarker.holiday": "PH",
-  "dateContextMenu.openNote": "פתק יומי פתוח",
+  "dateContextMenu.openNote": "פתיחת הערה יומית",
   "dateContextMenu.createNote": "יצירת הערה יומית",
   "dateContextMenu.openOrCreateNote": "פתיחה או יצירה של פתק יומי",
   "dateContextMenu.openNewTab": "פתח בכרטיסייה חדשה",

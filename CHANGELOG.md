@@ -5,6 +5,7 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 ## Unreleased
 
 - Use the plugin language and its text direction for dialog titles, instructions and controls when it differs from Obsidian's interface language.
+- Clarify the Hebrew action for opening an existing daily note and use the same label in its first-use guide.
 
 ## 0.11.0
 
