@@ -20,6 +20,7 @@ export class JumpToDateModal extends Modal {
   }
 
   override onOpen(): void {
+    this.modalEl.dir = this.translator.direction;
     const messages = getDateModalMessages(this.translator.t);
     this.titleEl.setText(messages.jumpToDate);
     this.contentEl.empty();

@@ -14,6 +14,7 @@ export class FirstUseGuideModal extends Modal {
   }
 
   override onOpen(): void {
+    this.modalEl.dir = this.translator.direction;
     const messages = getFirstUseGuideMessages(
       this.translator.t,
       Platform.isMacOS ? "Cmd" : "Ctrl",

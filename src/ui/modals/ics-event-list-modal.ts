@@ -19,6 +19,7 @@ export class IcsEventListModal extends Modal {
   }
 
   override onOpen(): void {
+    this.modalEl.dir = this.translator.direction;
     const { t } = this.translator;
     this.titleEl.setText(
       `${t("dateContextMenu.viewCalendarEvents")} · ${formatLocalDateKey(this.date)}`,

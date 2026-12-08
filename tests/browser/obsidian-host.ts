@@ -81,6 +81,14 @@ export class PluginSettingTab {
 }
 
 export class AbstractInputSuggest { close(): void {} }
+export const Platform = { isMacOS: false };
+export class Notice {
+  constructor(message: string) {
+    const notice = document.body.appendChild(document.createElement("div"));
+    notice.setAttribute("role", "alert");
+    notice.textContent = message;
+  }
+}
 export function prepareFuzzySearch(): () => null { return () => null; }
 export function renderResults(): void {}
 
@@ -126,6 +134,7 @@ class TextControl<T extends HTMLInputElement | HTMLTextAreaElement> {
 
 class Button {
   readonly buttonEl = document.createElement("button");
+  setCta(): this { this.buttonEl.classList.add("mod-cta"); return this; }
   setButtonText(value: string): this { this.buttonEl.textContent = value; return this; }
   setDisabled(value: boolean): this { this.buttonEl.disabled = value; return this; }
   onClick(callback: () => unknown): this {

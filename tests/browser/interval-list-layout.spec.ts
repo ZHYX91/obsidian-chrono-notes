@@ -14,7 +14,7 @@ for (const [width, fontSize, locale] of [
     await page.setContent(html);
     await page.evaluate((language) => {
       document.documentElement.lang = language;
-      document.documentElement.dir = ["ar", "fa", "he"].includes(language) ? "rtl" : "ltr";
+      document.documentElement.dir = ["ar", "fa", "he"].includes(language) ? "ltr" : "rtl";
     }, locale);
     // Host controls have a fixed input height and reserve space for the select arrow.
     await page.addStyleTag({ content: `
@@ -25,6 +25,9 @@ for (const [width, fontSize, locale] of [
     ` });
     await page.addScriptTag({ content: script });
     await page.evaluate((language) => window.mountChronoIntervalList(language), locale);
+    const direction = ["ar", "fa", "he"].includes(locale) ? "rtl" : "ltr";
+    await expect(page.locator(".chrono-notes-interval-list-modal-container")).toHaveCSS("direction", direction);
+    await expect(page.locator(".chrono-notes-interval-list-modal")).toHaveCSS("direction", direction);
     const rows = page.locator(".chrono-notes-interval-list-item");
     await expect(rows).toHaveCount(13);
     const sort = page.getByRole("combobox").filter({ has: page.locator('option[value="start-desc"]') });

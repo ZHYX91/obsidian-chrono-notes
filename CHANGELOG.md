@@ -4,6 +4,8 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 
 ## Unreleased
 
+- Use the plugin language's text direction for dialog titles, instructions and controls when it differs from Obsidian's interface language.
+
 ## 0.11.0
 
 ### Upgrading

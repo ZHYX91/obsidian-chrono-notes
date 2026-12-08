@@ -3,6 +3,7 @@ import { installObsidianDomFactories } from "../setup/obsidian-dom";
 import { expect, it, vi } from "vitest";
 vi.mock("obsidian", () => ({
   Modal: class {
+    readonly modalEl = fixtureDocument.createElement("div");
     readonly contentEl = fixtureDocument.createElement("div");
     readonly titleEl = { setText: vi.fn() };
   },

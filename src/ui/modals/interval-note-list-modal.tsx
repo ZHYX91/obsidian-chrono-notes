@@ -61,6 +61,7 @@ export class IntervalNoteListModal extends Modal {
   override onOpen(): void {
     this.titleEl.setText(getIntervalListMessages(this.translator.t).title);
     const modalEl = this.modalEl ?? this.contentEl;
+    modalEl.dir = this.translator.direction;
     modalEl.addClass("chrono-notes-interval-list-modal-container");
     this.contentEl.empty();
     this.contentEl.addClass("chrono-notes-interval-list-modal");
