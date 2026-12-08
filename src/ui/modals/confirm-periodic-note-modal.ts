@@ -40,6 +40,8 @@ export class ConfirmPeriodicNoteModal extends Modal {
   }
 
   override onOpen(): void {
+    this.modalEl.lang = this.translator.locale;
+    this.modalEl.dir = this.translator.direction;
     const messages = getCreationModalMessages(this.translator.t);
     this.titleEl.setText(messages.createPeriodicTitle);
     this.contentEl.createEl("p", { text: this.path });

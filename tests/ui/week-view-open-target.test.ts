@@ -16,6 +16,7 @@ import { createParsedNoteIndexSnapshot } from "../support/note-index-snapshot";
 
 vi.mock("obsidian", () => ({
   Modal: class {
+    readonly modalEl = document.createElement("div");
     readonly titleEl = { setText: vi.fn() };
     readonly contentEl = Object.assign(document.createElement("div"), { empty: () => this.contentEl.replaceChildren() });
     onClose(): void {}

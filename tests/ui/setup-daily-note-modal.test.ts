@@ -5,6 +5,7 @@ import { installObsidianDomFactories } from "../setup/obsidian-dom";
 
 vi.mock("obsidian", () => ({
   Modal: class {
+    readonly modalEl = createContent();
     readonly titleEl = { setText: vi.fn() };
     readonly contentEl = createContent();
 
