@@ -4,6 +4,8 @@ Notable changes to Chrono Notes are documented in this file. The repository's nu
 
 ## Unreleased
 
+- Identify the 0.11.0 guide consistently in all 16 README languages while keeping the version-pinned 0.10.2 upgrade reference.
+
 ## 0.11.0
 
 ### Upgrading
